@@ -306,7 +306,7 @@ theorem app_first_form {m : Nat} {q P' R : Tm} {pre rest : List Tm} (G : XG m q 
     · have hxF := hB.props.nf .zero WNF.zero hσ0
       refine fin (nsum P' (fundBig R .zero)) ?_ (G.hyF hxF)
         (G.hyR hxF (hB.props.lt .zero WNF.zero hσ0)) ?_
-      · unfold SeqD.first; rw [app_xi_big_dom hr hσρ]; exact app_xi_big hPF hxF
+      · unfold SeqD.first; rw [app_xi_big_dom hr hσρ]; exact app_xi_big_zero hPF hxF
       · rw [fund_zero_big hdR]; exact le_nsum_right hPF hxF
     · rcases cof_split hρ G.hRq hB hσρ with e | ⟨-, eR, -⟩
       · subst e

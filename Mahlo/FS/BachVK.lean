@@ -694,7 +694,9 @@ theorem seqLad_app_seeded {m : Nat} {q P' B R : Tm} {pre rest : List Tm} (G : XG
       rw [hdom] at hd; cases hd
       intro ξ η hξ hη hξη hησ hadm hL
       have hξσ : Lt ξ σ := lt_of_le_of_ltY hξ hη hσF hξη hησ
-      rw [app_xi_big hPF (hRP.nf ξ hξ hξσ), app_xi_big hPF (hRP.nf η hη hησ)]
+      rw [big_app_eq, big_app_eq, app_xi_big hPF (hRP.nf ξ hξ hξσ), app_xi_big hPF (hRP.nf η hη hησ)]
+      refine lbi_limX (G.big_wnf hB hσM hξ hξσ) (G.big_wnf hB hσM hη hησ) ξ η
+        (wnf_limX (G.big_wnf hB hσM hη hησ) η) ?_
       obtain ⟨hσP, hfrB⟩ := SF.big σ hdR hσρ
       refine lad_seeded_big G hP0 hP1 hdR hB hRb hσM (fun ζ hζ hζσ => (hRhi ζ hζ hζσ).1) hprehi SP.BF
         SP.closed hTB (fun ζ hζ hζσ => ?_) hfrB ξ η hξ hη hξη hησ hadm hL
@@ -820,22 +822,30 @@ theorem seqLad_app_seedless {m : Nat} {q R : Tm} {pre rest : List Tm} (G : XG m 
     by_cases hσρ : Lt σ (.Xi m q)
     · have hσM : Lt σ (.M m) := lt_transY hσF hρ hMF hσρ hρM
       have hdom := app_xi_big_dom (τ := .Xi m q) (R := R) (P' := .zero) (m := m) (pre := pre) hr hσρ
-      have hbig : ∀ ξ, WNF ξ → Lt ξ σ → (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq .zero .zero).big ξ =
+      have hbig : ∀ ξ, WNF ξ → Lt ξ σ → (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq .zero .zero).bigRaw ξ =
           .Xi m (xa pre .zero (fundBig R ξ)) := fun ξ hξ hξσ => app_xi_big WNF.zero (hRP.nf ξ hξ hξσ)
+      have hbig0 : (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq .zero .zero).big .zero =
+          .Xi m (xa pre .zero (fundBig R .zero)) := by
+        rw [big_app_eq, limX_zero]; exact hbig .zero WNF.zero hRP.pos
       have hfirst : (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq .zero .zero).first =
           .Xi m (xa pre .zero (fundBig R .zero)) := by
-        unfold SeqD.first; rw [hdom]; exact hbig .zero WNF.zero hRP.pos
+        unfold SeqD.first; rw [hdom]; exact hbig0
+      have hXF : ∀ ξ, WNF ξ → Lt ξ σ → WNF (.Xi m (xa pre .zero (fundBig R ξ))) := fun ξ hξ hξσ =>
+        G.big_wnf hB hσM hξ hξσ
       refine ⟨(fun hd => by rw [hdom] at hd; cases hd), fun σ' hd => ?_⟩
       rw [hdom] at hd; cases hd
       intro ξ η hξ hη hξη hησ hadm hL
       have hξσ : Lt ξ σ := lt_of_le_of_ltY hξ hη hσF hξη hησ
-      rw [hbig ξ hξ hξσ, hbig η hη hησ]
+      rw [big_app_eq, big_app_eq, hbig ξ hξ hξσ, hbig η hη hησ]
+      refine lbi_limX (hXF ξ hξ hξσ) (hXF η hη hησ) ξ η (wnf_limX (hXF η hη hησ) η) ?_
       refine lad_app0_big G hdR hB hRb hσM (fun f hf => by rw [← hfirst]; exact hfront f hf)
         (fun ζ hζ hζσ => ?_) ξ η hξ hη hξη hησ hadm hL
       by_cases hζ0 : ζ = .zero
       · subst hζ0; exact Or.inl rfl
-      · rw [← hbig .zero WNF.zero hRP.pos, ← hbig ζ hζ hζσ]
-        exact Or.inr (hSbig σ hdom .zero ζ WNF.zero hζ (zero_lt hζ0) hζσ)
+      · have h1 := hSbig σ hdom .zero ζ WNF.zero hζ (zero_lt hζ0) hζσ
+        rw [hbig0, big_app_eq, hbig ζ hζ hζσ] at h1
+        exact Or.inr (lt_of_lt_of_leY (hXF .zero WNF.zero hRP.pos) (wnf_limX (hXF ζ hζ hζσ) ζ)
+          (hXF ζ hζ hζσ) h1 (limX_le_self ζ))
     · rcases cof_split hρ G.hRq hB hσρ with e | ⟨-, eR, -⟩
       · subst e
         have hτ : ltB (.M m) (.Xi m q) = false := by

@@ -71,46 +71,52 @@ structure NatInv (t : Tm) : Prop where
     inC (fundNat t n) g d = true
 
 /-- 共終数が正則項 `σ` の列の不変量 -/
-structure BigInv (t σ : Tm) : Prop where
-  props : BigProps t σ
+structure BigInvF (t σ : Tm) (f : Tm → Tm) : Prop where
+  props : BigPropsF t σ f
   σreg : IsRegY σ
   σsub : σ ∈ subs t
   σle : Le σ t
   /-- `t[ξ] = 0` なら `t` に真の部分項はない（`M_1` の始点） -/
-  pos : ∀ ξ, WNF ξ → Lt ξ σ → fundBig t ξ = .zero → ∀ v, v ∈ subs t → v = t
+  pos : ∀ ξ, WNF ξ → Lt ξ σ → f ξ = .zero → ∀ v, v ∈ subs t → v = t
   /-- 共終数は `t` の成分 -/
   σC : ∀ g d, Cut d → inC t g d = true → inC σ g d = true
   /-- 上界：`t`・添字 `ξ`・`σ` の列の始点が `C(g, d)` に入れば `t[ξ] ∈ C(g, d)` -/
   ub : ∀ g d ξ, WNF g → g ≠ .zero → Cut d → WNF ξ → Lt ξ σ → inC (base σ) g d = true →
-    inC t g d = true → inC ξ g d = true → inC (fundBig t ξ) g d = true
+    inC t g d = true → inC ξ g d = true → inC (f ξ) g d = true
   /-- 添字は列の項の成分 -/
-  lo : ∀ g d ξ, Cut d → WNF ξ → Lt ξ σ → inC (fundBig t ξ) g d = true → inC ξ g d = true
-  ge : ∀ ξ, WNF ξ → Lt ξ σ → Le ξ (fundBig t ξ)
+  lo : ∀ g d ξ, Cut d → WNF ξ → Lt ξ σ → inC (f ξ) g d = true → inC ξ g d = true
+  ge : ∀ ξ, WNF ξ → Lt ξ σ → Le ξ (f ξ)
   /-- 隙間（等号つき） -/
-  gap : ∀ ξ v, WNF ξ → Lt ξ σ → v ∈ subs t → v ≠ t → Lt v t → Le v (fundBig t ξ)
+  gap : ∀ ξ v, WNF ξ → Lt ξ σ → v ∈ subs t → v ≠ t → Lt v t → Le v (f ξ)
   /-- 隙間（主要項なら狭義） -/
   gapP : isPrincipal t = true → ∀ ξ v, WNF ξ → Lt ξ σ → v ∈ subs t → v ≠ t → Lt v t →
-    Lt v (fundBig t ξ)
+    Lt v (f ξ)
   /-- 添字での共終性：`x < t` で `x` の `σ` 未満の極大部分項が添字 `ξ > 0` 未満なら `x < t[ξ]` -/
   lclo : ∀ x ξ, WNF x → Lt x t → WNF ξ → Lt .zero ξ → Lt ξ σ → (∀ f, f ∈ lfr σ x → Lt f ξ) →
-    Lt x (fundBig t ξ)
+    Lt x (f ξ)
   /-- 後者でない添字の項は後者でない（`σ = Ω_0` で添字が `0` のときを除く） -/
   nsucc : ∀ ξ, WNF ξ → Lt ξ σ → ¬ isSucc ξ = true → (ξ ≠ .zero ∨ σ ≠ .Om .zero) →
-    ¬ isSucc (fundBig t ξ) = true
+    ¬ isSucc (f ξ) = true
   /-- 列の項は `σ` の始点以上 -/
-  bge : ∀ ξ, WNF ξ → Lt ξ σ → Le (base σ) (fundBig t ξ)
+  bge : ∀ ξ, WNF ξ → Lt ξ σ → Le (base σ) (f ξ)
   /-- 共終数が `M_m` で `t > M_m` なら、列の項は `M_m` 以上 -/
-  lbK : ∀ m, σ = .M m → Lt (.M m) t → ∀ ξ, WNF ξ → Lt ξ σ → Le (.M m) (fundBig t ξ)
+  lbK : ∀ m, σ = .M m → Lt (.M m) t → ∀ ξ, WNF ξ → Lt ξ σ → Le (.M m) (f ξ)
   /-- 共終数が `M_m` で `t > M_m⁺` なら、列の項は `M_m⁺` 以上 -/
-  lbS : ∀ m, σ = .M m → Lt (succM m) t → ∀ ξ, WNF ξ → Lt ξ σ → Le (succM m) (fundBig t ξ)
+  lbS : ∀ m, σ = .M m → Lt (succM m) t → ∀ ξ, WNF ξ → Lt ξ σ → Le (succM m) (f ξ)
   /-- 2 点の上界：`ξ < η`、`σ` の始点が `C(g, d)` に入るか `ξ` 以下で、`ξ ∈ C(g, d)`、`t[η] ∈ C(g, d)` なら
       `t[ξ] ∈ C(g, d)` -/
   ub2 : ∀ g d ξ η, WNF g → g ≠ .zero → Cut d → WNF ξ → WNF η → Lt ξ η → Lt η σ →
-    (inC (base σ) g d = true ∨ Le (base σ) ξ) → inC ξ g d = true → inC (fundBig t η) g d = true →
-    inC (fundBig t ξ) g d = true
+    (inC (base σ) g d = true ∨ Le (base σ) ξ) → inC ξ g d = true → inC (f η) g d = true →
+    inC (f ξ) g d = true
   /-- `σ` の始点の証人：`t[ξ] ∈ C(g, d)` なら、`σ` より上の `L` 未満で `σ` の始点以上の項が `C(g, d)` に入る -/
-  bw : ∀ g d ξ L, Cut d → WNF ξ → Lt ξ σ → WNF L → Lt σ L → inC (fundBig t ξ) g d = true →
+  bw : ∀ g d ξ L, Cut d → WNF ξ → Lt ξ σ → WNF L → Lt σ L → inC (f ξ) g d = true →
     ∃ u, WNF u ∧ inC u g d = true ∧ Le (base σ) u ∧ Lt u L
+  /-- 始点以下の添字の項が `C(g, d)` に入れば、`σ` の始点も `C(g, d)` に入る -/
+  bC : ∀ g d ξ, WNF g → g ≠ .zero → Cut d → WNF ξ → Lt ξ σ → Le ξ (base σ) →
+    inC (f ξ) g d = true → inC (base σ) g d = true
+
+/-- 共終数が正則項 `σ` の列の不変量 -/
+abbrev BigInv (t σ : Tm) : Prop := BigInvF t σ (fundBig t)
 
 /-- 列の不変量 -/
 def Inv (t : Tm) : Prop := (dom t = .omega → NatInv t) ∧ (∀ σ, dom t = .big σ → BigInv t σ)
@@ -148,6 +154,27 @@ theorem inC_of_oadd_right {x y g d : Tm} (hx : WNF x) (hy : WNF y) (h : inC (oad
     apply h
     rw [summands_oadd hsy (nfl_principal (nfl_summands hx)) (nfl_principal (nfl_summands hy))]
     exact List.mem_append_right _ hs
+
+/-- 主要項 `b` に `b` 以下の `ξ` を足した `b ⊕ ξ` が `C(g, d)` に入れば `b ∈ C(g, d)` -/
+theorem inC_of_oadd_left_le {b ξ g d : Tm} (hb : WNF b) (hbp : b = .zero ∨ isPrincipal b = true)
+    (hξ : WNF ξ) (hξb : Le ξ b) (h : inC (oadd b ξ) g d = true) : inC b g d = true := by
+  rcases hbp with rfl | hbp
+  · exact inC_zero _ _
+  cases hsξ : summands ξ with
+  | nil => rw [eq_zero_of_summands_nil hsξ, oadd_zero] at h; exact h
+  | cons h' r =>
+    have hhF := summands_WNF ξ hξ h' (by rw [hsξ]; exact List.mem_cons_self)
+    have hle' : Le h' b := le_transY hhF.1 hξ hb
+      (le_of_mem_summands hξ (by rw [hsξ]; exact List.mem_cons_self)) hξb
+    have hle : leB h' b = true := leB_iff.mpr (by
+      rcases hle' with e | h1
+      · rw [e, cmp_self]; decide
+      · unfold Lt at h1; rw [h1]; decide)
+    have hmem : b ∈ summands (oadd b ξ) := by
+      rw [summands_oadd hsξ (nfl_principal (nfl_summands hb)) (nfl_principal (nfl_summands hξ)),
+        summands_principal hbp]
+      simp [List.takeWhile, hle]
+    exact inC_of_mem_summands (wnf_oadd hb hξ) h hmem
 
 /-- `z + 1 ∈ C(g, d)` なら `z ∈ C(g, d)` -/
 theorem inC_of_succT {g d : Tm} : ∀ {z : Tm}, inC (succT z) g d = true → inC z g d = true
@@ -368,7 +395,10 @@ theorem bigInv_plus {a b σ : Tm} (h : WNF (.plus a b)) (hb : BigInv b σ) : Big
         (hb.ub2 g d ξ η hg hg0 hd hξ hη hξη hησ hbC hξC hC.2)
     bw := fun g d ξ L hd hξ hξσ hL hσL hC => by
       rw [fundBig_plus] at hC
-      exact hb.bw g d ξ L hd hξ hξσ hL hσL (inC_of_oadd_right ha (hP.nf ξ hξ hξσ) hC) }
+      exact hb.bw g d ξ L hd hξ hξσ hL hσL (inC_of_oadd_right ha (hP.nf ξ hξ hξσ) hC)
+    bC := fun g d ξ hg hg0 hd hξ hξσ hξb hC => by
+      rw [fundBig_plus] at hC
+      exact hb.bC g d ξ hg hg0 hd hξ hξσ hξb (inC_of_oadd_right ha (hP.nf ξ hξ hξσ) hC) }
   · rw [fundBig_plus] at h0
     exact absurd h0 (oadd_ne_zero_left ha (hP.nf ξ hξ hξσ) ha0)
   · rw [inC_plus, Bool.and_eq_true] at hC
@@ -458,7 +488,13 @@ theorem bigInv_reg {t b : Tm} (ht : WNF t) (htp : isPrincipal t = true) (ht0 : t
         exact inC_oadd_le hb hbp hξ hbξ hξC
     bw := fun g d ξ L _ hξ hξσ hL hσL hC =>
       ⟨fundBig t ξ, hPr.nf ξ hξ hξσ, hC, by rw [hf, hbase]; exact le_oadd_leftW hb hξ,
-        lt_transY (hPr.nf ξ hξ hξσ) ht hL (hPr.lt ξ hξ hξσ) hσL⟩ }
+        lt_transY (hPr.nf ξ hξ hξσ) ht hL (hPr.lt ξ hξ hξσ) hσL⟩
+    bC := fun g d ξ _ _ _ hξ _ hξb hC => by
+      rw [hf] at hC
+      rw [hbase] at hξb ⊢
+      have hbp := base_zero_or_prin hreg
+      rw [hbase] at hbp
+      exact inC_of_oadd_left_le hb hbp hξ hξb hC }
   · rw [hf] at h0
     apply hpos
     rcases le_oadd_leftW hb hξ with e | hlt
@@ -550,6 +586,102 @@ theorem nrY_idx : ∀ v : Tm, ∃ e, nrY v = .Om e ∧
     | Xi n a => exact ⟨_, rfl, Or.inr (Or.inr ⟨_, self_mem_subs _, rfl⟩)⟩
     | Psi p q => exact ⟨_, rfl, Or.inr (Or.inr ⟨_, self_mem_subs _, rfl⟩)⟩
 
+/-! ### `omIdx`（`Ω_c`、`c` 極限の列の項）の補題 -/
+
+theorem inC_omIdx {g d : Tm} (ξ : Tm) {y : Tm} (h1 : inC one g d = true) (h : inC y g d = true) :
+    inC (omIdx ξ y) g d = true := by
+  unfold omIdx omOf
+  split
+  · rw [inC_om]; exact inC_succT h1 h
+  · split
+    · exact h
+    · rw [inC_om]; exact h
+
+theorem inC_of_omIdx {g d : Tm} (ξ : Tm) {y : Tm} (h : inC (omIdx ξ y) g d = true) :
+    inC y g d = true := by
+  unfold omIdx omOf at h
+  split at h
+  · rw [inC_om] at h; exact inC_of_succT h
+  · split at h
+    · exact h
+    · rw [inC_om] at h; exact h
+
+theorem le_omIdx (ξ : Tm) {y : Tm} (hy : WNF y) : Le y (omIdx ξ y) := by
+  by_cases hi : ξ = .zero ∨ isSucc ξ = true
+  · rw [omIdx_succ hi]; exact Or.inr (lt_succT_om hy)
+  · rw [omIdx_lim hi]; exact le_omOf hy
+
+theorem omIdx_ne_zero (ξ y : Tm) : omIdx ξ y ≠ .zero := by
+  unfold omIdx omOf
+  split
+  · intro e; cases e
+  · split
+    · rename_i hf; intro e; rw [e] at hf; cases hf
+    · intro e; cases e
+
+theorem omIdx_principal (ξ y : Tm) : isPrincipal (omIdx ξ y) = true := by
+  unfold omIdx omOf
+  split
+  · rfl
+  · split
+    · rename_i hf; exact fixed_principal hf
+    · rfl
+
+theorem omIdx_not_succ (ξ y : Tm) : ¬ isSucc (omIdx ξ y) = true := by
+  unfold omIdx omOf
+  split
+  · simp [isSucc, summands, one]
+  · split
+    · rename_i hf
+      cases y with
+      | M n => simp [isSucc, summands, one]
+      | Xi n a => simp [isSucc, summands, one]
+      | Psi π a =>
+        cases π <;> simp_all [omegaFixed, isXi, isSucc, summands, one]
+      | _ => simp [omegaFixed] at hf
+    · simp [isSucc, summands, one]
+
+/-- `Ω_c`（`c` 極限）の隙間（極限の添字）：`c` の真の部分項で `c` 未満のものが `y` 未満なら、`Ω_c` の真の部分項で
+    `Ω_c` 未満のものは `Ω_y` 未満 -/
+theorem gap_omOf {c y : Tm} (h : WNF (.Om c)) (hs : ¬ omReg c) (hy : WNF y)
+    (G : ∀ v, v ∈ subs c → v ≠ c → Lt v c → Lt v y) :
+    ∀ v, v ∈ subs (.Om c) → v ≠ .Om c → Lt v (.Om c) → Lt v (omOf y) := by
+  have hcF := h.om.1
+  intro v hv hne hlt
+  have hvc : v ∈ subs c := by
+    simp only [subs, List.mem_cons] at hv
+    rcases hv with e | hv
+    · exact absurd e hne
+    · exact hv
+  have hvF := hcF.of_mem_subs hvc
+  obtain ⟨e, he, hidx⟩ := nrY_idx v
+  obtain ⟨hnF, hnR, hvn⟩ := nr_specY v hvF
+  have hle : Le (nrY v) (.Om c) := nr_le_omY v hvF c h hlt
+  rw [he] at hnF hnR hvn hle
+  have heF := hnF.om.1
+  have hec : Lt e c := by
+    rcases hle with e' | hlt'
+    · exfalso
+      cases e'
+      apply hs
+      rcases hnR with h1 | ⟨c', h1, h2⟩ | ⟨n, h1⟩ | ⟨n, p, h1⟩
+      · cases h1; exact Or.inl rfl
+      · cases h1; exact Or.inr h2
+      · cases h1
+      · cases h1
+    · exact lt_om_iffG.mp hlt'
+  have hey : Le e y := by
+    rcases hidx with e0 | hes | ⟨w, hw, hwe⟩
+    · rw [e0]; exact zero_le _
+    · have hesc : e ∈ subs c := subs_trans hvc hes
+      exact Or.inr (G e hesc (Lt.ne hec) hec)
+    · have hwc : w ∈ subs c := subs_trans hvc hw
+      have hwF := hcF.of_mem_subs hwc
+      have hwe' : Lt w e := by rw [hwe]; exact lt_succT w
+      have hwlt : Lt w c := lt_transY hwF heF hcF hwe' hec
+      rw [hwe]; exact succT_leY hwF hy (G w hwc (Lt.ne hwlt) hwlt)
+  exact lt_of_lt_of_leY hvF hnF (wnf_omOf hy) hvn (om_le_omOf hnF hy hey)
+
 /-- `Ω_c`（`c` 極限）の隙間：`c` の隙間（等号つき）から、`Ω_c` の真の部分項で `Ω_c` 未満のものは
     `Ω_{y+1}` 未満 -/
 theorem gap_om {c y : Tm} (h : WNF (.Om c)) (hs : ¬ omReg c) (hy : WNF y)
@@ -611,11 +743,25 @@ theorem bigInv_om {c σ : Tm} (h : WNF (.Om c)) (hs : ¬ omReg c) (hc : BigInv c
     BigInv (.Om c) σ := by
   have hcF := h.om.1
   have hP := hc.props
+  have hσF := hP.σF
+  -- 正の添字の項は `c` の真の部分項（`c` 未満）より大きい
+  have hsub : ∀ ξ v, WNF ξ → Lt .zero ξ → Lt ξ σ → v ∈ subs c → v ≠ c → Lt v c →
+      Lt v (fundBig c ξ) := by
+    intro ξ v hξ h0 hξσ hv hne hlt
+    have h0σ := lt_transY WNF.zero hξ hσF h0 hξσ
+    exact lt_of_le_of_ltY (hcF.of_mem_subs hv) (hP.nf _ WNF.zero h0σ) (hP.nf ξ hξ hξσ)
+      (hc.gap .zero v WNF.zero h0σ hv hne hlt) (hP.mono .zero ξ WNF.zero hξ h0 hξσ)
   have hgapS : ∀ ξ v, WNF ξ → Lt ξ σ → v ∈ subs (Tm.Om c) → v ≠ .Om c → Lt v (.Om c) →
       Lt v (fundBig (.Om c) ξ) := by
     intro ξ v hξ hξσ hv hne hlt
     rw [fundBig_om_lim hs]
-    exact gap_om h hs (hP.nf ξ hξ hξσ) (hc.gap ξ · hξ hξσ) v hv hne hlt
+    by_cases hi : ξ = .zero ∨ isSucc ξ = true
+    · rw [omIdx_succ hi]
+      exact gap_om h hs (hP.nf ξ hξ hξσ) (hc.gap ξ · hξ hξσ) v hv hne hlt
+    · rw [omIdx_lim hi]
+      have h0 : Lt .zero ξ := zero_lt (fun e => hi (Or.inl e))
+      exact gap_omOf h hs (hP.nf ξ hξ hξσ) (fun w hw hwne hwlt => hsub ξ w hξ h0 hξσ hw hwne hwlt)
+        v hv hne hlt
   refine {
     props := bigProps_om h hs hP
     σreg := hc.σreg
@@ -629,12 +775,11 @@ theorem bigInv_om {c σ : Tm} (h : WNF (.Om c)) (hs : ¬ omReg c) (hc : BigInv c
     gap := fun ξ v hξ hξσ hv hne hlt => Or.inr (hgapS ξ v hξ hξσ hv hne hlt)
     gapP := fun _ ξ v hξ hξσ hv hne hlt => hgapS ξ v hξ hξσ hv hne hlt
     lclo := fun x β hx hxt hβ hβ0 hβσ hfr => ?_
-    nsucc := fun ξ _ _ _ _ => by rw [fundBig_om_lim hs]; simp [isSucc, summands, one]
+    nsucc := fun ξ _ _ _ _ => by rw [fundBig_om_lim hs]; exact omIdx_not_succ _ _
     bge := fun ξ hξ hξσ => by
       rw [fundBig_om_lim hs]
       have hyF := hP.nf ξ hξ hξσ
-      exact Or.inr (lt_of_le_of_ltY (wnf_base hP.σF hc.σreg) hyF (WNF.om_succT hyF)
-        (hc.bge ξ hξ hξσ) (lt_succT_om hyF))
+      exact le_transY (wnf_base hP.σF hc.σreg) hyF (wnf_omIdx ξ hyF) (hc.bge ξ hξ hξσ) (le_omIdx ξ hyF)
     lbK := fun m e hlt ξ hξ hξσ => by
       subst e
       have hMF := hP.σF
@@ -643,40 +788,50 @@ theorem bigInv_om {c σ : Tm} (h : WNF (.Om c)) (hs : ¬ omReg c) (hc : BigInv c
       have h1 : Lt (.M m) c := (lt_M_omY hm h).mp hlt
       have h2 := hc.lbK m rfl h1 ξ hξ hξσ
       have hyF := hP.nf ξ hξ hξσ
-      exact Or.inr ((lt_M_omY hm (WNF.om_succT hyF)).mpr
-        (lt_of_le_of_ltY hMF hyF (succT_WNF hyF) h2 (lt_succT _)))
+      exact le_transY hMF hyF (wnf_omIdx ξ hyF) h2 (le_omIdx ξ hyF)
     lbS := fun m e hlt ξ hξ hξσ => by
       subst e
       have hMF := hP.σF
       rw [fundBig_om_lim hs]
       have h1 : Lt (succT (.M m)) c := lt_om_iffG.mp hlt
       have h1' : Lt (.M m) c := lt_transY hMF (succT_WNF hMF) hcF (lt_succT _) h1
-      have h2 := hc.lbK m rfl h1' ξ hξ hξσ
       have hyF := hP.nf ξ hξ hξσ
-      show Le (.Om (succT (.M m))) (.Om (succT (fundBig c ξ)))
-      rcases h2 with e | h2
-      · rw [← e]; exact Or.inl rfl
-      · exact Or.inr (lt_om_iffG.mpr (succT_lt_succT hMF hyF h2))
+      by_cases hi : ξ = .zero ∨ isSucc ξ = true
+      · rw [omIdx_succ hi]
+        have h2 := hc.lbK m rfl h1' ξ hξ hξσ
+        show Le (.Om (succT (.M m))) (.Om (succT (fundBig c ξ)))
+        rcases h2 with e | h2
+        · rw [← e]; exact Or.inl rfl
+        · exact Or.inr (lt_om_iffG.mpr (succT_lt_succT hMF hyF h2))
+      · rw [omIdx_lim hi]
+        have h0 : Lt .zero ξ := zero_lt (fun e => hi (Or.inl e))
+        have h2 := hsub ξ (.M m) hξ h0 hξσ hc.σsub (Lt.ne h1') h1'
+        exact om_le_omOf (WNF.om_succT hMF) hyF (succT_leY hMF hyF h2)
     ub2 := fun g d ξ η hg hg0 hd hξ hη hξη hησ hbC hξC hC => by
-      rw [fundBig_om_lim hs, inC_om] at hC
-      rw [fundBig_om_lim hs, inC_om]
-      exact inC_succT (inC_one hg0) (hc.ub2 g d ξ η hg hg0 hd hξ hη hξη hησ hbC hξC (inC_of_succT hC))
+      rw [fundBig_om_lim hs] at hC
+      rw [fundBig_om_lim hs]
+      exact inC_omIdx ξ (inC_one hg0)
+        (hc.ub2 g d ξ η hg hg0 hd hξ hη hξη hησ hbC hξC (inC_of_omIdx η hC))
     bw := fun g d ξ L hd hξ hξσ hL hσL hC => by
-      rw [fundBig_om_lim hs, inC_om] at hC
-      exact hc.bw g d ξ L hd hξ hξσ hL hσL (inC_of_succT hC) }
+      rw [fundBig_om_lim hs] at hC
+      exact hc.bw g d ξ L hd hξ hξσ hL hσL (inC_of_omIdx ξ hC)
+    bC := fun g d ξ hg hg0 hd hξ hξσ hξb hC => by
+      rw [fundBig_om_lim hs] at hC
+      exact hc.bC g d ξ hg hg0 hd hξ hξσ hξb (inC_of_omIdx ξ hC) }
   rotate_right
   · rw [fundBig_om_lim hs]
     have hyF := hP.nf β hβ hβσ
-    have hsF : WNF (succT (fundBig c β)) := succT_WNF hyF
-    have hO : WNF (.Om (succT (fundBig c β))) := WNF.om_succT hyF
-    have hyO : Lt (fundBig c β) (.Om (succT (fundBig c β))) := lt_succT_om hyF
-    have hσF := hP.σF
-    show Lt x (.Om (succT (fundBig c β)))
+    have hTF : WNF (omIdx β (fundBig c β)) := wnf_omIdx β hyF
+    have hA : ∀ z, WNF z → Lt z (fundBig c β) → Lt z (omIdx β (fundBig c β)) :=
+      fun z hz h' => lt_of_lt_of_leY hz hyF hTF h' (le_omIdx β hyF)
+    have hB : ∀ d, WNF (.Om d) → Lt d (fundBig c β) → Lt (.Om d) (omIdx β (fundBig c β)) :=
+      fun d hd h' => om_lt_omIdx β hd hyF h'
+    have hy0 : Lt .zero (fundBig c β) := lt_of_lt_of_leY WNF.zero hβ hyF hβ0 (hc.ge β hβ hβσ)
     by_cases hxσ : Lt x σ
     · have h1 := hfr x (by rw [lfr_of_lt hxσ]; exact List.mem_singleton.mpr rfl)
-      exact lt_transY hx hyF hO (lt_of_lt_of_leY hx hβ hyF h1 (hc.ge β hβ hβσ)) hyO
+      exact hA x hx (lt_of_lt_of_leY hx hβ hyF h1 (hc.ge β hβ hβσ))
     cases hsx : summands x with
-    | nil => rw [eq_zero_of_summands_nil hsx]; exact zero_lt (by intro e; cases e)
+    | nil => rw [eq_zero_of_summands_nil hsx]; exact zero_lt (omIdx_ne_zero _ _)
     | cons u r =>
       have huW := summands_WNF x hx u (by rw [hsx]; exact List.mem_cons_self)
       have huF := huW.1
@@ -696,7 +851,7 @@ theorem bigInv_om {c σ : Tm} (h : WNF (.Om c)) (hs : ¬ omReg c) (hc : BigInv c
         | _ =>
           simp only [summands, List.cons.injEq] at hsx
           rw [hsx.1]; exact hf
-      refine lt_of_head_lt rfl hsx ((lt_principal_iff hup rfl).mp ?_)
+      refine lt_of_head_lt (omIdx_principal _ _) hsx ((lt_principal_iff hup (omIdx_principal _ _)).mp ?_)
       have hcl : ∀ z, WNF z → Lt z c → (∀ f, f ∈ lfr σ z → Lt f β) → Lt z (fundBig c β) :=
         fun z hz hzc hzf => hc.lclo z β hz hzc hβ hβ0 hβσ hzf
       cases u with
@@ -705,22 +860,19 @@ theorem bigInv_om {c σ : Tm} (h : WNF (.Om c)) (hs : ¬ omReg c) (hc : BigInv c
       | M n =>
         have hn := huF.M
         have h1 : Lt (.M n) c := (lt_M_omY hn h).mp hul
-        have h2 := hcl _ huF h1 (fun f hf => by simp [lfr, huσ] at hf)
-        exact (lt_M_omY hn hO).mpr (lt_transY huF hyF hsF h2 (lt_succT _))
+        exact hA _ huF (hcl _ huF h1 (fun f hf => by simp [lfr, huσ] at hf))
       | Om d =>
         have hdF := huF.om.1
         have h1 : Lt d c := lt_om_iffG.mp hul
-        have h2 := hcl d hdF h1 (fun f hf => hfu f ((mem_lfr_om huσ).mpr hf))
-        exact lt_om_iffG.mpr (lt_transY hdF hyF hsF h2 (lt_succT _))
+        exact hB d huF (hcl d hdF h1 (fun f hf => hfu f ((mem_lfr_om huσ).mpr hf)))
       | Xi n a =>
         have hOF : IsOF (.Xi n a) := Or.inl ⟨n, a, rfl⟩
         have h1 : Lt (.Xi n a) c := (lt_OF_omY hOF huF hcF).mp hul
-        have h2 := hcl _ huF h1 hfu
-        exact (lt_OF_omY hOF huF hsF).mpr (lt_transY huF hyF hsF h2 (lt_succT _))
+        exact hA _ huF (hcl _ huF h1 hfu)
       | Psi ρ a =>
         have hQ := huF.psi
         rcases hQ.tgt with rfl | ⟨d, rfl, hds⟩ | ⟨n, p, rfl⟩
-        · exact (lt_psiOm_omY huF hsF).mpr (zero_le _)
+        · exact lt_transY huF hQ.piF hTF (lt_psi_targetY huF) (hB .zero hQ.piF hy0)
         · have hdF := hQ.piF.om.1
           have h1 : Le d c := (lt_psiOm_omY huF hcF).mp hul
           have h1' : Lt d c := by
@@ -731,21 +883,20 @@ theorem bigInv_om {c σ : Tm} (h : WNF (.Om c)) (hs : ¬ omReg c) (hc : BigInv c
             huσ (lt_transY huF hQ.piF hσF (lt_psi_targetY huF) h')
           have h2 := hcl d hdF h1' (fun f hf => hfu f
             ((mem_lfr_psi huσ).mpr (Or.inl ((mem_lfr_om hρσ).mpr hf))))
-          exact (lt_psiOm_omY huF hsF).mpr (Or.inr (lt_transY hdF hyF hsF h2 (lt_succT _)))
+          exact lt_transY huF hQ.piF hTF (lt_psi_targetY huF) (hB d hQ.piF h2)
         · have hOF : IsOF (Tm.Psi (.Xi n p) a) := Or.inr ⟨n, p, a, rfl⟩
           have h1 : Lt (Tm.Psi (.Xi n p) a) c := (lt_OF_omY hOF huF hcF).mp hul
-          have h2 := hcl _ huF h1 hfu
-          exact (lt_OF_omY hOF huF hsF).mpr (lt_transY huF hyF hsF h2 (lt_succT _))
-  · rw [fundBig_om_lim hs] at h0; cases h0
+          exact hA _ huF (hcl _ huF h1 hfu)
+  · rw [fundBig_om_lim hs] at h0; exact absurd h0 (omIdx_ne_zero _ _)
   · rw [inC_om] at hC; exact hc.σC g d hd hC
   · rw [inC_om] at hC
-    rw [fundBig_om_lim hs, inC_om]
-    exact inC_succT (inC_one hg0) (hc.ub g d ξ hg hg0 hd hξ hξσ hbC hC hξC)
-  · rw [fundBig_om_lim hs, inC_om] at hC
-    exact hc.lo g d ξ hd hξ hξσ (inC_of_succT hC)
+    rw [fundBig_om_lim hs]
+    exact inC_omIdx ξ (inC_one hg0) (hc.ub g d ξ hg hg0 hd hξ hξσ hbC hC hξC)
+  · rw [fundBig_om_lim hs] at hC
+    exact hc.lo g d ξ hd hξ hξσ (inC_of_omIdx ξ hC)
   · rw [fundBig_om_lim hs]
     have hyF := hP.nf ξ hξ hξσ
-    exact Or.inr (lt_of_le_of_ltY hξ hyF (WNF.om_succT hyF) (hc.ge ξ hξ hξσ) (lt_succT_om hyF))
+    exact le_transY hξ hyF (wnf_omIdx ξ hyF) (hc.ge ξ hξ hξσ) (le_omIdx ξ hyF)
 
 theorem inv_om_lim {c : Tm} (h : WNF (.Om c)) (hs : ¬ omReg c) (hc : Inv c) : Inv (.Om c) :=
   ⟨fun hd => natInv_om h hs (hc.1 (by rwa [dom_om_lim hs] at hd)),

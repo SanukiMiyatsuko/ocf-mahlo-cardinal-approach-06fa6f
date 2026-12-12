@@ -156,6 +156,20 @@ def col (σ δ : Tm) (k : Nat) : Tm :=
 
 /-! ### 列の記述の評価（記述の木を下るだけ） -/
 
+/-- `Ω_c`（`c` が正則型の極限）の列の添字 `ξ` の項（`y = c[ξ]`）：`ξ` が `0` か後者なら `Ω_{y+1}`、極限なら
+    `Ω_y`（`y` が `Ω` の不動点なら `y`）。極限の添字で列が連続になるため -/
+def omIdx (ξ y : Tm) : Tm := if ξ = zero ∨ isSucc ξ = true then Om (sc y) else omOf y
+
+/-- 添字 `ξ` が極限（`0` でも後者でもない） -/
+def isLimIdx (ξ : Tm) : Bool := !(ξ == zero) && !isSucc ξ
+
+/-- 近似 `g(A)` の、添字 `ξ` での値：`g = Ξ_m` で `ξ` が極限なら `Ξ_m(A)` の始点 `Ψ_{Ξ_m(A)}(A+1)`
+    （`η < ξ` の `Ξ_m(A_η)` の上限。極限の添字で列が連続になるため）、それ以外は `g(A)` -/
+def limAp (g : Gen) (ξ A : Tm) : Tm :=
+  match g with
+  | .xi m => if isLimIdx ξ then base (Xi m A) else Xi m A
+  | g => g.ap A
+
 /-- 列の記述の共終数 -/
 def SeqD.dom : SeqD → Cof Tm
   | .none => .zero
@@ -179,10 +193,21 @@ def SeqD.big : SeqD → Tm → Tm
   | .shift s, ξ => s.big ξ
   | .reg _ b _, ξ => oadd b ξ
   | .add a s, ξ => oadd a (s.big ξ)
-  | .om s, ξ => Om (sc (s.big ξ))
-  | .app _ g pre _ r P c, ξ => g.ap (combine g pre c P (r.big ξ))
-  | .iapp g pre r P c s, ξ => g.ap (combine g pre c P (r.big (s.big ξ)))
+  | .om s, ξ => omIdx ξ (s.big ξ)
+  | .app _ g pre _ r P c, ξ => limAp g ξ (combine g pre c P (r.big ξ))
+  | .iapp g pre r P c s, ξ => limAp g ξ (combine g pre c P (r.big (s.big ξ)))
   | _, _ => zero
+
+/-- 近似の列の、極限の添字での調整の前の値（`app` では `g(A_ξ)`。他は `big` と同じ） -/
+def SeqD.bigRaw : SeqD → Tm → Tm
+  | .app _ g pre _ r P c, ξ => g.ap (combine g pre c P (r.big ξ))
+  | s, ξ => s.big ξ
+
+/-- 極限の添字 `ξ` での調整：`Ξ_m(A)` は始点 `Ψ_{Ξ_m(A)}(A+1)` に、他はそのまま -/
+def limX (ξ X : Tm) : Tm :=
+  match X with
+  | Xi m A => if isLimIdx ξ then base (Xi m A) else Xi m A
+  | X => X
 
 /-- 塔 `γ_{k+1} = Ξ_m(pre ⊕ R[γ_k])`（`X = pre + R`）の障害の探索。`top` なら節点 `z` は `M_m` 未満で、塔の
     閉包の分解（和・`Ω`・崩壊先・`Ξ_m(ζ)`（`ζ < X`）の引数の `M_m` についての前線）でたどり、分解できない

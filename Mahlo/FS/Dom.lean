@@ -42,10 +42,43 @@ theorem fundBig_M (m : Nat) (ξ : Tm) : fundBig (M m) ξ = oadd (base (M m)) ξ 
 theorem fundBig_xi (m : Nat) (q ξ : Tm) : fundBig (Xi m q) ξ = oadd (base (Xi m q)) ξ := rfl
 
 theorem fundBig_om (c ξ : Tm) :
-    fundBig (Om c) ξ = if omReg c then oadd (base (Om c)) ξ else Om (sc (fundBig c ξ)) := by
+    fundBig (Om c) ξ = if omReg c then oadd (base (Om c)) ξ else omIdx ξ (fundBig c ξ) := by
   unfold fundBig
   rw [info_seq_om]
   split <;> rfl
+
+theorem isLimIdx_iff (ξ : Tm) : isLimIdx ξ = true ↔ ¬(ξ = .zero ∨ isSucc ξ = true) := by
+  simp [isLimIdx]
+
+theorem isLimIdx_zero : isLimIdx .zero = false := by simp [isLimIdx]
+
+theorem limAp_of_not_lim (g : Gen) {ξ : Tm} (h : isLimIdx ξ = false) (A : Tm) : limAp g ξ A = g.ap A := by
+  cases g <;> simp [limAp, h, Gen.ap]
+
+theorem limAp_zero (g : Gen) (A : Tm) : limAp g .zero A = g.ap A := limAp_of_not_lim g isLimIdx_zero A
+
+theorem limAp_psi (π ξ A : Tm) : limAp (.psi π) ξ A = .Psi π A := rfl
+
+theorem limAp_xi_lim (m : Nat) {ξ : Tm} (h : isLimIdx ξ = true) (A : Tm) :
+    limAp (.xi m) ξ A = base (.Xi m A) := by simp [limAp, h]
+
+theorem limAp_eq_limX (g : Gen) (ξ A : Tm) : limAp g ξ A = limX ξ (g.ap A) := by
+  cases g <;> rfl
+
+theorem big_app_eq (τ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (P c ξ : Tm) :
+    (SeqD.app τ g pre R r P c).big ξ = limX ξ ((SeqD.app τ g pre R r P c).bigRaw ξ) :=
+  limAp_eq_limX _ _ _
+
+theorem limX_of_not_lim {ξ : Tm} (h : isLimIdx ξ = false) (X : Tm) : limX ξ X = X := by
+  cases X <;> simp [limX, h]
+
+theorem limX_zero (X : Tm) : limX .zero X = X := limX_of_not_lim isLimIdx_zero X
+
+theorem limX_xi_lim {ξ : Tm} (h : isLimIdx ξ = true) (m : Nat) (A : Tm) :
+    limX ξ (.Xi m A) = base (.Xi m A) := by simp [limX, h]
+
+theorem limX_xi_not_lim {ξ : Tm} (h : isLimIdx ξ = false) (m : Nat) (A : Tm) :
+    limX ξ (.Xi m A) = .Xi m A := by simp [limX, h]
 
 theorem fundBig_psi (π X ξ : Tm) : fundBig (Psi π X) ξ = (cs π X).big ξ := rfl
 

@@ -151,6 +151,110 @@ theorem noOF_om {x y : Tm} (hx : WNF x) (hy : WNF y) (hN : NoOF x y) :
     · exact h
   exact hN z hz hf hxz (le_of_OF_lt_om hz hf hy hz2)
 
+/-- `x ≤ z` なら `omOf x ≤ omOf z` -/
+theorem omOf_le_omOf {x z : Tm} (hx : WNF x) (hz : WNF z) (h : Le x z) : Le (omOf x) (omOf z) := by
+  by_cases hf : omegaFixed x = true
+  · rw [omOf, ite_eq_left hf]
+    exact le_transY hx hz (wnf_omOf hz) h (le_omOf hz)
+  · have hO := wnf_omOf hx
+    rw [omOf, ite_eq_right hf] at hO ⊢
+    exact om_le_omOf hO hz h
+
+/-- `omOf x < Ω_w` なら `x < w` -/
+theorem lt_of_omOf_lt_om {x w : Tm} (hx : WNF x) (hw : WNF (.Om w)) (h : Lt (omOf x) (.Om w)) :
+    Lt x w := by
+  rcases triY hx hw.om.1 with h1 | e | h1
+  · exact h1
+  · exact absurd h (not_lt_of_leY hw (wnf_omOf hx) (om_le_omOf hw hx (Or.inl e.symm)))
+  · exact absurd h (not_lt_of_leY hw (wnf_omOf hx) (om_le_omOf hw hx (Or.inr h1)))
+
+theorem noOF_omIdx {x y : Tm} (hx : WNF x) (hy : WNF y) (hN : NoOF x y) (ξ η : Tm) :
+    NoOF (omIdx ξ x) (omIdx η y) := by
+  intro z hz hf h1 h2
+  have hOx := wnf_omIdx ξ hx
+  have hxO : Le x (omIdx ξ x) := by
+    by_cases hi : ξ = .zero ∨ isSucc ξ = true
+    · rw [omIdx_succ hi]; exact Or.inr (lt_transY hx (succT_WNF hx) (WNF.om_succT hx) (lt_succT x)
+        (lt_om_selfY (WNF.om_succT hx)))
+    · rw [omIdx_lim hi]; exact le_omOf hx
+  have hxz : Lt x z := lt_of_le_of_ltY hx hOx hz hxO h1
+  have h2' : Le z (.Om (succT y)) := le_transY hz (wnf_omIdx η hy) (WNF.om_succT hy) h2 (omIdx_le η hy)
+  have hz2 : Lt z (.Om (succT y)) := by
+    rcases h2' with e | h
+    · subst e; simp [omegaFixed] at hf
+    · exact h
+  exact hN z hz hf hxz (le_of_OF_lt_om hz hf hy hz2)
+
+/-- `omOf x` の持ち上げ（上端は `Ω_{y+1}`） -/
+theorem lbi_omOf {x y : Tm} (hx : WNF x) (hy : WNF y) (hL : LBI x y) (hN : NoOF x y) :
+    ∀ b, WNF b → Lt (omOf x) b → Le b (.Om (succT y)) → Le (omOf x) (fund b .zero) := by
+  have hOx := wnf_omOf hx
+  have hxO := le_omOf hx
+  have hOF : ∀ b, WNF b → omegaFixed b = true → Lt (omOf x) b → Le b (.Om (succT y)) → False := by
+    intro b hb hf h1 h2
+    have hxb : Lt x b := lt_of_le_of_ltY hx hOx hb hxO h1
+    have hb2 : Lt b (.Om (succT y)) := by
+      rcases h2 with e | h
+      · subst e; simp [omegaFixed] at hf
+      · exact h
+    exact hN b hb hf hxb (le_of_OF_lt_om hb hf hy hb2)
+  intro b hb hxb hby
+  cases b with
+  | zero => exact absurd hxb (not_lt_zero _)
+  | plus h r =>
+    refine le_f0_of_lt_plus hOx (Or.inr ?_) hb hxb
+    by_cases hf : omegaFixed x = true
+    · rw [omOf, ite_eq_left hf]; exact OF_principal hx hf
+    · rw [omOf, ite_eq_right hf]; rfl
+  | M n => exact absurd (hOF _ hb rfl hxb hby) id
+  | Xi n e => exact absurd (hOF _ hb rfl hxb hby) id
+  | Om w =>
+    have hwF := hb.om.1
+    have h1 : Lt x w := lt_of_omOf_lt_om hx hb hxb
+    have h2 : Le w (succT y) := by
+      rcases hby with e | h
+      · cases e; exact Or.inl rfl
+      · exact Or.inr (lt_om_iffG.mp h)
+    by_cases hr : omReg w
+    · rw [f0_om_reg hr]
+      rcases hr with e | hs
+      · subst e; exact absurd h1 (not_lt_zero _)
+      · have hpF := predT_WNF hwF hs
+        have hxp : Le x (predT w) := le_of_lt_succT hx hpF (by rw [succT_predT hwF hs]; exact h1)
+        have hbF := wnf_base_om hb (Or.inr hs)
+        have hB := (baseOf_om_succ hs).mp (base_selfY hbF)
+        exact le_transY hOx (wnf_omOf hpF) hbF (omOf_le_omOf hx hpF hxp) (Or.inr hB)
+    · rw [f0_om_lim hb hr]
+      have hwy : Le w y := by
+        rcases h2 with e | h
+        · exfalso; apply hr; right; rw [e]; exact isSucc_succT y
+        · exact le_of_lt_succT hwF hy h
+      have h0F := wnf_f0 hwF
+      have hx0 := hL w hwF h1 hwy
+      exact le_transY hOx (wnf_omOf h0F) (WNF.om_succT h0F) (omOf_le_omOf hx h0F hx0)
+        (Or.inr (omOf_lt_om h0F (WNF.om_succT h0F) (lt_succT _)))
+  | Psi ρ C =>
+    rcases hb.psi.tgt with rfl | ⟨c, rfl, hc⟩ | ⟨n, d, rfl⟩
+    · have hb0 : Lt (omOf x) (.Om .zero) :=
+        lt_transY hOx hb hb.psi.piF hxb (lt_psi_targetY hb)
+      exact absurd hb0 (not_lt_of_leY hb.psi.piF hOx (om_le_omOf hb.psi.piF hx (zero_le x)))
+    · have hcF := hb.psi.piF.om.1
+      have hpF := predT_WNF hcF hc
+      have h1 : Lt x c := lt_of_omOf_lt_om hx hb.psi.piF
+        (lt_transY hOx hb hb.psi.piF hxb (lt_psi_targetY hb))
+      have hxp : Le x (predT c) := le_of_lt_succT hx hpF (by rw [succT_predT hcF hc]; exact h1)
+      exact le_transY hOx (wnf_omOf hpF) (wnf_f0 hb) (omOf_le_omOf hx hpF hxp) (psiOm_f0_ge hb hc)
+    · exact absurd (hOF _ hb rfl hxb hby) id
+
+theorem lbi_omIdx {x y : Tm} (hx : WNF x) (hy : WNF y) (hL : LBI x y) (hN : NoOF x y) (ξ η : Tm) :
+    LBI (omIdx ξ x) (omIdx η y) := by
+  intro b hb hxb hby
+  have hby' : Le b (.Om (sc y)) := le_transY hb (wnf_omIdx η hy) (WNF.om_succT hy) hby (omIdx_le η hy)
+  by_cases hi : ξ = .zero ∨ isSucc ξ = true
+  · rw [omIdx_succ hi] at hxb ⊢; exact lbi_om hx hy hL hN b hb hxb hby'
+  · rw [omIdx_lim hi] at hxb ⊢; exact lbi_omOf hx hy hL hN b hb hxb hby'
+
+
 /-- `Ω_k`（`k` は 0 か後者）未満の区間で、下端が `Ω_{k-1}` 以上なら `Ω` の不動点はない -/
 theorem noOF_below_om {k x y : Tm} (hk : WNF (.Om k)) (hkr : omReg k) (hy : WNF y)
     (hyk : Lt y (.Om k)) (hx : WNF x)
@@ -226,7 +330,7 @@ theorem noOF_seq : ∀ (c : Tm), WNF c → omegaFixed c = false →
         have hB := hPe.2 σ hd
         have hξσ : Lt ξ σ := lt_of_le_of_ltY hξ hη hB.σF hξη hησ
         rw [fundBig_om_lim hr, fundBig_om_lim hr]
-        exact noOF_om (hB.nf ξ hξ hξσ) (hB.nf η hη hησ) (he.2 σ hd ξ η hξ hη hξη hησ)
+        exact noOF_omIdx (hB.nf ξ hξ hξσ) (hB.nf η hη hησ) (he.2 σ hd ξ η hξ hη hξη hησ) ξ η
   | Psi π X =>
     have hπF := hc.psi.piF
     rcases hc.psi.tgt with rfl | ⟨k, rfl, hk⟩ | ⟨n, d, rfl⟩
@@ -278,8 +382,8 @@ theorem binv_om_lim {c : Tm} (h : WNF (.Om c)) (hs : ¬ omReg c) (hc : BInv c) :
     have hB := hP.2 σ hd
     have hξσ : Lt ξ σ := lt_of_le_of_ltY hξ hη hB.σF hξη hησ
     rw [fundBig_om_lim hs, fundBig_om_lim hs]
-    exact lbi_om (hB.nf ξ hξ hξσ) (hB.nf η hη hησ) (hc.big σ hd ξ η hξ hη hξη hησ hadm hL)
-      (hN.2 σ hd ξ η hξ hη hξη hησ)
+    exact lbi_omIdx (hB.nf ξ hξ hξσ) (hB.nf η hη hησ) (hc.big σ hd ξ η hξ hη hξη hησ hadm hL)
+      (hN.2 σ hd ξ η hξ hη hξη hησ) ξ η
 
 /-! ### 全体 -/
 

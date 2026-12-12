@@ -26,15 +26,6 @@ theorem lt_om_OF' {e X : Tm} (hX : IsOF X) (hX1 : 1 ≤ lev X) : Lt (.Om e) X �
     · intro h; have := lev_le_of_lt_gen h; simp only [lev] at this; exfalso; omega
     · intro h; have := lev_le_of_lt_gen h; exfalso; omega
 
-theorem wnf_omOf {x : Tm} (hx : WNF x) : WNF (omOf x) := by
-  unfold omOf
-  split
-  · exact hx
-  · rename_i hfix
-    show isNF (.Om x) = true
-    simp only [isNF, Bool.and_eq_true, Bool.not_eq_true']
-    exact ⟨hx, by simpa using hfix⟩
-
 theorem _root_.MahloOCF.IsTgt.principal {π : Tm} (h : IsTgt π) : isPrincipal π = true := by
   rcases h with rfl | ⟨c, rfl, -⟩ | ⟨n, p, rfl⟩ <;> rfl
 

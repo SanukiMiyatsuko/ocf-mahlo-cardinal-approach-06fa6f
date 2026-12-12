@@ -234,7 +234,7 @@ theorem seed_lt_base_f0 {m : Nat} {E p : Tm} (hE : WNF (.Xi m E))
     unfold SeqD.first; rw [hd]; exact F.seed p hp
   | big σ =>
     have F := famBig_floor hE hRinv hd
-    unfold SeqD.first; rw [hd]; exact F.seed p hp
+    unfold SeqD.first; rw [hd]; simp only [mahloVK_big hd .zero, limX_zero]; exact F.seed p hp
 
 /-- 底の 0 番目は前線の元より大きい -/
 theorem front_lt_base_f0 {m : Nat} {E u : Tm} (hE : WNF (.Xi m E)) (hu : u ∈ fr (.Xi m E) (.Xi m E)) :
@@ -326,7 +326,7 @@ theorem xi_pred_lt_base_f0 {m : Nat} {E : Tm} (hE : WNF (.Xi m E)) (hs : isSucc 
     exact lt_of_le_of_ltY hyF hsF (F.F 0) hys (F.seed _ rfl)
   | big σ =>
     have F := famBig_vk_succ hE hs hRinv hP' hd
-    unfold SeqD.first; rw [hd]
+    unfold SeqD.first; rw [hd]; simp only [mahloVK_big hd .zero, limX_zero]
     exact lt_of_le_of_ltY hyF hsF (F.F .zero WNF.zero F.pos) hys (F.seed _ rfl)
 
 /-- 極限 `E` の底の 0 番目は素の近似の 0 番目 `s0` 以上 -/

@@ -26,31 +26,6 @@ theorem size_le_omOf (z : Tm) : z.size ≤ (omOf z).size := by
   · exact Nat.le_refl _
   · simp only [Tm.size]; omega
 
-/-- `z ≤ Ω_z` -/
-theorem le_omOf {z : Tm} (hz : WNF z) : Le z (omOf z) := by
-  have h := wnf_omOf hz
-  by_cases hf : omegaFixed z = true
-  · rw [omOf, ite_eq_left hf]; exact Or.inl rfl
-  · rw [omOf, ite_eq_right hf] at h ⊢
-    exact Or.inr (lt_om_selfY h)
-
-/-- `e ≤ z` なら `Ω_e ≤ Ω_z`（右辺は項 `omOf z`） -/
-theorem om_le_omOf {e z : Tm} (he : WNF (.Om e)) (hz : WNF z) (h : Le e z) :
-    Le (.Om e) (omOf z) := by
-  by_cases hf : omegaFixed z = true
-  · rw [omOf, ite_eq_left hf]
-    have hez : Lt e z := by
-      rcases h with rfl | h
-      · rw [he.om.2] at hf; cases hf
-      · exact h
-    rcases fixed_shape hz hf with ⟨m, rfl⟩ | hX
-    · have hl := lev_le_of_lt_MY hz.M he.om.1 hez
-      have hm := hz.M
-      exact Or.inr (lt_of_lev_lt' (by simp only [lev]; omega))
-    · exact Or.inr ((lt_om_OFG hX hz).mpr hez)
-  · rw [omOf, ite_eq_right hf]
-    exact le_om_of_leY h
-
 theorem omOf_ne_zero (z : Tm) : omOf z ≠ .zero := by
   intro e
   have := omOf_principal z

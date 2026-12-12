@@ -22,13 +22,16 @@ structure NatProps (t : Tm) : Prop where
   cof : ∀ x, WNF x → Lt x t → ∃ n, Le x (fundNat t n)
 
 /-- 共終数が正則項 `σ` の列の性質 -/
-structure BigProps (t σ : Tm) : Prop where
+structure BigPropsF (t σ : Tm) (f : Tm → Tm) : Prop where
   σF : WNF σ
   pos : Lt .zero σ
-  nf : ∀ ξ, WNF ξ → Lt ξ σ → WNF (fundBig t ξ)
-  lt : ∀ ξ, WNF ξ → Lt ξ σ → Lt (fundBig t ξ) t
-  mono : ∀ ξ η, WNF ξ → WNF η → Lt ξ η → Lt η σ → Lt (fundBig t ξ) (fundBig t η)
-  cof : ∀ x, WNF x → Lt x t → ∃ ξ, WNF ξ ∧ Lt ξ σ ∧ Le x (fundBig t ξ)
+  nf : ∀ ξ, WNF ξ → Lt ξ σ → WNF (f ξ)
+  lt : ∀ ξ, WNF ξ → Lt ξ σ → Lt (f ξ) t
+  mono : ∀ ξ η, WNF ξ → WNF η → Lt ξ η → Lt η σ → Lt (f ξ) (f η)
+  cof : ∀ x, WNF x → Lt x t → ∃ ξ, WNF ξ ∧ Lt ξ σ ∧ Le x (f ξ)
+
+/-- 共終数が正則項 `σ` の列の性質 -/
+abbrev BigProps (t σ : Tm) : Prop := BigPropsF t σ (fundBig t)
 
 /-- 列の性質 -/
 def Props (t : Tm) : Prop := (dom t = .omega → NatProps t) ∧ (∀ σ, dom t = .big σ → BigProps t σ)
@@ -151,8 +154,50 @@ theorem dom_om_lim {c : Tm} (h : ¬ omReg c) : dom (.Om c) = dom c := by
 theorem fundBig_om_reg {c : Tm} (h : omReg c) (ξ : Tm) : fundBig (.Om c) ξ = oadd (base (.Om c)) ξ := by
   rw [fundBig_om, ite_eq_left h]
 
-theorem fundBig_om_lim {c : Tm} (h : ¬ omReg c) (ξ : Tm) : fundBig (.Om c) ξ = .Om (sc (fundBig c ξ)) := by
+theorem fundBig_om_lim {c : Tm} (h : ¬ omReg c) (ξ : Tm) : fundBig (.Om c) ξ = omIdx ξ (fundBig c ξ) := by
   rw [fundBig_om, ite_eq_right h]
+
+/-! ### `omIdx`：`Ω_c`（`c` 極限）の列の項 -/
+
+theorem omIdx_succ {ξ : Tm} (h : ξ = .zero ∨ isSucc ξ = true) (y : Tm) : omIdx ξ y = .Om (sc y) := by
+  rw [omIdx, ite_eq_left h]
+
+theorem omIdx_lim {ξ : Tm} (h : ¬(ξ = .zero ∨ isSucc ξ = true)) (y : Tm) : omIdx ξ y = omOf y := by
+  rw [omIdx, ite_eq_right h]
+
+theorem wnf_omIdx (ξ : Tm) {y : Tm} (hy : WNF y) : WNF (omIdx ξ y) := by
+  by_cases h : ξ = .zero ∨ isSucc ξ = true
+  · rw [omIdx_succ h]; exact WNF.om_succT hy
+  · rw [omIdx_lim h]; exact wnf_omOf hy
+
+/-- `Ω_{y+1}` 以下 -/
+theorem omIdx_le (ξ : Tm) {y : Tm} (hy : WNF y) : Le (omIdx ξ y) (.Om (sc y)) := by
+  by_cases h : ξ = .zero ∨ isSucc ξ = true
+  · rw [omIdx_succ h]; exact Or.inl rfl
+  · rw [omIdx_lim h]; exact Or.inr (omOf_lt_om hy (WNF.om_succT hy) (lt_succT y))
+
+/-- `y < z` なら `Ω_c` の列の項（`y` の位置）は `Ω_z` 未満（`z` は後者でない） -/
+theorem omIdx_lt_om (ξ : Tm) {y z : Tm} (hy : WNF y) (hz : WNF (.Om z)) (hns : ¬ isSucc z = true)
+    (h : Lt y z) : Lt (omIdx ξ y) (.Om z) := by
+  by_cases hi : ξ = .zero ∨ isSucc ξ = true
+  · rw [omIdx_succ hi]; exact lt_om_iffG.mpr (succT_lt_of_not_succ hy hz.om.1 hns h)
+  · rw [omIdx_lim hi]; exact omOf_lt_om hy hz h
+
+/-- `w < z` なら `Ω_w` は `Ω_c` の列の項（`z` の位置）未満 -/
+theorem om_lt_omIdx (ξ : Tm) {w z : Tm} (hw : WNF (.Om w)) (hz : WNF z) (h : Lt w z) :
+    Lt (.Om w) (omIdx ξ z) := by
+  by_cases hi : ξ = .zero ∨ isSucc ξ = true
+  · rw [omIdx_succ hi]
+    exact lt_om_iffG.mpr (lt_transY hw.om.1 hz (succT_WNF hz) h (lt_succT z))
+  · rw [omIdx_lim hi]; exact om_lt_omOf hw hz h
+
+/-- `e ≤ z` なら `Ω_e` は `Ω_c` の列の項（`z` の位置）以下 -/
+theorem om_le_omIdx (ξ : Tm) {e z : Tm} (he : WNF (.Om e)) (hz : WNF z) (h : Le e z) :
+    Le (.Om e) (omIdx ξ z) := by
+  by_cases hi : ξ = .zero ∨ isSucc ξ = true
+  · rw [omIdx_succ hi]
+    exact Or.inr (lt_om_iffG.mpr (lt_of_le_of_ltY he.om.1 hz (succT_WNF hz) h (lt_succT z)))
+  · rw [omIdx_lim hi]; exact om_le_omOf he hz h
 
 /-- `M_n` の始点 `M_{n-1}`（`n = 1` なら 0） -/
 theorem wnf_kTerm (m : Nat) : WNF (kTerm m) := by
@@ -252,16 +297,30 @@ theorem bigProps_om {c σ : Tm} (h : WNF (.Om c)) (hs : ¬ omReg c) (hc : BigPro
   have hns := not_succ_of_not_omReg hs
   refine ⟨hc.σF, hc.pos, fun ξ hξ hξσ => ?_, fun ξ hξ hξσ => ?_, fun ξ η hξ hη hξη hησ => ?_,
     fun x hx hlt => ?_⟩
-  · rw [fundBig_om_lim hs]; exact WNF.om_succT (hc.nf ξ hξ hξσ)
+  · rw [fundBig_om_lim hs]; exact wnf_omIdx ξ (hc.nf ξ hξ hξσ)
   · rw [fundBig_om_lim hs]
-    exact lt_om_iffG.mpr (succT_lt_of_not_succ (hc.nf ξ hξ hξσ) hcF hns (hc.lt ξ hξ hξσ))
+    exact omIdx_lt_om ξ (hc.nf ξ hξ hξσ) h hns (hc.lt ξ hξ hξσ)
   · rw [fundBig_om_lim hs, fundBig_om_lim hs]
     have hξσ := lt_transY hξ hη hc.σF hξη hησ
-    exact lt_om_iffG.mpr (succT_lt_succT (hc.nf ξ hξ hξσ) (hc.nf η hη hησ) (hc.mono ξ η hξ hη hξη hησ))
+    have hyξ := hc.nf ξ hξ hξσ
+    have hyη := hc.nf η hη hησ
+    refine lt_of_le_of_ltY (wnf_omIdx ξ hyξ) (WNF.om_succT hyξ) (wnf_omIdx η hyη) (omIdx_le ξ hyξ) ?_
+    by_cases hi : η = .zero ∨ isSucc η = true
+    · rw [omIdx_succ hi]
+      exact lt_om_iffG.mpr (succT_lt_succT hyξ hyη (hc.mono ξ η hξ hη hξη hησ))
+    · have hs1 := succT_lt_lim hξ hη hξη hi
+      have hs1F := succT_WNF hξ
+      have hs1σ := lt_transY hs1F hη hc.σF hs1 hησ
+      have h1 := hc.mono ξ (succT ξ) hξ hs1F (lt_succT ξ) hs1σ
+      have h2 := hc.mono (succT ξ) η hs1F hη hs1 hησ
+      have h3 := succT_leY hyξ (hc.nf _ hs1F hs1σ) h1
+      exact om_lt_omIdx η (WNF.om_succT hyξ) hyη
+        (lt_of_le_of_ltY (succT_WNF hyξ) (hc.nf _ hs1F hs1σ) hyη h3 h2)
   · obtain ⟨e, heF, hOe, hec, hxe⟩ := lt_om_lim h hs hx hlt
     obtain ⟨ξ, hξ, hξσ, hle⟩ := hc.cof e heF hec
     refine ⟨ξ, hξ, hξσ, Or.inr ?_⟩
     rw [fundBig_om_lim hs]
-    exact lt_om_succ_of hx heF hOe (hc.nf ξ hξ hξσ) hxe hle
+    have hy := hc.nf ξ hξ hξσ
+    exact lt_of_lt_of_leY hx hOe (wnf_omIdx ξ hy) hxe (om_le_omIdx ξ hOe hy hle)
 
 end MahloOCF.FS

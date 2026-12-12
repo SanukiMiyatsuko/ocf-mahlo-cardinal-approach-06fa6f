@@ -360,7 +360,7 @@ theorem first_app_xi_big {τ σ : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : Se
     simp only [SeqD.dom, hr, hστ, ↓reduceIte]
   unfold SeqD.first
   rw [hd]
-  simp only [SeqD.big, Gen.ap, combine]
+  simp only [SeqD.big, limAp_zero, Gen.ap, combine]
   rw [zero_nsum _ hx, zero_nsum _ hx]
 
 /-- `q < M_m` なら、`Ξ_m(q)` の族の種 `p`（`q < p`、`Ξ_m(q)` 未満の `Ξ_m(f)` は `p` 未満）の上の閉包は
