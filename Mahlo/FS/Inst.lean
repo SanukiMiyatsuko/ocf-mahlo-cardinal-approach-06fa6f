@@ -118,6 +118,24 @@ theorem dom_of_isRegY {σ : Tm} (h : IsRegY σ) : dom σ = .big σ := by
   · exact dom_M n
   · exact dom_xi n p
 
+theorem fundNF_big_lt (hψ : ∀ t, WNF t → Props t) {a σ : NF} (h : domNF hψ a = .big σ) :
+    ∀ ξ : NF, ξ < σ → fundNF hψ a ξ < a := by
+  intro ξ hξ
+  have hd := (domNF_big hψ).mp h
+  show Lt (fund a.1 ξ.1) a.1
+  rw [fund_big hd hξ]
+  exact ((hψ a.1 a.2).2 σ.1 hd).lt ξ.1 ξ.2 hξ
+
+theorem fundNF_big_mono (hψ : ∀ t, WNF t → Props t) {a σ : NF} (h : domNF hψ a = .big σ) :
+    ∀ ξ η : NF, ξ < η → η < σ → fundNF hψ a ξ < fundNF hψ a η := by
+  intro ξ η hξη hησ
+  have hd := (domNF_big hψ).mp h
+  have hB' := (hψ a.1 a.2).2 σ.1 hd
+  have hξσ : Lt ξ.1 σ.1 := lt_transY ξ.2 η.2 σ.2 hξη hησ
+  show Lt (fund a.1 ξ.1) (fund a.1 η.1)
+  rw [fund_big hd hξσ, fund_big hd hησ]
+  exact hB'.mono ξ.1 η.1 ξ.2 η.2 hξη hησ
+
 /-- 全ての標準形の列の性質と Bachmann 性（と、共終数が正則項であること）から、`NF` は基本列の公理を満たす -/
 @[reducible] def fsOfProps (hψ : ∀ t, WNF t → Props t)
     (hreg : ∀ t σ, WNF t → dom t = .big σ → IsRegY σ) (hB : BachHyp) : FS NF where
@@ -168,18 +186,8 @@ theorem dom_of_isRegY {σ : Tm} (h : IsRegY σ) : dom σ = .big σ := by
     show Le x.1 (fund a.1 (ofNatT n))
     rw [fund_omega hd]
     exact hn
-  big_lt a σ ξ h hξ := by
-    have hd := (domNF_big hψ).mp h
-    show Lt (fund a.1 ξ.1) a.1
-    rw [fund_big hd hξ]
-    exact ((hψ a.1 a.2).2 σ.1 hd).lt ξ.1 ξ.2 hξ
-  big_mono a σ ξ η h hξη hησ := by
-    have hd := (domNF_big hψ).mp h
-    have hB' := (hψ a.1 a.2).2 σ.1 hd
-    have hξσ : Lt ξ.1 σ.1 := lt_transY ξ.2 η.2 σ.2 hξη hησ
-    show Lt (fund a.1 ξ.1) (fund a.1 η.1)
-    rw [fund_big hd hξσ, fund_big hd hησ]
-    exact hB'.mono ξ.1 η.1 ξ.2 η.2 hξη hησ
+  big_lt a σ ξ h hξ := fundNF_big_lt hψ h ξ hξ
+  big_mono a σ ξ η h hξη hησ := fundNF_big_mono hψ h ξ η hξη hησ
   big_cof a σ x h hx := by
     have hd := (domNF_big hψ).mp h
     obtain ⟨ξ, hξ, hξσ, hle⟩ := ((hψ a.1 a.2).2 σ.1 hd).cof x.1 x.2 hx
@@ -190,6 +198,9 @@ theorem dom_of_isRegY {σ : Tm} (h : IsRegY σ) : dom σ = .big σ := by
     exact hle
   big_regular a σ h :=
     (domNF_big hψ).mpr (dom_of_isRegY (hreg a.1 σ.1 a.2 ((domNF_big hψ).mp h)))
+  big_dom_le a σ h :=
+    Well_Order.le_of_strictMono_lt (fundNF hψ a) σ a (fundNF_big_mono hψ h) (fundNF_big_lt hψ h)
+  big_le_fund a σ ξ h hξ := Well_Order.le_of_strictMono (fundNF hψ a) σ (fundNF_big_mono hψ h) ξ hξ
 
 /-- 全ての標準形の列の不変量 -/
 theorem inv_of : ∀ t : Tm, WNF t → Inv t :=

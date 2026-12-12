@@ -204,14 +204,17 @@ Compact リポジトリの `Compact/WF` と同じ方法（Rathjen・Arai の区�
 | `0` | `zero_dom`・`zero_unique`（共終数 `0` は `Z` だけ）・`zero_fund`・`zero_least`（`Z ≤ a`） |
 | 後者 | `succ_md`（`a[n] < a`）・`succ_cof`（`x < a ⇒ x ≤ a[n]`） |
 | `ω` | `omega_lt`・`omega_mono`・`omega_cof`・`omega_bachmann`（`a[n] < b < a ⇒ a[n] ≤ b[0]`） |
-| 正則項 `σ` | `big_lt`・`big_mono`・`big_cof`・`big_regular`（`dom σ = .big σ`） |
+| 正則項 `σ` | `big_lt`・`big_mono`・`big_cof`・`big_regular`（`dom σ = .big σ`）・`big_dom_le`（`σ ≤ a`）・`big_le_fund`（`ξ ≤ a[ξ]`） |
 
-Compact の公理に加えたのは次の 2 つ。
+Compact の公理に加えたのは次の 4 つ。
 
 * `zero_least`：`Z` は最小元。他の公理のもとで「共終数が正則項 `σ` なら `Z < σ`（添字の集合が空でない）」と同値で、
   他の公理からは出ない（`m < Z` で `dom m = .big m` の元 `m` を足したモデルがある）。この系では `Z = 0`（`zero_le`）。
 * `big_regular`：共終数は正則（共終数の共終数は自分自身）。この系の共終数は常に正則項 `Ω_0`・`Ω_{c+1}`・`M_n`・`Ξ_n(d)`
   （不変量 `BigInv.σreg`、`isRegY_of_dom_big`）で、その共終数は自分自身（`dom_of_isRegY`）。
+* `big_dom_le`（`dom a = .big σ ⇒ σ ≤ a`）・`big_le_fund`（`ξ < σ ⇒ ξ ≤ a[ξ]`）：共終数は元以下、添字は列の項以下。
+  どちらも `big_lt`・`big_mono` と整礎性から出る（`Well_Order.le_of_strictMono`・`Well_Order.le_of_strictMono_lt`、
+  `Class.lean`）ので、インスタンスではそれらから示している。
 
 共終数が正則項の列の Bachmann 性を `a[ξ] < b < a ⇒ a[ξ] ≤ b[0]` の形で課すことはできない（`a = Ω_0`・`ξ = ω+5`・
 `b = ω·2` で `b[0] = ω+2 < a[ξ]`。正則項の列はほぼ恒等なので、どの自然な体系でも破れる）。隣り合う添字の形
