@@ -1,4 +1,4 @@
-import Mahlo.FS.BachA2
+import Mahlo.FS.ContPsi
 
 /-! 基本列の最終結果：Bachmann 性（`bachHyp_proof`）と、標準形の型 `NF` 上の基本列の公理（`fsNF`、仮定なし）。
 
@@ -18,8 +18,13 @@ namespace MahloOCF.FS
 /-- Bachmann 性：`t[n] < b < t` なら `t[n] ≤ b[0]` -/
 theorem bachHyp_proof : BachHyp := bachHyp_of_diag psiDiagFamBInv psiDiagMBInv psiXiSuccBInv
 
-/-- 標準形の型 `NF` は基本列の公理（`ω` 型の Bachmann 性 `omega_bachmann` を含む）を満たす -/
-@[reducible] def fsNF : FS NF := fsNFOf bachHyp_proof
+/-- 連続性：共終数が正則項の列は、極限の添字で連続（`ContPsi.lean` の `contInv_of`） -/
+theorem contHyp_proof : ContHyp := fun t _ ξ x ht hd hξ hlim hξσ hx hlt =>
+  contInv_of t ht _ hd ξ hξ hlim hξσ x hx hlt
+
+/-- 標準形の型 `NF` は基本列の公理（`ω` 型の Bachmann 性 `omega_bachmann`、極限の添字での連続性 `big_cont` を
+    含む）を満たす -/
+@[reducible] def fsNF : FS NF := fsNFOf bachHyp_proof contHyp_proof
 
 end MahloOCF.FS
 
@@ -27,6 +32,9 @@ end MahloOCF.FS
 
 /-- info: 'MahloOCF.FS.bachHyp_proof' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms MahloOCF.FS.bachHyp_proof
+
+/-- info: 'MahloOCF.FS.contHyp_proof' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms MahloOCF.FS.contHyp_proof
 
 /-- info: 'MahloOCF.FS.fsNF' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms MahloOCF.FS.fsNF

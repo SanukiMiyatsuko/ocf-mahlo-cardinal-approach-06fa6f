@@ -318,3 +318,8 @@ theorem contPsi_proof : ContPsi := by
 theorem contInv_of : ∀ t : Tm, WNF t → ContInv t := contInv_all contPsi_proof
 
 end MahloOCF.FS
+
+/-! `#print axioms` の出力を固定する検査。 -/
+
+/-- info: 'MahloOCF.FS.contInv_of' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms MahloOCF.FS.contInv_of

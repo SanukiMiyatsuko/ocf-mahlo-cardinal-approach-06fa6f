@@ -435,4 +435,5 @@ theorem cont_mahloVK {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
     (F.mono η (succT η) hη hsF (lt_succT η) hsσ)
 
 end MahloOCF.FS
-#print axioms MahloOCF.FS.cont_mahloVK
+/-- info: 'MahloOCF.FS.cont_mahloVK' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms MahloOCF.FS.cont_mahloVK

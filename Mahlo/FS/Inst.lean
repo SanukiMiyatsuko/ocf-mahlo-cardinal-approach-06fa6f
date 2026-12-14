@@ -136,9 +136,14 @@ theorem fundNF_big_mono (hψ : ∀ t, WNF t → Props t) {a σ : NF} (h : domNF 
   rw [fund_big hd hξσ, fund_big hd hησ]
   exact hB'.mono ξ.1 η.1 ξ.2 η.2 hξη hησ
 
-/-- 全ての標準形の列の性質と Bachmann 性（と、共終数が正則項であること）から、`NF` は基本列の公理を満たす -/
+/-- 連続性（項の上の形）：共終数が正則項 `σ` の列は、`σ` 未満の極限の添字 `ξ` で連続 -/
+def ContHyp : Prop :=
+  ∀ t σ ξ x, WNF t → dom t = .big σ → WNF ξ → isLimIdx ξ = true → Lt ξ σ → WNF x →
+    Lt x (fundBig t ξ) → ∃ η, WNF η ∧ Lt η ξ ∧ Lt x (fundBig t η)
+
+/-- 全ての標準形の列の性質と Bachmann 性・連続性（と、共終数が正則項であること）から、`NF` は基本列の公理を満たす -/
 @[reducible] def fsOfProps (hψ : ∀ t, WNF t → Props t)
-    (hreg : ∀ t σ, WNF t → dom t = .big σ → IsRegY σ) (hB : BachHyp) : FS NF where
+    (hreg : ∀ t σ, WNF t → dom t = .big σ → IsRegY σ) (hB : BachHyp) (hc : ContHyp) : FS NF where
   fund := fundNF hψ
   dom := domNF hψ
   Z := ⟨.zero, rfl⟩
@@ -198,6 +203,19 @@ theorem fundNF_big_mono (hψ : ∀ t, WNF t → Props t) {a σ : NF} (h : domNF 
     exact hle
   big_regular a σ h :=
     (domNF_big hψ).mpr (dom_of_isRegY (hreg a.1 σ.1 a.2 ((domNF_big hψ).mp h)))
+  big_cont a σ ξ x h hξ h0 h1 hx := by
+    have hd := (domNF_big hψ).mp h
+    have hlim : isLimIdx ξ.1 = true := (isLimIdx_iff _).mpr (fun h' => h'.elim
+      (fun e => h0 ((domNF_zero hψ).mpr (by rw [e]; rfl)))
+      (fun e => h1 ((domNF_one hψ).mpr ((dom_eq_one_iff ξ.2).mpr e))))
+    have hx' : Lt x.1 (fundBig a.1 ξ.1) := by
+      have h2 : Lt x.1 (fund a.1 ξ.1) := hx
+      rwa [fund_big hd hξ] at h2
+    obtain ⟨η, hη, hηξ, hxη⟩ := hc a.1 σ.1 ξ.1 x.1 a.2 hd ξ.2 hlim hξ x.2 hx'
+    refine ⟨⟨η, hη⟩, hηξ, ?_⟩
+    show Lt x.1 (fund a.1 η)
+    rw [fund_big hd (lt_transY hη ξ.2 σ.2 hηξ hξ)]
+    exact hxη
   big_dom_le a σ h :=
     Well_Order.le_of_strictMono_lt (fundNF hψ a) σ a (fundNF_big_mono hψ h) (fundNF_big_lt hψ h)
   big_le_fund a σ ξ h hξ := Well_Order.le_of_strictMono (fundNF hψ a) σ (fundNF_big_mono hψ h) ξ hξ
@@ -211,9 +229,9 @@ theorem inv_of : ∀ t : Tm, WNF t → Inv t :=
 theorem isRegY_of_dom_big {t σ : Tm} (ht : WNF t) (h : dom t = .big σ) : IsRegY σ :=
   ((inv_of t ht).2 σ h).σreg
 
-/-- Bachmann 性があれば、`NF` は基本列の公理を満たす -/
-@[reducible] def fsNFOf (hB : BachHyp) : FS NF :=
-  fsOfProps (fun t ht => (inv_of t ht).props) (fun _ _ ht h => isRegY_of_dom_big ht h) hB
+/-- Bachmann 性と連続性があれば、`NF` は基本列の公理を満たす -/
+@[reducible] def fsNFOf (hB : BachHyp) (hc : ContHyp) : FS NF :=
+  fsOfProps (fun t ht => (inv_of t ht).props) (fun _ _ ht h => isRegY_of_dom_big ht h) hB hc
 
 end MahloOCF.FS
 

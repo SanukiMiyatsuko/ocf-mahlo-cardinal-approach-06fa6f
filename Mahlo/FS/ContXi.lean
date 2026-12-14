@@ -362,4 +362,5 @@ theorem famXi_cont {m : Nat} {q σ R : Tm} {P : Option Tm} {pre rest : List Tm} 
     hξσ hAC (fun B hBX hBA _ => Or.inl (hAc B hBX.xi.2.1 hBA))
 
 end MahloOCF.FS
-#print axioms MahloOCF.FS.famXi_cont
+/-- info: 'MahloOCF.FS.famXi_cont' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms MahloOCF.FS.famXi_cont

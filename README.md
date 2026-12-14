@@ -204,9 +204,9 @@ Compact リポジトリの `Compact/WF` と同じ方法（Rathjen・Arai の区�
 | `0` | `zero_dom`・`zero_unique`（共終数 `0` は `Z` だけ）・`zero_fund`・`zero_least`（`Z ≤ a`） |
 | 後者 | `succ_md`（`a[n] < a`）・`succ_cof`（`x < a ⇒ x ≤ a[n]`） |
 | `ω` | `omega_lt`・`omega_mono`・`omega_cof`・`omega_bachmann`（`a[n] < b < a ⇒ a[n] ≤ b[0]`） |
-| 正則項 `σ` | `big_lt`・`big_mono`・`big_cof`・`big_regular`（`dom σ = .big σ`）・`big_dom_le`（`σ ≤ a`）・`big_le_fund`（`ξ ≤ a[ξ]`） |
+| 正則項 `σ` | `big_lt`・`big_mono`・`big_cof`・`big_regular`（`dom σ = .big σ`）・`big_dom_le`（`σ ≤ a`）・`big_le_fund`（`ξ ≤ a[ξ]`）・`big_cont`（極限の添字で連続） |
 
-Compact の公理に加えたのは次の 4 つ。
+Compact の公理に加えたのは次の 5 つ。
 
 * `zero_least`：`Z` は最小元。他の公理のもとで「共終数が正則項 `σ` なら `Z < σ`（添字の集合が空でない）」と同値で、
   他の公理からは出ない（`m < Z` で `dom m = .big m` の元 `m` を足したモデルがある）。この系では `Z = 0`（`zero_le`）。
@@ -215,6 +215,12 @@ Compact の公理に加えたのは次の 4 つ。
 * `big_dom_le`（`dom a = .big σ ⇒ σ ≤ a`）・`big_le_fund`（`ξ < σ ⇒ ξ ≤ a[ξ]`）：共終数は元以下、添字は列の項以下。
   どちらも `big_lt`・`big_mono` と整礎性から出る（`Well_Order.le_of_strictMono`・`Well_Order.le_of_strictMono_lt`、
   `Class.lean`）ので、インスタンスではそれらから示している。
+* `big_cont`（`dom a = .big σ`・`ξ < σ`・`ξ` が `0` でも後者でもない・`x < a[ξ]` ⇒ ある `η < ξ` で `x < a[η]`）：
+  極限の添字での連続性。`big_mono`（狭義単調）と合わせて、基本列 `a[·]` は添字の正規関数になる。
+  証明は `Cont.lean`・`ContXi.lean`・`ContVK.lean`・`ContAll.lean`・`ContPsi.lean` にあり、すべての正規形 `t` について
+  不変量 `ContInv t` を項の大きさの帰納法で示す（`contInv_of`、インスタンスへは `ContHyp` 経由）。
+  `Ψ_π(X)` の場合は、`X` が後者なら種 `Ψ(X の前者)` か床の場合、`X` が極限なら `outFix` が働かない場合（`B1`）と
+  働く場合（`A2`、`contAt_a2`）に分けて示す。古典論理の公理は使っていない（`#guard_msgs` で `[propext, Quot.sound]` を検査）。
 
 共終数が正則項の列の Bachmann 性を `a[ξ] < b < a ⇒ a[ξ] ≤ b[0]` の形で課すことはできない（`a = Ω_0`・`ξ = ω+5`・
 `b = ω·2` で `b[0] = ω+2 < a[ξ]`。正則項の列はほぼ恒等なので、どの自然な体系でも破れる）。隣り合う添字の形

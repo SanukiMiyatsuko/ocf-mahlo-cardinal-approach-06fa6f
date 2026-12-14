@@ -93,3 +93,7 @@ class FS (A : Type) [DecidableEq A] [LT A] [DecidableLT A] [Well_Order A] where
   big_regular : ∀ a σ, dom a = .big σ → dom σ = .big σ
   big_dom_le : ∀ a σ, dom a = .big σ → σ ≤ a
   big_le_fund : ∀ a σ ξ, dom a = .big σ → ξ < σ → ξ ≤ fund a ξ
+  /-- 極限の添字での連続性：`ξ`（`0` でも後者でもない）について `x < a[ξ]` なら、ある `η < ξ` で `x < a[η]`。
+      狭義単調性（`big_mono`）と合わせて、基本列 `a[·]` は添字の正規関数 -/
+  big_cont : ∀ a σ ξ x, dom a = .big σ → ξ < σ → dom ξ ≠ .zero → dom ξ ≠ .one →
+    x < fund a ξ → ∃ η, η < ξ ∧ x < fund a η
