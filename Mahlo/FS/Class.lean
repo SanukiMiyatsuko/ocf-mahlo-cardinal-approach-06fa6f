@@ -6,7 +6,8 @@
 添字が列の項以下であること（`big_le_fund`）。最後の 2 つは `big_lt`・`big_mono` と整礎性から出る
 （`Well_Order.le_of_strictMono`・`Well_Order.le_of_strictMono_lt`）。`omega` の場合は、それに加えて
 Bachmann 性（`omega_bachmann`）を課す。`Z` は最小元（`zero_least`。他の公理のもとで、共終数が正則項の列の
-添字の集合が空でないことと同値）。 -/
+添字の集合が空でないことと同値）。共終数が正則項の列は極限の添字で連続（`big_cont`）で、`big_mono` と合わせて
+基本列 `a[·]` は添字の正規関数になる。 -/
 
 class Well_Order (A : Type) [LT A] where
   lt_trans : ∀ a b c : A, a < b → b < c → a < c

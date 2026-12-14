@@ -1,7 +1,8 @@
 import Mahlo.FS.BachOm
 
-/-! Bachmann 性の証明の基本補題：区間の下界 `LBI` の基本形、崩壊の 0 番目の下界（`psi_f0_ge_min`）、
-正則項の底（`base σ < b < σ` なら `base σ ≤ b[0]`、`zb_reg`）。 -/
+/-! Bachmann 性の証明の基本補題：区間の下界 `LBI` の基本形、崩壊の 0 番目の下界（`psi_f0_ge_base`）、
+正則項の底（`base σ < b < σ` なら `base σ ≤ b[0]`、`zb_reg`）、極限の添字で `Ξ_m(A)` を始点に置き換えても
+区間の下界が保たれること（`lbi_limX`）。 -/
 
 namespace MahloOCF.FS
 

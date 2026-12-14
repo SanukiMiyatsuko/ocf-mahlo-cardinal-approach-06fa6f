@@ -234,7 +234,7 @@ namespace MahloOCF.FS
 
 open Tm
 
-/-! ### `Ω_c`（`c` 極限）：`Ω_c[ξ] = Ω_{c[ξ]+1}` -/
+/-! ### `Ω_c`（`c` 極限）：`Ω_c[n] = Ω_{c[n]+1}`、`Ω_c[ξ] = omIdx ξ (c[ξ])` -/
 
 theorem nrY_shape : ∀ t : Tm, ∃ e, nrY t = .Om e
   | .zero => ⟨_, rfl⟩

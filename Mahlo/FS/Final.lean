@@ -1,6 +1,7 @@
 import Mahlo.FS.ContPsi
 
-/-! 基本列の最終結果：Bachmann 性（`bachHyp_proof`）と、標準形の型 `NF` 上の基本列の公理（`fsNF`、仮定なし）。
+/-! 基本列の最終結果：Bachmann 性（`bachHyp_proof`）、極限の添字での連続性（`contHyp_proof`、証明は
+`Cont*.lean`）と、標準形の型 `NF` 上の基本列の公理（`fsNF`、仮定なし）。
 
 Bachmann 性は、崩壊以外の項と崩壊の各場合の `BInv`（Bachmann 性の強い形）から出る（`bachHyp_of_diag`）。
 最後まで残っていた 3 つの場合は

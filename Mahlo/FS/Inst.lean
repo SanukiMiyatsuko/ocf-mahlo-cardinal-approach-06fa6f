@@ -3,14 +3,15 @@ import Mahlo.FS.Order
 
 /-! 標準形の型 `NF` 上の基本列：`fund`・`dom` を `NF` に移し、FS の公理を示す。
 
-全ての標準形の列の性質（`Props`）・共終数が正則項であること・Bachmann 性（`BachHyp`）から FS の公理を組み立てる
+全ての標準形の列の性質（`Props`）・共終数が正則項であること・Bachmann 性（`BachHyp`）・極限の添字での連続性
+（`ContHyp`）から FS の公理を組み立てる
 （`fsOfProps`）。
 列の性質は列の不変量（`inv_all`）から出る。崩壊 `Ψ_π(X)` の列の不変量のうち、`X = 0`・`Ω` への崩壊の後者
 （`PsiMul`）・極限 `X` の素の近似（`PsiLim`）・`Ξ_m(q)`（`q < M_m`）への崩壊の後者（`PsiXi`）・目標そのものへの
 対角化（`PsiDiag`）・外に足す型の塔（`PsiOut`）・`M_m` への対角化（`PsiK`・`PsiKO`）・`Ξ_m(q)` への崩壊の後者
 （族の閉包：`q < X'` は `XiSucc`、底 `X' = q` は `XiFloor`）・外に足す型で族の閉包を添字にする場合（`PsiFam`）で、
-全ての標準形の列の不変量が出る（`inv_of`）。ここでは Bachmann 性を仮定として受け取る（`fsNFOf`）。Bachmann 性
-そのもの（`bachHyp_proof`）と仮定なしの `fsNF` は `Final.lean` にある。 -/
+全ての標準形の列の不変量が出る（`inv_of`）。ここでは Bachmann 性と連続性を仮定として受け取る（`fsNFOf`）。
+それぞれの証明（`bachHyp_proof`・`contHyp_proof`）と仮定なしの `fsNF` は `Final.lean` にある。 -/
 
 namespace MahloOCF.FS
 
