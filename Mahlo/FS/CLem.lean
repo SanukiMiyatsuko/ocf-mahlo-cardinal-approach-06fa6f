@@ -96,4 +96,63 @@ theorem le_of_lt_succT {a y : Tm} (ha : WNF a) (hy : WNF y) (h : Lt a (succT y))
   intro hya
   exact not_lt_of_leY (succT_WNF hy) ha (succT_leY hy ha hya) h
 
+
+/-! ### `omOf`（`Ω_z`、`z` が `Ω` の不動点なら `z` 自身） -/
+
+theorem wnf_omOf {x : Tm} (hx : WNF x) : WNF (omOf x) := by
+  unfold omOf
+  split
+  · exact hx
+  · rename_i hfix
+    show isNF (.Om x) = true
+    simp only [isNF, Bool.and_eq_true, Bool.not_eq_true']
+    exact ⟨hx, by simpa using hfix⟩
+
+/-- `z ≤ Ω_z` -/
+theorem le_omOf {z : Tm} (hz : WNF z) : Le z (omOf z) := by
+  have h := wnf_omOf hz
+  by_cases hf : omegaFixed z = true
+  · rw [omOf, ite_eq_left hf]; exact Or.inl rfl
+  · rw [omOf, ite_eq_right hf] at h ⊢
+    exact Or.inr (lt_om_selfY h)
+
+/-- `e ≤ z` なら `Ω_e ≤ Ω_z`（右辺は項 `omOf z`） -/
+theorem om_le_omOf {e z : Tm} (he : WNF (.Om e)) (hz : WNF z) (h : Le e z) :
+    Le (.Om e) (omOf z) := by
+  by_cases hf : omegaFixed z = true
+  · rw [omOf, ite_eq_left hf]
+    have hez : Lt e z := by
+      rcases h with rfl | h
+      · rw [he.om.2] at hf; cases hf
+      · exact h
+    rcases fixed_shape hz hf with ⟨m, rfl⟩ | hX
+    · have hl := lev_le_of_lt_MY hz.M he.om.1 hez
+      have hm := hz.M
+      exact Or.inr (lt_of_lev_lt' (by simp only [lev]; omega))
+    · exact Or.inr ((lt_om_OFG hX hz).mpr hez)
+  · rw [omOf, ite_eq_right hf]
+    exact le_om_of_leY h
+
+/-- `y < z` なら `Ω_y < Ω_z`（左辺は項 `omOf y`） -/
+theorem omOf_lt_om {y z : Tm} (hy : WNF y) (hz : WNF (.Om z)) (h : Lt y z) : Lt (omOf y) (.Om z) := by
+  by_cases hf : omegaFixed y = true
+  · rw [omOf, ite_eq_left hf]
+    exact lt_transY hy hz.om.1 hz h (lt_om_selfY hz)
+  · rw [omOf, ite_eq_right hf]
+    exact lt_om_iffG.mpr h
+
+/-- `w < z` なら `Ω_w < Ω_z`（右辺は項 `omOf z`） -/
+theorem om_lt_omOf {w z : Tm} (hw : WNF (.Om w)) (hz : WNF z) (h : Lt w z) : Lt (.Om w) (omOf z) := by
+  have hwF := hw.om.1
+  have h1 : Le (succT w) z := succT_leY hwF hz h
+  have h2 := om_le_omOf (WNF.om_succT hwF) hz h1
+  exact lt_of_lt_of_leY hw (WNF.om_succT hwF) (wnf_omOf hz) (lt_om_iffG.mpr (lt_succT w)) h2
+
+/-- 極限 `η` 未満の `ξ` の後者は `η` 未満 -/
+theorem succT_lt_lim {ξ η : Tm} (hξ : WNF ξ) (hη : WNF η) (h : Lt ξ η) (hl : ¬(η = .zero ∨ isSucc η = true)) :
+    Lt (succT ξ) η := by
+  rcases succT_leY hξ hη h with e | h'
+  · exact absurd (Or.inr (e ▸ isSucc_succT ξ)) hl
+  · exact h'
+
 end MahloOCF.FS

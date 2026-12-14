@@ -71,5 +71,10 @@ import Mahlo.FS.BachFr
 import Mahlo.FS.BachFloor
 import Mahlo.FS.BachDiagM
 import Mahlo.FS.BachA2
+import Mahlo.FS.Cont
+import Mahlo.FS.ContXi
+import Mahlo.FS.ContVK
+import Mahlo.FS.ContAll
+import Mahlo.FS.ContPsi
 import Mahlo.FS.Final
 import Mahlo.FS.NotNF

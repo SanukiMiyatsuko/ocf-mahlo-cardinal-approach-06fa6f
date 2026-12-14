@@ -36,7 +36,7 @@ theorem seqLad_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 �
   · rw [← hqS]; simp only [Tm.size] at hsz ⊢; omega
   · have F := famNat_a2 H hd
     exact ⟨F.F n, F.mono n⟩
-  · have F := famBig_a2 H hd
+  · have F := famL_a2 H hd
     exact ⟨F.pos, F.F, fun ξ η hξ hη hξη hητ => F.mono ξ η hξ hη hξη hητ⟩
 
 /-- 族の閉包を添字にする外に足す型の対角化の `BInv` -/
@@ -113,12 +113,12 @@ theorem binv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 π 
           y = fun ξ => (mahloVK k e (info e).sums (.Xi k e) (some p)).big ξ := ⟨_, rfl⟩
       have hyξ : ∀ ξ, (mahloVK k e (info e).sums (.Xi k e) (some p)).big ξ = y ξ := fun ξ => by
         rw [hydef]
-      have F := famBig_a2 H hs
+      have F := famL_a2 H hs
       rw [← hydef] at F
       have hτF := F.σF
       have hξτ : Lt ξ τ' := lt_of_le_of_ltY hξ hη hτF hξη hητ
       have hyF : ∀ ζ, WNF ζ → Lt ζ τ' → WNF (y ζ) := F.F
-      have hyσ : ∀ ζ, WNF ζ → Lt ζ τ' → Lt (y ζ) (.Xi k e) := F.ltρ
+      have hyσ : ∀ ζ, WNF ζ → Lt ζ τ' → Lt (y ζ) (.Xi k e) := fun ζ hζ hζτ => F.ltρ H.hσ hζ hζτ
       have hyB : Lt (base (.Xi k e)) (y ξ) :=
         lt_of_le_of_ltY hBF hpF (hyF ξ hξ hξτ) H.hBp
           (lt_of_lt_of_leY hpF (hyF .zero WNF.zero F.pos) (hyF ξ hξ hξτ) (F.seed p rfl) (F.le0 hξ hξτ))

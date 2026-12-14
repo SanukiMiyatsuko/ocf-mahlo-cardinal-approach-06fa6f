@@ -1,7 +1,8 @@
 import Mahlo.FS.BachOm
 
-/-! Bachmann 性の証明の基本補題：区間の下界 `LBI` の基本形、崩壊の 0 番目の下界（`psi_f0_ge_min`）、
-正則項の底（`base σ < b < σ` なら `base σ ≤ b[0]`、`zb_reg`）。 -/
+/-! Bachmann 性の証明の基本補題：区間の下界 `LBI` の基本形、崩壊の 0 番目の下界（`psi_f0_ge_base`）、
+正則項の底（`base σ < b < σ` なら `base σ ≤ b[0]`、`zb_reg`）、極限の添字で `Ξ_m(A)` を始点に置き換えても
+区間の下界が保たれること（`lbi_limX`）。 -/
 
 namespace MahloOCF.FS
 
@@ -73,7 +74,7 @@ theorem mahloVK_first_gt {m : Nat} {q p : Tm} (hρ : WNF (.Xi m q))
   | big σ =>
     have F := famBig_mahloVK hρ hRinv (fun p' hp' => by cases hp'; exact hP)
       (fun p' hp' h1 h2 => by cases hp'; exact hSeed h1 h2) (fun p' hp' he => by cases hp'; exact hB5 he) hd
-    unfold SeqD.first; rw [hd]; exact F.seed p rfl
+    unfold SeqD.first; rw [hd]; simp only [mahloVK_big hd .zero, limX_zero]; exact F.seed p rfl
 
 theorem dom_psi_ne {π X : Tm} (ht : WNF (.Psi π X)) (h1 : ¬ (π = .Om .zero ∧ X = .zero)) :
     dom (.Psi π X) ≠ .zero ∧ dom (.Psi π X) ≠ .one := by
@@ -200,7 +201,7 @@ theorem floorLev_lt_f0_xi {m : Nat} {q C : Tm} (hC : WNF (.Psi (.Xi m q) C)) :
       unfold SeqD.first; rw [hd]; exact F.bot
     | big σ =>
       have F := famBig_floor hρ hRinv hd
-      unfold SeqD.first; rw [hd]; exact F.bot
+      unfold SeqD.first; rw [hd]; simp only [mahloVK_big hd .zero, limX_zero]; exact F.bot
   · exact lt_of_lt_of_leY (wnf_kTerm _) hbF (wnf_f0 hC) hkb (psi_f0_ge_base hC hfl)
 
 /-! ### 正則項の底 -/
@@ -461,5 +462,37 @@ theorem zb_reg {σ : Tm} (hσ : WNF σ) (hreg : IsRegY σ) :
       show Le (Tm.Psi (.Xi j p) (sc p)) (.Psi (.Xi j e) (sc e))
       exact Or.inr ((lt_psi_psiY (π := .Xi j p) (σ := .Xi j e) (a := sc p) (b := sc e)
         (show lev (Tm.Xi j p) = lev (Tm.Xi j e) from rfl)).mpr (Or.inr (Or.inl ⟨hne, h2, hnb⟩)))
+
+theorem limX_le_self {X : Tm} (ξ : Tm) : Le (limX ξ X) X := by
+  cases X with
+  | Xi m A =>
+    cases hl : isLimIdx ξ
+    · rw [limX_xi_not_lim hl]; exact Or.inl rfl
+    · rw [limX_xi_lim hl]; exact Or.inr (psi_xi_lt_xi m A _)
+  | _ => exact Or.inl rfl
+
+theorem wnf_limX {X : Tm} (hX : WNF X) (ξ : Tm) : WNF (limX ξ X) := by
+  cases X with
+  | Xi m A =>
+    cases hl : isLimIdx ξ
+    · rw [limX_xi_not_lim hl]; exact hX
+    · rw [limX_xi_lim hl]; exact wnf_base_xi hX
+  | _ => exact hX
+
+/-- 極限添字で `Ξ_m(A)` を始点に置き換えても持ち上げは保たれる -/
+theorem lbi_limX {m : Nat} {A Y : Tm} (hX : WNF (.Xi m A)) (hY : WNF Y) (ξ η : Tm)
+    (hY' : WNF (limX η Y)) (hL : LBI (.Xi m A) Y) : LBI (limX ξ (.Xi m A)) (limX η Y) := by
+  intro b hb h1 h2
+  have h2' : Le b Y := le_transY hb hY' hY h2 (limX_le_self η)
+  cases hl : isLimIdx ξ
+  · rw [limX_xi_not_lim hl] at h1 ⊢; exact hL b hb h1 h2'
+  · rw [limX_xi_lim hl] at h1 ⊢
+    have hBF := wnf_base_xi hX
+    rcases triY hb hX with hbX | e | hXb
+    · exact zb_reg hX (Or.inr (Or.inr (Or.inr ⟨m, A, rfl⟩))) b hb h1 hbX
+    · subst e
+      rw [fund_zero_big (dom_xi m A), fundBig_xi, oadd_zero]; exact Or.inl rfl
+    · exact le_transY hBF hX (wnf_f0 hb) (Or.inr (psi_xi_lt_xi m A _)) (hL b hb hXb h2')
+
 
 end MahloOCF.FS

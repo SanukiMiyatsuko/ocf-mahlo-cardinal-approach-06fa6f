@@ -3,14 +3,15 @@ import Mahlo.FS.Order
 
 /-! 標準形の型 `NF` 上の基本列：`fund`・`dom` を `NF` に移し、FS の公理を示す。
 
-全ての標準形の列の性質（`Props`）・共終数が正則項であること・Bachmann 性（`BachHyp`）から FS の公理を組み立てる
+全ての標準形の列の性質（`Props`）・共終数が正則項であること・Bachmann 性（`BachHyp`）・極限の添字での連続性
+（`ContHyp`）から FS の公理を組み立てる
 （`fsOfProps`）。
 列の性質は列の不変量（`inv_all`）から出る。崩壊 `Ψ_π(X)` の列の不変量のうち、`X = 0`・`Ω` への崩壊の後者
 （`PsiMul`）・極限 `X` の素の近似（`PsiLim`）・`Ξ_m(q)`（`q < M_m`）への崩壊の後者（`PsiXi`）・目標そのものへの
 対角化（`PsiDiag`）・外に足す型の塔（`PsiOut`）・`M_m` への対角化（`PsiK`・`PsiKO`）・`Ξ_m(q)` への崩壊の後者
 （族の閉包：`q < X'` は `XiSucc`、底 `X' = q` は `XiFloor`）・外に足す型で族の閉包を添字にする場合（`PsiFam`）で、
-全ての標準形の列の不変量が出る（`inv_of`）。ここでは Bachmann 性を仮定として受け取る（`fsNFOf`）。Bachmann 性
-そのもの（`bachHyp_proof`）と仮定なしの `fsNF` は `Final.lean` にある。 -/
+全ての標準形の列の不変量が出る（`inv_of`）。ここでは Bachmann 性と連続性を仮定として受け取る（`fsNFOf`）。
+それぞれの証明（`bachHyp_proof`・`contHyp_proof`）と仮定なしの `fsNF` は `Final.lean` にある。 -/
 
 namespace MahloOCF.FS
 
@@ -118,9 +119,32 @@ theorem dom_of_isRegY {σ : Tm} (h : IsRegY σ) : dom σ = .big σ := by
   · exact dom_M n
   · exact dom_xi n p
 
-/-- 全ての標準形の列の性質と Bachmann 性（と、共終数が正則項であること）から、`NF` は基本列の公理を満たす -/
+theorem fundNF_big_lt (hψ : ∀ t, WNF t → Props t) {a σ : NF} (h : domNF hψ a = .big σ) :
+    ∀ ξ : NF, ξ < σ → fundNF hψ a ξ < a := by
+  intro ξ hξ
+  have hd := (domNF_big hψ).mp h
+  show Lt (fund a.1 ξ.1) a.1
+  rw [fund_big hd hξ]
+  exact ((hψ a.1 a.2).2 σ.1 hd).lt ξ.1 ξ.2 hξ
+
+theorem fundNF_big_mono (hψ : ∀ t, WNF t → Props t) {a σ : NF} (h : domNF hψ a = .big σ) :
+    ∀ ξ η : NF, ξ < η → η < σ → fundNF hψ a ξ < fundNF hψ a η := by
+  intro ξ η hξη hησ
+  have hd := (domNF_big hψ).mp h
+  have hB' := (hψ a.1 a.2).2 σ.1 hd
+  have hξσ : Lt ξ.1 σ.1 := lt_transY ξ.2 η.2 σ.2 hξη hησ
+  show Lt (fund a.1 ξ.1) (fund a.1 η.1)
+  rw [fund_big hd hξσ, fund_big hd hησ]
+  exact hB'.mono ξ.1 η.1 ξ.2 η.2 hξη hησ
+
+/-- 連続性（項の上の形）：共終数が正則項 `σ` の列は、`σ` 未満の極限の添字 `ξ` で連続 -/
+def ContHyp : Prop :=
+  ∀ t σ ξ x, WNF t → dom t = .big σ → WNF ξ → isLimIdx ξ = true → Lt ξ σ → WNF x →
+    Lt x (fundBig t ξ) → ∃ η, WNF η ∧ Lt η ξ ∧ Lt x (fundBig t η)
+
+/-- 全ての標準形の列の性質と Bachmann 性・連続性（と、共終数が正則項であること）から、`NF` は基本列の公理を満たす -/
 @[reducible] def fsOfProps (hψ : ∀ t, WNF t → Props t)
-    (hreg : ∀ t σ, WNF t → dom t = .big σ → IsRegY σ) (hB : BachHyp) : FS NF where
+    (hreg : ∀ t σ, WNF t → dom t = .big σ → IsRegY σ) (hB : BachHyp) (hc : ContHyp) : FS NF where
   fund := fundNF hψ
   dom := domNF hψ
   Z := ⟨.zero, rfl⟩
@@ -168,18 +192,8 @@ theorem dom_of_isRegY {σ : Tm} (h : IsRegY σ) : dom σ = .big σ := by
     show Le x.1 (fund a.1 (ofNatT n))
     rw [fund_omega hd]
     exact hn
-  big_lt a σ ξ h hξ := by
-    have hd := (domNF_big hψ).mp h
-    show Lt (fund a.1 ξ.1) a.1
-    rw [fund_big hd hξ]
-    exact ((hψ a.1 a.2).2 σ.1 hd).lt ξ.1 ξ.2 hξ
-  big_mono a σ ξ η h hξη hησ := by
-    have hd := (domNF_big hψ).mp h
-    have hB' := (hψ a.1 a.2).2 σ.1 hd
-    have hξσ : Lt ξ.1 σ.1 := lt_transY ξ.2 η.2 σ.2 hξη hησ
-    show Lt (fund a.1 ξ.1) (fund a.1 η.1)
-    rw [fund_big hd hξσ, fund_big hd hησ]
-    exact hB'.mono ξ.1 η.1 ξ.2 η.2 hξη hησ
+  big_lt a σ ξ h hξ := fundNF_big_lt hψ h ξ hξ
+  big_mono a σ ξ η h hξη hησ := fundNF_big_mono hψ h ξ η hξη hησ
   big_cof a σ x h hx := by
     have hd := (domNF_big hψ).mp h
     obtain ⟨ξ, hξ, hξσ, hle⟩ := ((hψ a.1 a.2).2 σ.1 hd).cof x.1 x.2 hx
@@ -190,6 +204,22 @@ theorem dom_of_isRegY {σ : Tm} (h : IsRegY σ) : dom σ = .big σ := by
     exact hle
   big_regular a σ h :=
     (domNF_big hψ).mpr (dom_of_isRegY (hreg a.1 σ.1 a.2 ((domNF_big hψ).mp h)))
+  big_cont a σ ξ x h hξ h0 h1 hx := by
+    have hd := (domNF_big hψ).mp h
+    have hlim : isLimIdx ξ.1 = true := (isLimIdx_iff _).mpr (fun h' => h'.elim
+      (fun e => h0 ((domNF_zero hψ).mpr (by rw [e]; rfl)))
+      (fun e => h1 ((domNF_one hψ).mpr ((dom_eq_one_iff ξ.2).mpr e))))
+    have hx' : Lt x.1 (fundBig a.1 ξ.1) := by
+      have h2 : Lt x.1 (fund a.1 ξ.1) := hx
+      rwa [fund_big hd hξ] at h2
+    obtain ⟨η, hη, hηξ, hxη⟩ := hc a.1 σ.1 ξ.1 x.1 a.2 hd ξ.2 hlim hξ x.2 hx'
+    refine ⟨⟨η, hη⟩, hηξ, ?_⟩
+    show Lt x.1 (fund a.1 η)
+    rw [fund_big hd (lt_transY hη ξ.2 σ.2 hηξ hξ)]
+    exact hxη
+  big_dom_le a σ h :=
+    Well_Order.le_of_strictMono_lt (fundNF hψ a) σ a (fundNF_big_mono hψ h) (fundNF_big_lt hψ h)
+  big_le_fund a σ ξ h hξ := Well_Order.le_of_strictMono (fundNF hψ a) σ (fundNF_big_mono hψ h) ξ hξ
 
 /-- 全ての標準形の列の不変量 -/
 theorem inv_of : ∀ t : Tm, WNF t → Inv t :=
@@ -200,9 +230,9 @@ theorem inv_of : ∀ t : Tm, WNF t → Inv t :=
 theorem isRegY_of_dom_big {t σ : Tm} (ht : WNF t) (h : dom t = .big σ) : IsRegY σ :=
   ((inv_of t ht).2 σ h).σreg
 
-/-- Bachmann 性があれば、`NF` は基本列の公理を満たす -/
-@[reducible] def fsNFOf (hB : BachHyp) : FS NF :=
-  fsOfProps (fun t ht => (inv_of t ht).props) (fun _ _ ht h => isRegY_of_dom_big ht h) hB
+/-- Bachmann 性と連続性があれば、`NF` は基本列の公理を満たす -/
+@[reducible] def fsNFOf (hB : BachHyp) (hc : ContHyp) : FS NF :=
+  fsOfProps (fun t ht => (inv_of t ht).props) (fun _ _ ht h => isRegY_of_dom_big ht h) hB hc
 
 end MahloOCF.FS
 

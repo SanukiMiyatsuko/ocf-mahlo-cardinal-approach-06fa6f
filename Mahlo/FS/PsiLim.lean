@@ -699,6 +699,15 @@ theorem inv_psi_lim_big {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
           (lt_transY hbF hσF (hyF ξ hξ hξσ) hbσ (hσy ξ hξ hξσ)) h1), Or.inl rfl,
           lt_transY hbF hσF hL hbσ hσL⟩
       · exact hRi.bw g d ξ L hd hξ hξσ hL hσL
+          (inC_of_oadd_right hadj.cF (hxF ξ hξ hξσ) (inC_of_oadd_right hPF (hA'F ξ hξ hξσ) hAC))
+    bC := fun g d ξ hg hg0 hd hξ hξσ hξb hC => by
+      rw [hf ξ hξ hξσ] at hC
+      have hbF := wnf_base hσF hRi.σreg
+      have hbσ := base_lt hσF hRi.σreg
+      rcases inC_psi_iff.mp hC with h1 | ⟨-, hAC, -⟩
+      · exact inC_of_lt_cut hd g hbF (hd _ _ hbF (hyF ξ hξ hξσ)
+          (lt_transY hbF hσF (hyF ξ hξ hξσ) hbσ (hσy ξ hξ hξσ)) h1)
+      · exact hRi.bC g d ξ hg hg0 hd hξ hξσ hξb
           (inC_of_oadd_right hadj.cF (hxF ξ hξ hξσ) (inC_of_oadd_right hPF (hA'F ξ hξ hξσ) hAC)) }
   · rw [hf ξ hξ hξσ]; exact hyF ξ hξ hξσ
   · rw [hf ξ hξ hξσ]; exact lt_psi_psi_same.mpr (core ξ hξ hξσ).2.1

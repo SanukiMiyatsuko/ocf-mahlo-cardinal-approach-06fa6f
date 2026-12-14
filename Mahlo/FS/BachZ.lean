@@ -254,11 +254,11 @@ theorem psi_lim_f0 {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X)) (hsX : s
             · rw [hfR]
               exact bigProps_mono_le hBP WNF.zero (F.F 0) (zero_le _) (F.ltρ 0)
           | big τ =>
-            have F := famBig_a2 H hs
+            have F := famL_a2 H hs
             have hdt : dom (.Psi π X) = .big τ := by
               rw [dom_psi, hcs]; simp only [SeqD.dom, hs]
             have hy0F := F.F .zero WNF.zero F.pos
-            have hy0σ := F.ltρ .zero WNF.zero F.pos
+            have hy0σ := F.ltρ H.hσ WNF.zero F.pos
             have hxF : WNF (fundBig R ((mahloVK k e' (info e').sums (.Xi k e') (some p)).big .zero)) :=
               hBP.nf _ hy0F hy0σ
             refine ⟨c, _, ?_, hcF, hxF, ?_, hcS⟩

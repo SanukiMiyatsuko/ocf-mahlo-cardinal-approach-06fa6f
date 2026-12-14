@@ -369,6 +369,7 @@ theorem s0_first_lt_base {k : Nat} {e : Tm} (hσ : WNF (.Xi k e)) (hBF : WNF (.P
         (lt_transY (wnf_base hτF F.σreg) hτF hBF (base_lt hτF F.σreg) hτB)
     have hC := F.ub (sc e) _ .zero hseF hse0 hcut WNF.zero F.pos hbτ hσC hσd
       (fun p hp => by cases hp) (inC_zero _ _)
+    simp only [mahloVK_big hd .zero, limX_zero]
     exact coll_psiY hBF (F.F .zero WNF.zero F.pos) hC (F.ltρ .zero WNF.zero F.pos)
   | omega =>
     have F := famNat_mahloVK hσ hRinv (fun p hp => by cases hp) (fun p hp => by cases hp)
@@ -873,7 +874,7 @@ theorem famNat_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 �
 /-- 族の閉包の列の仕様（正則項型） -/
 theorem famBig_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A2 π X R pre k e p c)
     (hdom : (mahloVK k e (info e).sums (.Xi k e) (some p)).dom = .big τ) :
-    FamBig k e (some p) τ (fun ξ => (mahloVK k e (info e).sums (.Xi k e) (some p)).big ξ) := by
+    FamBig k e (some p) τ (fun ξ => (mahloVK k e (info e).sums (.Xi k e) (some p)).bigRaw ξ) := by
   have hσ := H.hσ
   have hP : ∀ p', some p = some p' → WNF p' ∧ Lt p' (.Xi k e) ∧ isPrincipal p' = true :=
     fun p' hp' => by cases hp'; exact ⟨H.hpF, H.hpσ, H.hprin⟩
@@ -923,6 +924,18 @@ theorem pi_lt_fam_nat {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : 
     · exfalso
       have h1 := lt_base_of_not_inC hσ H.hBF hπ H.hπσ hδF (Or.inr heδ) hnC
       exact Lt.asymmY H.hBF hπ H.hBπ h1
+
+/-- 族の閉包の列を極限添字で始点に置き換えた列（`Ψ_π(X)` の列の添字） -/
+theorem famL_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A2 π X R pre k e p c)
+    (hdom : (mahloVK k e (info e).sums (.Xi k e) (some p)).dom = .big τ) :
+    FamL k e (some p) τ (fun ξ => (mahloVK k e (info e).sums (.Xi k e) (some p)).bigRaw ξ)
+      (fun ξ => (mahloVK k e (info e).sums (.Xi k e) (some p)).big ξ) := by
+  have FL := (famBig_a2 H hdom).toL
+  have hy' : (fun ξ => limX ξ ((mahloVK k e (info e).sums (.Xi k e) (some p)).bigRaw ξ)) =
+      fun ξ => (mahloVK k e (info e).sums (.Xi k e) (some p)).big ξ :=
+    funext fun ξ => (mahloVK_big hdom ξ).symm
+  rw [hy'] at FL
+  exact FL
 
 /-- 正則項 `τ`（族の閉包の共終数）は `σ` の始点未満 -/
 theorem tau_lt_base {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A2 π X R pre k e p c)
@@ -1186,23 +1199,23 @@ theorem bigInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A
   have hBF := H.hBF
   have hpF := H.hpF
   have hσM : ∀ m, Tm.Xi k e ≠ .M m := fun m h => by cases h
-  have F := famBig_a2 H hdom
+  have FL := famL_a2 H hdom
   obtain ⟨y, hydef⟩ : ∃ y : Tm → Tm,
       y = fun ξ => (mahloVK k e (info e).sums (.Xi k e) (some p)).big ξ := ⟨_, rfl⟩
   have hyξ : ∀ ξ, (mahloVK k e (info e).sums (.Xi k e) (some p)).big ξ = y ξ := fun ξ => by
     rw [hydef]
-  rw [← hydef] at F
-  have hτF := F.σF
-  have hτ0 := F.pos
-  have hτreg := F.σreg
-  have hτB := tau_lt_base H F
-  have hτσ := F.σρ
+  rw [← hydef] at FL
+  have hτF := FL.σF
+  have hτ0 := FL.pos
+  have hτreg := FL.σreg
+  have hτB := tau_lt_base H FL.raw
+  have hτσ := FL.σρ
   have hbτF := wnf_base hτF hτreg
   have hbτ := base_lt hτF hτreg
-  have hyF : ∀ ξ, WNF ξ → Lt ξ τ → WNF (y ξ) := F.F
-  have hyσ : ∀ ξ, WNF ξ → Lt ξ τ → Lt (y ξ) (.Xi k e) := F.ltρ
+  have hyF : ∀ ξ, WNF ξ → Lt ξ τ → WNF (y ξ) := FL.F
+  have hyσ : ∀ ξ, WNF ξ → Lt ξ τ → Lt (y ξ) (.Xi k e) := fun ξ hξ hξτ => FL.ltρ hσ hξ hξτ
   have hpy : ∀ ξ, WNF ξ → Lt ξ τ → Lt p (y ξ) := fun ξ hξ hξτ =>
-    lt_of_lt_of_leY hpF (hyF .zero WNF.zero hτ0) (hyF ξ hξ hξτ) (F.seed p rfl) (F.le0 hξ hξτ)
+    lt_of_lt_of_leY hpF (hyF .zero WNF.zero hτ0) (hyF ξ hξ hξτ) (FL.seed p rfl) (FL.le0 hξ hξτ)
   have hBy : ∀ ξ, WNF ξ → Lt ξ τ → Le (.Psi (.Xi k e) (sc e)) (y ξ) := fun ξ hξ hξτ =>
     Or.inr (lt_of_le_of_ltY hBF hpF (hyF ξ hξ hξτ) H.hBp (hpy ξ hξ hξτ))
   have hxF : ∀ ξ, WNF ξ → Lt ξ τ → WNF (fundBig R (y ξ)) := fun ξ hξ hξτ =>
@@ -1239,7 +1252,7 @@ theorem bigInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A
     Lt.asymmY hπ hσ H.hπσ (below_lt_tgt hπ hπT _ hσ h')
   have hyC : ∀ ξ, WNF ξ → Lt ξ τ → inC (y ξ) (apx pre c (fundBig R (y ξ)))
       (.Psi π (apx pre c (fundBig R (y ξ)))) = true := fun ξ hξ hξτ =>
-    F.ub _ _ ξ (hAF ξ hξ hξτ) (hA0 ξ hξ hξτ) (hcutA ξ hξ hξτ) hξ hξτ
+    FL.ub _ _ ξ (hAF ξ hξ hξτ) (hA0 ξ hξ hξτ) (hcutA ξ hξ hξτ) hξ hξτ
       (inC_of_lt_cut (hcutA ξ hξ hξτ) _ hbτF (hcutA ξ hξ hξτ _ _ hbτF hτF hbτ (hτA ξ hξ hξτ)))
       (hσCA ξ hξ hξτ) (hσy ξ)
       (fun p' hp' => by cases hp'; exact H.hpC (hA0 ξ hξ hξτ) (hcutA ξ hξ hξτ))
@@ -1253,7 +1266,7 @@ theorem bigInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A
     have hξτ := lt_transY hξ hη hτF hξη hητ
     exact oadd_lt_oadd hPF (hA'F ξ hξ hξτ) (hA'F η hη hητ)
       (oadd_lt_oadd hadj.cF (hxF ξ hξ hξτ) (hxF η hη hητ)
-        (hRP.mono _ _ (hyF ξ hξ hξτ) (hyF η hη hητ) (F.mono ξ η hξ hη hξη hητ) (hyσ η hη hητ)))
+        (hRP.mono _ _ (hyF ξ hξ hξτ) (hyF η hη hητ) (FL.mono ξ η hξ hη hξη hητ) (hyσ η hη hητ)))
   have hτt : Lt τ (.Psi π X) := lt_transY hτF hBF ht hτB (H.hBlt X)
   -- 添字での共終性
   have hcloS : ∀ β, WNF β → Lt .zero β → Lt β τ → ∀ x, WNF x → Lt x (.Psi π X) →
@@ -1284,15 +1297,24 @@ theorem bigInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A
       · exact lt_of_le_of_ltY haF hPF (hAF β hβ hβτ) hle
           (lt_oadd_left hPF (hA'F β hβ hβτ) (hA'0 β hβ hβτ))
       · rw [hae]
-        have hπy : Lt π (y β) := pi_lt_fam_big H F hβ hβ0 hβτ
-          (fun f hf => hfr f ((mem_lfr_psi hxτ).mpr (Or.inl hf)))
+        have hπβ : ∀ f, f ∈ lfr τ π → Lt f β := fun f hf => hfr f ((mem_lfr_psi hxτ).mpr (Or.inl hf))
         have haC : inC a a (.Psi π a) = true := hx.psi.Ca
         have ha'C : inC a' a (.Psi π a) = true := by
           rw [inC_iff_summandsW ha']
           intro s hs
           exact inC_of_mem_summands haF haC (by rw [hsa]; exact List.mem_append_right _ hs)
         have hxσ : Lt (.Psi π a) (.Xi k e) := lt_transY hx hπ hσ (lt_psi_targetY hx) H.hπσ
-        have hull := hull_big H F hβ hβ0 hβτ hπy haF hx hxt (Or.inr haX)
+        have hull : ∀ z, WNF z → Lt z (.Xi k e) → inC z a (.Psi π a) = true →
+            (∀ f, f ∈ lfr τ z → Lt f β) → Lt z (y β) := by
+          intro z hz hzσ hzC hzl
+          obtain ⟨ζ, hζ, hζ0, hζτ, hl, hle⟩ := FL.dn β hβ hβ0 hβτ (lfr τ π ++ lfr τ z) (fun f hf => by
+            rcases List.mem_append.mp hf with hf | hf
+            · exact ⟨hπ.of_mem_subs (lfr_spec hf).1, hπβ f hf⟩
+            · exact ⟨hz.of_mem_subs (lfr_spec hf).1, hzl f hf⟩)
+          have hπy := pi_lt_fam_big H FL.raw hζ hζ0 hζτ (fun f hf => hl f (List.mem_append_left _ hf))
+          have h1 := hull_big H FL.raw hζ hζ0 hζτ hπy haF hx hxt (Or.inr haX) z hz hzσ hzC
+            (fun f hf => hl f (List.mem_append_right _ hf))
+          exact lt_of_lt_of_leY hz (FL.raw.F ζ hζ hζτ) (hyF β hβ hβτ) h1 hle
         have hlfrσ : ∀ f, f ∈ lfr (.Xi k e) a' → Lt f (y β) := by
           intro f hf
           have hfF := ha'.of_mem_subs (lfr_spec hf).1
@@ -1304,7 +1326,7 @@ theorem bigInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A
           have hg''F := haF.of_mem_subs (lfr_spec hg'').1
           exact lt_of_le_of_ltY hgF hg''F hβ (le_transY hgF hg'F hg''F hgg' hg'g'')
             (hfr g'' ((mem_lfr_psi hxτ).mpr (Or.inr hg'')))
-        have h1 := hRi.lclo a' (y β) ha' ha'R (hyF β hβ hβτ) (zero_lt (F.ne_zero β))
+        have h1 := hRi.lclo a' (y β) ha' ha'R (hyF β hβ hβτ) (zero_lt (FL.ne0 β))
           (hyσ β hβ hβτ) hlfrσ
         exact oadd_lt_oadd hPF ha' (hA'F β hβ hβτ)
           (lt_of_lt_of_leY ha' hxβF (hA'F β hβ hβτ) h1 (le_oadd_right hadj.cF hxβF))
@@ -1313,7 +1335,7 @@ theorem bigInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A
       fun ξ η hξ hη hξη hητ => ?_, fun x hx hxt => ?_⟩
     σreg := hτreg
     σsub := subs_psi_a (subs_trans (mem_subs_of_mem_summands hRX)
-      (subs_trans hRi.σsub (subs_xi F.σsub)))
+      (subs_trans hRi.σsub (subs_xi FL.σsub)))
     σle := Or.inr hτt
     pos := fun ξ hξ hξτ h0 => by rw [hf ξ hξ hξτ] at h0; cases h0
     σC := fun g d hd hC => ?_
@@ -1352,11 +1374,11 @@ theorem bigInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A
       rw [hf ξ hξ hξτ]
       exact approx_ub2 ht hsX hadj (hxF ξ hξ hξτ) (hxF η hη hητ)
         (hRP.lt _ (hyF η hη hητ) (hyσ η hη hητ))
-        (hRP.mono _ _ (hyF ξ hξ hξτ) (hyF η hη hητ) (F.mono ξ η hξ hη hξη hητ) (hyσ η hη hητ))
+        (hRP.mono _ _ (hyF ξ hξ hξτ) (hyF η hη hητ) (FL.mono ξ η hξ hη hξη hητ) (hyσ η hη hητ))
         (hyF' ξ hξ hξτ) (hyF' η hη hητ) hg hg0 hd hC
         (fun hxC => hRi.ub2 g d (y ξ) (y η) hg hg0 hd (hyF ξ hξ hξτ) (hyF η hη hητ)
-          (F.mono ξ η hξ hη hξη hητ) (hyσ η hη hητ) (Or.inr (hBy ξ hξ hξτ))
-          (F.ub2 g d ξ η hg hg0 hd hξ hη hξη hητ hbC hξC
+          (FL.mono ξ η hξ hη hξη hητ) (hyσ η hη hητ) (Or.inr (hBy ξ hξ hξτ))
+          (FL.ub2 g d ξ η hg hg0 hd hξ hη hξη hητ hbC hξC
             (hRi.lo g d (y η) hd (hyF η hη hητ) (hyσ η hη hητ) hxC)) hxC)
     bw := fun g d ξ L hd hξ hξτ hL hτL hC => by
       rw [hf ξ hξ hξτ] at hC
@@ -1364,7 +1386,15 @@ theorem bigInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A
       · exact ⟨base τ, hbτF, inC_of_lt_cut hd g hbτF (hd _ _ hbτF (hyF' ξ hξ hξτ)
           (hcutA ξ hξ hξτ _ _ hbτF hτF hbτ (hτA ξ hξ hξτ)) h1), Or.inl rfl,
           lt_transY hbτF hτF hL hbτ hτL⟩
-      · exact F.bw g d ξ L hd hξ hξτ hL hτL (hRi.lo g d (y ξ) hd (hyF ξ hξ hξτ) (hyσ ξ hξ hξτ)
+      · exact FL.bw g d ξ L hd hξ hξτ hL hτL (hRi.lo g d (y ξ) hd (hyF ξ hξ hξτ) (hyσ ξ hξ hξτ)
+          (inC_of_oadd_right hadj.cF (hxF ξ hξ hξτ)
+            (inC_of_oadd_right hPF (hA'F ξ hξ hξτ) hAC)))
+    bC := fun g d ξ hg hg0 hd hξ hξτ hξb hC => by
+      rw [hf ξ hξ hξτ] at hC
+      rcases inC_psi_iff.mp hC with h1 | ⟨-, hAC, -⟩
+      · exact inC_of_lt_cut hd g hbτF (hd _ _ hbτF (hyF' ξ hξ hξτ)
+          (hcutA ξ hξ hξτ _ _ hbτF hτF hbτ (hτA ξ hξ hξτ)) h1)
+      · exact FL.bC g d ξ hg hg0 hd hξ hξτ hξb (hRi.lo g d (y ξ) hd (hyF ξ hξ hξτ) (hyσ ξ hξ hξτ)
           (inC_of_oadd_right hadj.cF (hxF ξ hξ hξτ)
             (inC_of_oadd_right hPF (hA'F ξ hξ hξτ) hAC))) }
   · rw [hf ξ hξ hξτ]; exact hyF' ξ hξ hξτ
@@ -1383,13 +1413,13 @@ theorem bigInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A
     · exact inC_of_lt_cut hd g hτF (hd _ _ hτF hσ hτσ hσd)
     rcases inC_xi_iff.mp hσCg with h | ⟨heC, -⟩
     · exact absurd h hσd
-    · exact F.σC g d hd heC
+    · exact FL.σC g d hd heC
   · rw [hf ξ hξ hξτ]
     by_cases hlt : Lt (.Psi π X) d
     · exact inC_of_lt_cut hd g (hyF' ξ hξ hξτ) (hd _ _ (hyF' ξ hξ hξτ) ht
         (lt_psi_psi_same.mpr (core ξ hξ hξτ).2.1) hlt)
     obtain ⟨hσCg, hσd, hbσC, hpC, -, -⟩ := H.ub_parts hg hg0 hd hC hlt
-    have hyCg := F.ub g d ξ hg hg0 hd hξ hξτ hbC hσCg hσd
+    have hyCg := FL.ub g d ξ hg hg0 hd hξ hξτ hbC hσCg hσd
       (fun p' hp' => by cases hp'; exact hpC) hξC
     exact approx_ub ht hsX hadj (hxF ξ hξ hξτ) (hyF' ξ hξ hξτ) (core ξ hξ hξτ).2.1 hg hg0 hd hC
       (fun hRC => hRi.ub g d (y ξ) hg hg0 hd (hyF ξ hξ hξτ) (hyσ ξ hξ hξτ) hbσC hRC hyCg)
@@ -1398,7 +1428,7 @@ theorem bigInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A
     · have hξy : Lt ξ (.Psi π (apx pre c (fundBig R (y ξ)))) :=
         hcutA ξ hξ hξτ _ _ hξ hτF hξτ (hτA ξ hξ hξτ)
       exact inC_of_lt_cut hd g hξ (hd _ _ hξ (hyF' ξ hξ hξτ) hξy h1)
-    · exact F.lo g d ξ hd hξ hξτ (hRi.lo g d (y ξ) hd (hyF ξ hξ hξτ) (hyσ ξ hξ hξτ)
+    · exact FL.lo g d ξ hd hξ hξτ (hRi.lo g d (y ξ) hd (hyF ξ hξ hξτ) (hyσ ξ hξ hξτ)
         (inC_of_oadd_right hadj.cF (hxF ξ hξ hξτ) (inC_of_oadd_right hPF (hA'F ξ hξ hξτ) hAC)))
 
 /-! ### まとめ -/

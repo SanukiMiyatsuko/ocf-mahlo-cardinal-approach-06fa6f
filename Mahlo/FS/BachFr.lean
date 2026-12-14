@@ -52,6 +52,16 @@ theorem fr_om_sc_rev {m : Nat} {x f : Tm} (hf : f ∈ fr (.M m) x) : f ∈ fr (.
     mem_fr_iff.mpr ⟨u, by rw [summands_succT]; exact List.mem_append_left _ hu, hfu⟩
   simpa only [fr, sc] using h
 
+theorem fr_omIdx {m : Nat} (hm : 1 ≤ m) {ξ x f : Tm} (hf : f ∈ fr (.M m) (omIdx ξ x)) :
+    f ∈ fr (.M m) x ∨ f = one := by
+  by_cases hi : ξ = .zero ∨ isSucc ξ = true
+  · rw [omIdx_succ hi] at hf; exact fr_om_sc hm hf
+  · rw [omIdx_lim hi] at hf
+    left
+    by_cases hfx : omegaFixed x = true
+    · rw [omOf, ite_eq_left hfx] at hf; exact hf
+    · rw [omOf, ite_eq_right hfx] at hf; simpa only [fr] using hf
+
 theorem omegaFixed_of_IsOF {d : Tm} (h : IsOF d) : omegaFixed d = true := by
   rcases h with ⟨n, a, rfl⟩ | ⟨n, p, β, rfl⟩ <;> rfl
 
@@ -73,7 +83,7 @@ theorem app_psi00_big_dom {τ π R σ : Tm} {pre : List Tm} {r : SeqD} (hr : r.d
 
 theorem app_psi00_big {τ π R : Tm} {pre : List Tm} {r : SeqD} {ξ : Tm} (hx : WNF (r.big ξ)) :
     (SeqD.app τ (.psi π) pre R r .zero .zero).big ξ = .Psi π (oadd (ofSummands pre) (r.big ξ)) := by
-  simp only [SeqD.big, Gen.ap]
+  simp only [SeqD.big, limAp_psi]
   rw [combine_psi_zero pre WNF.zero hx, zero_oadd hx]
 
 /-- `Ψ_{M_m⁺}(Y)`（`Y` は極限で `M_m⁺` 未満）の列の記述は最後の加数の近似 -/
@@ -302,7 +312,7 @@ theorem fr_fs_low {m : Nat} (hm : 1 ≤ m) {d : Tm} (hdF : WNF d) (hd1 : Lt one 
         · have hd' : dom e = .big σ := by rw [← hdom]; exact hd
           refine ⟨(hab.2 σ hd').1, fun ξ hξ hξσ f hf => ?_⟩
           rw [fundBig_om_lim hreg] at hf
-          rcases fr_om_sc hm hf with hf | hf
+          rcases fr_omIdx hm hf with hf | hf
           · exact (hab.2 σ hd').2 ξ hξ hξσ f hf
           · rw [hf]; exact hd1
       · by_cases hed : e = d

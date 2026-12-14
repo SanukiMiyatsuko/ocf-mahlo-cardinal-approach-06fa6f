@@ -5,7 +5,8 @@ import Mahlo.FS.Class
 
 項 `t` の共終数 `dom t` と基本列 `fundNat t n`（共終数 `ω`）・`fundBig t ξ`（共終数が正則項 `σ`）。
 
-* 和は最後の加数で決まる。正則項 `σ` は `σ[ξ] = base σ ⊕ ξ`。`Ω_c`（`c` 極限）は `Ω_{c[ξ]+1}`。
+* 和は最後の加数で決まる。正則項 `σ` は `σ[ξ] = base σ ⊕ ξ`。`Ω_c`（`c` 極限）は `Ω_{c[ξ]+1}`、ただし添字 `ξ`
+  が極限なら `Ω_{c[ξ]}`（`c[ξ]` が `Ω` の不動点なら `c[ξ]`。`omIdx`）。
 * 崩壊 `Ψ_π(X)`：
   - `X = 0`：`Ψ_{Ω_0}(0) = 1`、`Ψ_{Ω_{c+1}}(0) = Ω_c·ω`（`Ω_c·(n+2)`）。
   - 後者 `X = X' + 1`：`π = Ω_c` なら `Ψ_π(X')·(n+2)`。`π = Ξ_m(d)` なら目標の族の閉包（`famSeq`：`Ξ_m(ξ)`
@@ -14,7 +15,9 @@ import Mahlo.FS.Class
   - 極限 `X`：最後の加数の近似（`limitSeq`）。外に足す型の対角化で `Ψ_σ(X) < Ψ_π(X)` なら、添字は `σ` の族の閉包
     （`outFix`、種は `a2Seed`）。
 * `app τ g pre R r P c`：`g(pre ⊕ ((c ⊕ R[ν]) # P))`。`R` の共終数が `τ` 以上の正則項 `σ` なら対角化
-  （添字 `gam`）。`iapp`：添字の列 `s` による対角化 `g(pre ⊕ ((c ⊕ R[s[ν]]) # P))`。
+  （添字 `gam`）。`iapp`：添字の列 `s` による対角化 `g(pre ⊕ ((c ⊕ R[s[ν]]) # P))`。どちらも `g = Ξ_m` で添字
+  `ν` が極限なら、値 `Ξ_m(A)` の代わりにその始点 `Ψ_{Ξ_m(A)}(A+1)`（`limAp`）。
+* 共終数が正則項の列は、どれも極限の添字で連続（`ContPsi.lean` の `contInv_of`）。
 
 計算の仕組み：列の記述は部分項の列の記述を中に持つ（`app` の `r` は `R` の記述）。`info` が項を下から一度だけ
 たどって全ての節点の記述を作るので、部分項の列を作り直すことはない。`t[n]` の計算は記述の木を下るだけ。 -/
@@ -47,17 +50,19 @@ inductive SeqD where
   | reg (σ b : Tm) (qs : List (Tm × SeqD))
   /-- `a + s` -/
   | add (a : Tm) (s : SeqD)
-  /-- `Ω_c`（`c` 極限）：`[ξ] = Ω_{c[ξ]+1}` -/
+  /-- `Ω_c`（`c` 極限）：`[ξ] = Ω_{c[ξ]+1}`（添字 `ξ` が極限なら `Ω_{c[ξ]}`。`omIdx`） -/
   | om (s : SeqD)
   /-- `[n] = B·(n+k)` -/
   | mul (B : Tm) (k : Nat)
   /-- `[n] = Ω` の塔の `n+1` 段目 -/
   | tower (G : Tm)
-  /-- `g(pre ⊕ ((c ⊕ R[ν]) # P))`、`r` は `R` の列の記述、`τ` は値の上限（共終数の判定） -/
+  /-- `g(pre ⊕ ((c ⊕ R[ν]) # P))`（`g = Ξ_m` で `ν` が極限なら始点。`limAp`）、`r` は `R` の列の記述、
+      `τ` は値の上限（共終数の判定） -/
   | app (τ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (P c : Tm)
   /-- 列を一つずらす（`[n] = s[n+1]`） -/
   | shift (s : SeqD)
-  /-- 添字の列 `s` による対角化：`[ν] = g(pre ⊕ ((c ⊕ R[s[ν]]) # P))`、`r` は `R` の列の記述。
+  /-- 添字の列 `s` による対角化：`[ν] = g(pre ⊕ ((c ⊕ R[s[ν]]) # P))`（`g = Ξ_m` で `ν` が極限なら始点。
+      `limAp`）、`r` は `R` の列の記述。
       共終数は `s` の共終数（`ω` か正則項） -/
   | iapp (g : Gen) (pre : List Tm) (r : SeqD) (P c : Tm) (s : SeqD)
   deriving Inhabited
@@ -156,6 +161,20 @@ def col (σ δ : Tm) (k : Nat) : Tm :=
 
 /-! ### 列の記述の評価（記述の木を下るだけ） -/
 
+/-- `Ω_c`（`c` が正則型の極限）の列の添字 `ξ` の項（`y = c[ξ]`）：`ξ` が `0` か後者なら `Ω_{y+1}`、極限なら
+    `Ω_y`（`y` が `Ω` の不動点なら `y`）。極限の添字で列が連続になるため -/
+def omIdx (ξ y : Tm) : Tm := if ξ = zero ∨ isSucc ξ = true then Om (sc y) else omOf y
+
+/-- 添字 `ξ` が極限（`0` でも後者でもない） -/
+def isLimIdx (ξ : Tm) : Bool := !(ξ == zero) && !isSucc ξ
+
+/-- 近似 `g(A)` の、添字 `ξ` での値：`g = Ξ_m` で `ξ` が極限なら `Ξ_m(A)` の始点 `Ψ_{Ξ_m(A)}(A+1)`
+    （`η < ξ` の `Ξ_m(A_η)` の上限。極限の添字で列が連続になるため）、それ以外は `g(A)` -/
+def limAp (g : Gen) (ξ A : Tm) : Tm :=
+  match g with
+  | .xi m => if isLimIdx ξ then base (Xi m A) else Xi m A
+  | g => g.ap A
+
 /-- 列の記述の共終数 -/
 def SeqD.dom : SeqD → Cof Tm
   | .none => .zero
@@ -179,10 +198,21 @@ def SeqD.big : SeqD → Tm → Tm
   | .shift s, ξ => s.big ξ
   | .reg _ b _, ξ => oadd b ξ
   | .add a s, ξ => oadd a (s.big ξ)
-  | .om s, ξ => Om (sc (s.big ξ))
-  | .app _ g pre _ r P c, ξ => g.ap (combine g pre c P (r.big ξ))
-  | .iapp g pre r P c s, ξ => g.ap (combine g pre c P (r.big (s.big ξ)))
+  | .om s, ξ => omIdx ξ (s.big ξ)
+  | .app _ g pre _ r P c, ξ => limAp g ξ (combine g pre c P (r.big ξ))
+  | .iapp g pre r P c s, ξ => limAp g ξ (combine g pre c P (r.big (s.big ξ)))
   | _, _ => zero
+
+/-- 近似の列の、極限の添字での調整の前の値（`app` では `g(A_ξ)`。他は `big` と同じ） -/
+def SeqD.bigRaw : SeqD → Tm → Tm
+  | .app _ g pre _ r P c, ξ => g.ap (combine g pre c P (r.big ξ))
+  | s, ξ => s.big ξ
+
+/-- 極限の添字 `ξ` での調整：`Ξ_m(A)` は始点 `Ψ_{Ξ_m(A)}(A+1)` に、他はそのまま -/
+def limX (ξ X : Tm) : Tm :=
+  match X with
+  | Xi m A => if isLimIdx ξ then base (Xi m A) else Xi m A
+  | X => X
 
 /-- 塔 `γ_{k+1} = Ξ_m(pre ⊕ R[γ_k])`（`X = pre + R`）の障害の探索。`top` なら節点 `z` は `M_m` 未満で、塔の
     閉包の分解（和・`Ω`・崩壊先・`Ξ_m(ζ)`（`ζ < X`）の引数の `M_m` についての前線）でたどり、分解できない

@@ -131,7 +131,7 @@ theorem f0_om_lim {w : Tm} (hw : WNF (.Om w)) (h : ¬ omReg w) :
   | zero => exact absurd (Or.inl ((dom_eq_zero_iff hw.om.1).mp e)) h
   | one => exact absurd (Or.inr ((dom_eq_one_iff hw.om.1).mp e)) h
   | omega => rw [fund_zero_omega (by rw [hd, e]), fundNat_om h, fund_zero_omega e]
-  | big σ => rw [fund_zero_big (σ := σ) (by rw [hd, e]), fundBig_om_lim h, fund_zero_big e]
+  | big σ => rw [fund_zero_big (σ := σ) (by rw [hd, e]), fundBig_om_lim h, fund_zero_big e, omIdx_succ (Or.inl rfl)]
 
 /-! ### `Ψ` の持ち上げ -/
 
