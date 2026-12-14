@@ -1748,99 +1748,76 @@ def probeSeed (stride : Nat) (maxN : Nat := 3) : IO Unit := do
   out.putStrLn s!"probeSeed: {nsteps} steps, relevant {nrel}, E0 not relevant (and ≠ A) {nE0}, front-max < y {nfr}"
   out.flush
 
+/-- モード名と、その処理（引数の並び全体を受け取る）。`main` で `if` を並べて振り分けると、コンパイルに
+    多くのメモリ（10GB 以上）を使うので、表にしている -/
+def modes : List (String × (List String → IO Unit)) := [
+  ("probeSeed", fun args => do
+      probeSeed ((args[1]? >>= String.toNat?).getD 1)),
+  ("probeBranch", fun args => do
+      probeBranch ((args[1]? >>= String.toNat?).getD 1)),
+  ("probeCore3", fun args => do
+      probeCore3 ((args[1]? >>= String.toNat?).getD 1)),
+  ("probeCore2", fun args => do
+      probeCore2 ((args[1]? >>= String.toNat?).getD 1)),
+  ("probeCore", fun args => do
+      probeCore ((args[1]? >>= String.toNat?).getD 1)),
+  ("probeXiLift", fun args => do
+      probeXiLift ((args[1]? >>= String.toNat?).getD 1)),
+  ("probeKInv", fun args => do
+      probeKInv ((args[1]? >>= String.toNat?).getD 10)),
+  ("probeK", fun args => do
+      probeK ((args[1]? >>= String.toNat?).getD 10) ((args[2]? >>= String.toNat?).getD 300)),
+  ("traceFloor2", fun _ => do
+      traceFloor2),
+  ("traceFloor", fun _ => do
+      traceFloor),
+  ("traceCE5", fun _ => do
+      traceCE5),
+  ("traceCE4", fun _ => do
+      traceCE4),
+  ("traceCE3b", fun _ => do
+      traceCE3b),
+  ("traceCE3", fun _ => do
+      traceCE3),
+  ("traceChain", fun args => do
+      let a := plus (Psi (Om (plus one one)) (plus (M 2) (Xi 1 one))) (Psi (Om (plus one one)) (plus (M 2) (Xi 1 one)))
+      traceChain (Psi (Om (plus one one)) (plus (M 2) (Xi 1 one))) ((args[1]? >>= String.toNat?).getD 0)
+      traceChain a ((args[1]? >>= String.toNat?).getD 0)),
+  ("probeChain", fun args => do
+      probeChain ((args[1]? >>= String.toNat?).getD 10) ((args[2]? >>= String.toNat?).getD 3)
+        ((args[3]? >>= String.toNat?).getD 20000) (args[4]? == some "v")),
+  ("probeBach", fun args => do
+      probeBach ((args[1]? >>= String.toNat?).getD 10)),
+  ("probeBachCE", fun _ => do
+      probeBachCE),
+  ("probeBachCE2", fun _ => do
+      probeBachCE2),
+  ("probeLadder", fun args => do
+      probeLadder ((args[1]? >>= String.toNat?).getD 1)),
+  ("probeCE", fun _ => do
+      probeCE),
+  ("probeFloor", fun args => do
+      probeFloor ((args[1]? >>= String.toNat?).getD 1)),
+  ("probeVK", fun args => do
+      probeVK ((args[1]? >>= String.toNat?).getD 1)),
+  ("probeInv", fun args => do
+      probeInv ((args[1]? >>= String.toNat?).getD 1)),
+  ("probeB", fun args => do
+      probeB ((args[1]? >>= String.toNat?).getD 1)),
+  ("time", fun _ => do
+      timing),
+  ("probe", fun args => do
+      probe ((args[1]? >>= String.toNat?).getD 3) ((args[2]? >>= String.toNat?).getD 1)),
+  ("census", fun args => do
+      let S0 := (args[1]? >>= String.toNat?).getD 7
+      let all := dedup (genAll S0 ++ seedSample 5 2)
+      IO.println s!"terms: {all.size}"
+      census all)
+  ]
+
 set_option maxHeartbeats 16000000 in
-def main (args : List String) : IO Unit := do
-  let mode := args.headD "6"
-  if mode == "probeSeed" then
-    probeSeed ((args[1]? >>= String.toNat?).getD 1)
-    return
-  if mode == "probeBranch" then
-    probeBranch ((args[1]? >>= String.toNat?).getD 1)
-    return
-  if mode == "probeCore3" then
-    probeCore3 ((args[1]? >>= String.toNat?).getD 1)
-    return
-  if mode == "probeCore2" then
-    probeCore2 ((args[1]? >>= String.toNat?).getD 1)
-    return
-  if mode == "probeCore" then
-    probeCore ((args[1]? >>= String.toNat?).getD 1)
-    return
-  if mode == "probeXiLift" then
-    probeXiLift ((args[1]? >>= String.toNat?).getD 1)
-    return
-  if mode == "probeKInv" then
-    probeKInv ((args[1]? >>= String.toNat?).getD 10)
-    return
-  if mode == "probeK" then
-    probeK ((args[1]? >>= String.toNat?).getD 10) ((args[2]? >>= String.toNat?).getD 300)
-    return
-  if mode == "traceFloor2" then
-    traceFloor2
-    return
-  if mode == "traceFloor" then
-    traceFloor
-    return
-  if mode == "traceCE5" then
-    traceCE5
-    return
-  if mode == "traceCE4" then
-    traceCE4
-    return
-  if mode == "traceCE3b" then
-    traceCE3b
-    return
-  if mode == "traceCE3" then
-    traceCE3
-    return
-  if mode == "traceChain" then
-    let a := plus (Psi (Om (plus one one)) (plus (M 2) (Xi 1 one))) (Psi (Om (plus one one)) (plus (M 2) (Xi 1 one)))
-    traceChain (Psi (Om (plus one one)) (plus (M 2) (Xi 1 one))) ((args[1]? >>= String.toNat?).getD 0)
-    traceChain a ((args[1]? >>= String.toNat?).getD 0)
-    return
-  if mode == "probeChain" then
-    probeChain ((args[1]? >>= String.toNat?).getD 10) ((args[2]? >>= String.toNat?).getD 3)
-      ((args[3]? >>= String.toNat?).getD 20000) (args[4]? == some "v")
-    return
-  if mode == "probeBach" then
-    probeBach ((args[1]? >>= String.toNat?).getD 10)
-    return
-  if mode == "probeBachCE" then
-    probeBachCE
-    return
-  if mode == "probeBachCE2" then
-    probeBachCE2
-    return
-  if mode == "probeLadder" then
-    probeLadder ((args[1]? >>= String.toNat?).getD 1)
-    return
-  if mode == "probeCE" then
-    probeCE
-    return
-  if mode == "probeFloor" then
-    probeFloor ((args[1]? >>= String.toNat?).getD 1)
-    return
-  if mode == "probeVK" then
-    probeVK ((args[1]? >>= String.toNat?).getD 1)
-    return
-  if mode == "probeInv" then
-    probeInv ((args[1]? >>= String.toNat?).getD 1)
-    return
-  if mode == "probeB" then
-    probeB ((args[1]? >>= String.toNat?).getD 1)
-    return
-  if mode == "time" then
-    timing
-    return
-  if mode == "probe" then
-    probe ((args[1]? >>= String.toNat?).getD 3) ((args[2]? >>= String.toNat?).getD 1)
-    return
-  if mode == "census" then
-    let S0 := (args[1]? >>= String.toNat?).getD 7
-    let all := dedup (genAll S0 ++ seedSample 5 2)
-    IO.println s!"terms: {all.size}"
-    census all
-    return
+/-- 表にないモード：標準形の標本（`seeds`・`wrap`・大きさ）の各項の列の性質を確かめる -/
+def runSample (mode : String) (args : List String) : IO Unit := do
   let K := 6
   let raw : Array Tm :=
     if mode == "seeds" then
@@ -1867,3 +1844,8 @@ def main (args : List String) : IO Unit := do
   for e in st.errs do
     IO.println e
 
+def main (args : List String) : IO Unit := do
+  let mode := args.headD "6"
+  match List.lookup mode modes with
+  | some f => f args
+  | none => runSample mode args
