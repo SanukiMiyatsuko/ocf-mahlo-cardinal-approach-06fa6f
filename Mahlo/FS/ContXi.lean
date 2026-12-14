@@ -89,6 +89,200 @@ theorem floorLev_eq_M {m k : Nat} (hk : 1 ≤ k) (hm : k + 1 = m) : floorLev m =
   congr 1
   omega
 
+/-- `Ξ_m(A(·))` の族の、極限添字 `ξ` での連続性（引数 `A` は抽象化）。
+`B < A_ξ` での `Ξ_m(B)` は、`A` の連続性で手前に来るか、`y_0` 未満であればよい -/
+theorem famXi_contG {m : Nat} {q σ : Tm} {P : Option Tm} {y A : Tm → Tm}
+    (hm : 1 ≤ m) (hρF : WNF (.Xi m q)) (F : FamBig m q P σ y)
+    (hy : ∀ η, WNF η → Lt η σ → y η = .Xi m (A η))
+    (hAF : ∀ η, WNF η → Lt η σ → WNF (A η))
+    {ξ : Tm} (hξ : WNF ξ) (hlim : isLimIdx ξ = true) (hξσ : Lt ξ σ)
+    (hAC : inC (A ξ) (A ξ) (y .zero) = true)
+    (hXi : ∀ B, WNF (.Xi m B) → Lt B (A ξ) → inC B B (base (y ξ)) = true →
+      (∃ η, WNF η ∧ Lt η ξ ∧ Lt B (A η)) ∨ Lt (.Xi m B) (y .zero)) :
+    ∀ x, WNF x → Lt x (base (y ξ)) → ∃ η, WNF η ∧ Lt η ξ ∧ Lt x (y η) := by
+  have hσF := F.σF
+  have hl := (isLimIdx_iff ξ).mp hlim
+  have h0ξ : Lt .zero ξ := zero_lt (fun e => hl (Or.inl e))
+  have h0σ : Lt .zero σ := F.pos
+  have hy0F := F.F .zero WNF.zero h0σ
+  have hMF : WNF (.M m) := WNF.M' hm
+  -- `A_ξ ∉ C(g, x)`（`g ≥ A_ξ`）なら `x < y_0`
+  have hhard : ∀ x g, WNF x → WNF g → Le (A ξ) g →
+      inC (A ξ) g x = false → Lt x (y .zero) := by
+    intro x g hx hg hAg hn
+    rcases triY hx hy0F with h | e | h
+    · exact h
+    · exfalso
+      subst e
+      rw [inC_mono_g (hAF ξ hξ hξσ) (hAF ξ hξ hξσ) hg hAg hAC] at hn
+      cases hn
+    · exfalso
+      have hC : inC (A ξ) g x = true :=
+        inC_mono _ _ _ _ _ hAC
+          (fun v hv hvlt => lt_transY ((hAF ξ hξ hξσ).of_mem_subs hv) hy0F hx hvlt h)
+          (fun v hv hvlt => lt_of_lt_of_leY ((hAF ξ hξ hξσ).of_mem_subs hv) (hAF ξ hξ hξσ) hg hvlt hAg)
+      rw [hC] at hn
+      cases hn
+  have hAmono : ∀ ζ η, WNF ζ → WNF η → Lt ζ η → Lt η σ → Lt (A ζ) (A η) :=
+    fun ζ η hζ hη hζη hησ => F.amono ζ η _ _ hζ hη hζη hησ
+      (hy ζ hζ (lt_transY hζ hη hσF hζη hησ)) (hy η hη hησ)
+  have hyξ := hy ξ hξ hξσ
+  have hAξ := hAF ξ hξ hξσ
+  have hπF : WNF (.Xi m (A ξ)) := by rw [← hyξ]; exact F.F ξ hξ hξσ
+  have hV : base (y ξ) = .Psi (.Xi m (A ξ))
+      (succT (A ξ)) := by rw [hyξ]; rfl
+  have hVF : WNF (base (y ξ)) := by rw [hyξ]; exact wnf_base_xi hπF
+  have hVM : Lt (base (y ξ)) (.M m) :=
+    lt_transY hVF (F.F ξ hξ hξσ) hMF (F.base_lt_self ξ)
+      (lt_transY (F.F ξ hξ hξσ) hρF hMF (F.ltρ ξ hξ hξσ) (xi_lt_M q))
+  have hOF : IsOF (base (y ξ)) := by rw [hV]; exact Or.inr ⟨_, _, _, rfl⟩
+  have hV1 : 1 ≤ lev (base (y ξ)) := by rw [hV]; simp only [lev]; exact hm
+  have hyOF : ∀ η, WNF η → Lt η σ → IsOF (y η) := fun η hη hησ => by
+    rw [hy η hη hησ]; exact Or.inl ⟨_, _, rfl⟩
+  have hy1 : ∀ η, WNF η → Lt η σ → 1 ≤ lev (y η) := fun η hη hησ => by
+    rw [hy η hη hησ]; simp only [lev]; exact hm
+  have hyF' : ∀ η, WNF η → Lt η ξ → WNF (y η) := fun η hη hηξ =>
+    F.F η hη (lt_transY hη hξ hσF hηξ hξσ)
+  have hymono : ∀ ζ η, WNF ζ → WNF η → Lt ζ η → Lt η ξ → Lt (y ζ) (y η) :=
+    fun ζ η hζ hη hζη hηξ => F.mono ζ η hζ hη hζη (lt_transY hη hξ hσF hηξ hξσ)
+  have done0 : ∀ x, Lt x (y .zero) → ∃ η, WNF η ∧ Lt η ξ ∧ Lt x (y η) :=
+    fun x h => ⟨.zero, WNF.zero, h0ξ, h⟩
+  intro x
+  induction x using size_induction with
+  | h x ih =>
+  intro hx hlt
+  have hxM : Lt x (.M m) := lt_transY hx hVF hMF hlt hVM
+  have hlt' := hlt
+  rw [hV] at hlt'
+  have hlev : lev x ≤ m := by have := lev_le_of_lt_gen hlt'; simpa [lev] using this
+  rcases Nat.lt_or_eq_of_le hlev with hlx | hlx
+  · exact done0 x (lt_y0_of_lev_big F hm hx hlx)
+  cases x with
+  | zero => exact absurd (show 1 ≤ lev Tm.zero from hlx ▸ hm) (by decide)
+  | M k =>
+    simp only [lev] at hlx
+    have e := floorLev_eq_M hx.M hlx
+    exact done0 _ (e ▸ F.bot)
+  | plus a b =>
+    obtain ⟨ha, -, -, -⟩ := hx.plus
+    obtain ⟨η, hη, hηξ, haη⟩ := ih a (by simp only [Tm.size]; omega) ha
+      ((lt_plus_prin_iffY hx hOF.principal).mp hlt)
+    exact ⟨η, hη, hηξ, (lt_plus_prin_iffY hx (F.prin η)).mpr haη⟩
+  | Om e =>
+    have heF := hx.om.1
+    obtain ⟨η, hη, hηξ, heη⟩ := ih e (by simp only [Tm.size]; omega) heF
+      ((lt_om_OF' hOF hV1).mp hlt)
+    have hησ := lt_transY hη hξ hσF hηξ hξσ
+    exact ⟨η, hη, hηξ, (lt_om_OF' (hyOF η hη hησ) (hy1 η hη hησ)).mpr heη⟩
+  | Xi n B =>
+    simp only [lev] at hlx
+    subst hlx
+    obtain ⟨hgt, hbase⟩ := (lt_xi_psi_iff (π := .Xi n (A ξ))
+      (n := n) rfl).mp hlt'
+    have hBF := hx.xi.2.1
+    have hxlt : Lt (.Xi n B) (.Xi n (A ξ)) := lt_of_gtY hπF hx hgt
+    obtain ⟨-, hBC⟩ := (baseOf_xi_iff n B _).mp hbase
+    rcases triY hBF hAξ with hBA | e | hAB
+    · -- `B < A_ξ`
+      rcases hXi B hx hBA (by rw [hV]; exact hBC) with h1 | hlow
+      rotate_left
+      · exact done0 _ hlow
+      have h2 := common_idx hξ h0ξ
+        (Q := fun a η => WNF a → IsNode a → Lt a (.Psi (.Xi n (A ξ))
+          (succT (A ξ))) → Lt a (y η))
+        (fun a ζ η hζ hη hζη hηξ hq haF hn ha => lt_transY haF
+          (hyF' ζ hζ (lt_transY hζ hη hξ hζη hηξ)) (hyF' η hη hηξ) (hq haF hn ha)
+          (hymono ζ η hζ hη hζη hηξ))
+        (subs B) (fun a ha => by
+          have hsz : a.size < (Tm.Xi n B).size := by
+            have := size_le_of_mem_subs ha; simp only [Tm.size]; omega
+          have haF := hBF.of_mem_subs ha
+          cases a with
+          | Xi k c =>
+            cases hb : ltB (Tm.Xi k c) (.Psi (.Xi n (A ξ))
+                (succT (A ξ))) with
+            | false => exact ⟨.zero, WNF.zero, h0ξ, fun _ _ h => by rw [ltB_iff.mpr h] at hb; cases hb⟩
+            | true =>
+              obtain ⟨η, hη, hηξ, h⟩ := ih _ hsz haF (by rw [hV]; exact ltB_iff.mp hb)
+              exact ⟨η, hη, hηξ, fun _ _ _ => h⟩
+          | Psi p c =>
+            cases hb : ltB (Tm.Psi p c) (.Psi (.Xi n (A ξ))
+                (succT (A ξ))) with
+            | false => exact ⟨.zero, WNF.zero, h0ξ, fun _ _ h => by rw [ltB_iff.mpr h] at hb; cases hb⟩
+            | true =>
+              obtain ⟨η, hη, hηξ, h⟩ := ih _ hsz haF (by rw [hV]; exact ltB_iff.mp hb)
+              exact ⟨η, hη, hηξ, fun _ _ _ => h⟩
+          | _ =>
+            exact ⟨.zero, WNF.zero, h0ξ, fun _ hn => by
+              rcases hn with ⟨_, _, e⟩ | ⟨_, _, e⟩ <;> cases e⟩)
+      obtain ⟨η, hη, hηξ, hq1, hq2⟩ := common2
+        (Q1 := fun η => Lt B (A η))
+        (Q2 := fun η => ∀ a, a ∈ subs B → WNF a → IsNode a →
+          Lt a (.Psi (.Xi n (A ξ))
+          (succT (A ξ))) → Lt a (y η))
+        (fun ζ η hζ hη hζη hηξ hq => by
+          have hησ := lt_transY hη hξ hσF hηξ hξσ
+          exact lt_transY hBF (hAF ζ hζ (lt_transY hζ hη hσF hζη hησ)) (hAF η hη hησ) hq
+            (hAmono ζ η hζ hη hζη hησ))
+        (fun ζ η hζ hη hζη hηξ hq a ha haF hn hlta => lt_transY haF
+          (hyF' ζ hζ (lt_transY hζ hη hξ hζη hηξ)) (hyF' η hη hηξ) (hq a ha haF hn hlta)
+          (hymono ζ η hζ hη hζη hηξ))
+        h1 (by
+          obtain ⟨η, hη, hηξ, h⟩ := h2
+          exact ⟨η, hη, hηξ, fun a ha => h a ha⟩)
+      have hησ := lt_transY hη hξ hσF hηξ hξσ
+      have hC : inC B (A η) (y η) = true :=
+        inC_mono_node B B _ _ _ hBC (fun v hv hn hvlt => hq2 v hv (hBF.of_mem_subs hv) hn hvlt)
+          (fun v hv _ hvB => lt_transY (hBF.of_mem_subs hv) hBF (hAF η hη hησ) hvB hq1)
+      refine ⟨η, hη, hηξ, ?_⟩
+      rw [hy η hη hησ] at hC ⊢
+      exact (lt_xi_xi0 (Lt.ne hq1)).mpr (Or.inl ⟨hq1, hC⟩)
+    · subst e; exact absurd hxlt (Lt.irrefl _)
+    · have hne : B ≠ A ξ := fun e => by
+        rw [e] at hAB; exact Lt.irrefl _ hAB
+      rcases (lt_xi_xi0 hne).mp hxlt with ⟨hBA, -⟩ | ⟨-, hn⟩
+      · exact absurd hBA (Lt.asymmY hAξ hBF hAB)
+      · exact done0 _ (hhard _ B hx hBF (Or.inr hAB) hn)
+  | Psi κ β =>
+    have hP := hx.psi
+    have hκF := hP.piF
+    have hlκ : lev κ = lev (Tm.Xi m (A ξ)) := by
+      simpa [lev] using hlx
+    rcases triY hκF hπF with hκπ | e | hπκ
+    · have hne := Lt.ne hκπ
+      have hnlt := Lt.asymmY hκF hπF hκπ
+      have hb := (lt_psi_psi_ltT hlκ hne hnlt).mp hlt'
+      have hκV : Lt κ (base (y ξ)) := by
+        rcases hP.tgt with rfl | ⟨c, rfl, hs⟩ | ⟨k, δ, rfl⟩
+        · exact (lt_om_OF' hOF hV1).mpr (zero_lt (by rw [hV]; intro e; cases e))
+        · have hcF := hκF.om.1
+          rw [← hV] at hb
+          exact (lt_om_OF' hOF hV1).mpr ((baseOf_om_OF hcF hs hOF hVF).mp hb)
+        · simp only [lev] at hlκ
+          subst hlκ
+          rw [hV]
+          exact (lt_xi_psi_iff (n := k) rfl).mpr ⟨by rw [swapY hκF hπF, hκπ]; rfl, hb⟩
+      obtain ⟨η, hη, hηξ, hκη⟩ := ih κ (by simp only [Tm.size]; omega) hκF hκV
+      exact ⟨η, hη, hηξ, lt_transY hx hκF (hyF' η hη hηξ) (lt_psi_targetY hx) hκη⟩
+    · subst e
+      have hβ := le_of_lt_succT hP.aF hAξ (lt_psi_psi_same.mp hlt')
+      exact absurd (hP.act m _ rfl) (not_lt_of_leY hP.aF hAξ hβ)
+    · have hne : κ ≠ _ := fun e => Lt.ne hπκ e.symm
+      have hb := (lt_psi_psi_gtT hlκ hne hπκ).mp hlt'
+      cases hk : ltB (kTerm (m - 1)) (.Psi κ β) with
+      | false =>
+        have hle := le_of_not_ltY (wnf_kTerm _) hx (fun h => by rw [ltB_iff.mpr h] at hk; cases hk)
+        exact done0 _ (lt_of_le_of_ltY hx (wnf_kTerm _) hy0F hle F.bot)
+      | true =>
+        cases hc : inC (A ξ) (A ξ)
+            (.Psi κ β) with
+        | true =>
+          exfalso
+          rw [(baseOf_xi_iff m _ _).mpr ⟨ltB_iff.mp hk, hc⟩] at hb
+          cases hb
+        | false => exact done0 _ (hhard _ _ hx hAξ (Le.refl _) hc)
+
+
 /-- `Ξ_m` の族 `y(η) = Ξ_m(pre ⊕ R[η])`（種なし）は極限の添字 `ξ` で連続：`x < Ψ_{Ξ_m(A_ξ)}(A_ξ + 1)` なら、
     ある `η < ξ` で `x < y(η)` -/
 theorem famXi_cont {m : Nat} {q σ R : Tm} {P : Option Tm} {pre rest : List Tm} {y : Tm → Tm}
@@ -164,163 +358,8 @@ theorem famXi_cont {m : Nat} {q σ R : Tm} {P : Option Tm} {pre rest : List Tm} 
     contAt_oadd G.hpreF hξ hlim
       (fun η hη hle => hxF η hη (lt_of_le_of_ltY hη hξ hσF hle hξσ))
       (fun ζ η hζ hη hζη hle => hRP.mono ζ η hζ hη hζη (lt_of_le_of_ltY hη hξ hσF hle hξσ)) hRc
-  have hAmono : ∀ ζ η, WNF ζ → WNF η → Lt ζ η → Lt η σ →
-      Lt (oadd (ofSummands pre) (fundBig R ζ)) (oadd (ofSummands pre) (fundBig R η)) :=
-    fun ζ η hζ hη hζη hησ => oadd_lt_oadd G.hpreF (hxF ζ hζ (lt_transY hζ hη hσF hζη hησ))
-      (hxF η hη hησ) (hRP.mono ζ η hζ hη hζη hησ)
-  have hyξ := hy ξ hξ hξσ
-  have hAξ := hAF ξ hξ hξσ
-  have hπF : WNF (.Xi m (oadd (ofSummands pre) (fundBig R ξ))) := by rw [← hyξ]; exact F.F ξ hξ hξσ
-  have hV : base (y ξ) = .Psi (.Xi m (oadd (ofSummands pre) (fundBig R ξ)))
-      (succT (oadd (ofSummands pre) (fundBig R ξ))) := by rw [hyξ]; rfl
-  have hVF : WNF (base (y ξ)) := by rw [hyξ]; exact wnf_base_xi hπF
-  have hVM : Lt (base (y ξ)) (.M m) :=
-    lt_transY hVF (F.F ξ hξ hξσ) hMF (F.base_lt_self ξ)
-      (lt_transY (F.F ξ hξ hξσ) hρF hMF (F.ltρ ξ hξ hξσ) (xi_lt_M q))
-  have hOF : IsOF (base (y ξ)) := by rw [hV]; exact Or.inr ⟨_, _, _, rfl⟩
-  have hV1 : 1 ≤ lev (base (y ξ)) := by rw [hV]; simp only [lev]; exact hm
-  have hyOF : ∀ η, WNF η → Lt η σ → IsOF (y η) := fun η hη hησ => by
-    rw [hy η hη hησ]; exact Or.inl ⟨_, _, rfl⟩
-  have hy1 : ∀ η, WNF η → Lt η σ → 1 ≤ lev (y η) := fun η hη hησ => by
-    rw [hy η hη hησ]; simp only [lev]; exact hm
-  have hyF' : ∀ η, WNF η → Lt η ξ → WNF (y η) := fun η hη hηξ =>
-    F.F η hη (lt_transY hη hξ hσF hηξ hξσ)
-  have hymono : ∀ ζ η, WNF ζ → WNF η → Lt ζ η → Lt η ξ → Lt (y ζ) (y η) :=
-    fun ζ η hζ hη hζη hηξ => F.mono ζ η hζ hη hζη (lt_transY hη hξ hσF hηξ hξσ)
-  have done0 : ∀ x, Lt x (y .zero) → ∃ η, WNF η ∧ Lt η ξ ∧ Lt x (y η) :=
-    fun x h => ⟨.zero, WNF.zero, h0ξ, h⟩
-  intro x
-  induction x using size_induction with
-  | h x ih =>
-  intro hx hlt
-  have hxM : Lt x (.M m) := lt_transY hx hVF hMF hlt hVM
-  have hlt' := hlt
-  rw [hV] at hlt'
-  have hlev : lev x ≤ m := by have := lev_le_of_lt_gen hlt'; simpa [lev] using this
-  rcases Nat.lt_or_eq_of_le hlev with hlx | hlx
-  · exact done0 x (lt_y0_of_lev_big F hm hx hlx)
-  cases x with
-  | zero => exact absurd (show 1 ≤ lev Tm.zero from hlx ▸ hm) (by decide)
-  | M k =>
-    simp only [lev] at hlx
-    have e := floorLev_eq_M hx.M hlx
-    exact done0 _ (e ▸ F.bot)
-  | plus a b =>
-    obtain ⟨ha, -, -, -⟩ := hx.plus
-    obtain ⟨η, hη, hηξ, haη⟩ := ih a (by simp only [Tm.size]; omega) ha
-      ((lt_plus_prin_iffY hx hOF.principal).mp hlt)
-    exact ⟨η, hη, hηξ, (lt_plus_prin_iffY hx (F.prin η)).mpr haη⟩
-  | Om e =>
-    have heF := hx.om.1
-    obtain ⟨η, hη, hηξ, heη⟩ := ih e (by simp only [Tm.size]; omega) heF
-      ((lt_om_OF' hOF hV1).mp hlt)
-    have hησ := lt_transY hη hξ hσF hηξ hξσ
-    exact ⟨η, hη, hηξ, (lt_om_OF' (hyOF η hη hησ) (hy1 η hη hησ)).mpr heη⟩
-  | Xi n B =>
-    simp only [lev] at hlx
-    subst hlx
-    obtain ⟨hgt, hbase⟩ := (lt_xi_psi_iff (π := .Xi n (oadd (ofSummands pre) (fundBig R ξ)))
-      (n := n) rfl).mp hlt'
-    have hBF := hx.xi.2.1
-    have hxlt : Lt (.Xi n B) (.Xi n (oadd (ofSummands pre) (fundBig R ξ))) := lt_of_gtY hπF hx hgt
-    obtain ⟨-, hBC⟩ := (baseOf_xi_iff n B _).mp hbase
-    rcases triY hBF hAξ with hBA | e | hAB
-    · -- `B < A_ξ`
-      have h1 : ∃ η, WNF η ∧ Lt η ξ ∧ Lt B (oadd (ofSummands pre) (fundBig R η)) := hAc B hBF hBA
-      have h2 := common_idx hξ h0ξ
-        (Q := fun a η => WNF a → IsNode a → Lt a (.Psi (.Xi n (oadd (ofSummands pre) (fundBig R ξ)))
-          (succT (oadd (ofSummands pre) (fundBig R ξ)))) → Lt a (y η))
-        (fun a ζ η hζ hη hζη hηξ hq haF hn ha => lt_transY haF
-          (hyF' ζ hζ (lt_transY hζ hη hξ hζη hηξ)) (hyF' η hη hηξ) (hq haF hn ha)
-          (hymono ζ η hζ hη hζη hηξ))
-        (subs B) (fun a ha => by
-          have hsz : a.size < (Tm.Xi n B).size := by
-            have := size_le_of_mem_subs ha; simp only [Tm.size]; omega
-          have haF := hBF.of_mem_subs ha
-          cases a with
-          | Xi k c =>
-            cases hb : ltB (Tm.Xi k c) (.Psi (.Xi n (oadd (ofSummands pre) (fundBig R ξ)))
-                (succT (oadd (ofSummands pre) (fundBig R ξ)))) with
-            | false => exact ⟨.zero, WNF.zero, h0ξ, fun _ _ h => by rw [ltB_iff.mpr h] at hb; cases hb⟩
-            | true =>
-              obtain ⟨η, hη, hηξ, h⟩ := ih _ hsz haF (by rw [hV]; exact ltB_iff.mp hb)
-              exact ⟨η, hη, hηξ, fun _ _ _ => h⟩
-          | Psi p c =>
-            cases hb : ltB (Tm.Psi p c) (.Psi (.Xi n (oadd (ofSummands pre) (fundBig R ξ)))
-                (succT (oadd (ofSummands pre) (fundBig R ξ)))) with
-            | false => exact ⟨.zero, WNF.zero, h0ξ, fun _ _ h => by rw [ltB_iff.mpr h] at hb; cases hb⟩
-            | true =>
-              obtain ⟨η, hη, hηξ, h⟩ := ih _ hsz haF (by rw [hV]; exact ltB_iff.mp hb)
-              exact ⟨η, hη, hηξ, fun _ _ _ => h⟩
-          | _ =>
-            exact ⟨.zero, WNF.zero, h0ξ, fun _ hn => by
-              rcases hn with ⟨_, _, e⟩ | ⟨_, _, e⟩ <;> cases e⟩)
-      obtain ⟨η, hη, hηξ, hq1, hq2⟩ := common2
-        (Q1 := fun η => Lt B (oadd (ofSummands pre) (fundBig R η)))
-        (Q2 := fun η => ∀ a, a ∈ subs B → WNF a → IsNode a →
-          Lt a (.Psi (.Xi n (oadd (ofSummands pre) (fundBig R ξ)))
-          (succT (oadd (ofSummands pre) (fundBig R ξ)))) → Lt a (y η))
-        (fun ζ η hζ hη hζη hηξ hq => by
-          have hησ := lt_transY hη hξ hσF hηξ hξσ
-          exact lt_transY hBF (hAF ζ hζ (lt_transY hζ hη hσF hζη hησ)) (hAF η hη hησ) hq
-            (hAmono ζ η hζ hη hζη hησ))
-        (fun ζ η hζ hη hζη hηξ hq a ha haF hn hlta => lt_transY haF
-          (hyF' ζ hζ (lt_transY hζ hη hξ hζη hηξ)) (hyF' η hη hηξ) (hq a ha haF hn hlta)
-          (hymono ζ η hζ hη hζη hηξ))
-        h1 (by
-          obtain ⟨η, hη, hηξ, h⟩ := h2
-          exact ⟨η, hη, hηξ, fun a ha => h a ha⟩)
-      have hησ := lt_transY hη hξ hσF hηξ hξσ
-      have hC : inC B (oadd (ofSummands pre) (fundBig R η)) (y η) = true :=
-        inC_mono_node B B _ _ _ hBC (fun v hv hn hvlt => hq2 v hv (hBF.of_mem_subs hv) hn hvlt)
-          (fun v hv _ hvB => lt_transY (hBF.of_mem_subs hv) hBF (hAF η hη hησ) hvB hq1)
-      refine ⟨η, hη, hηξ, ?_⟩
-      rw [hy η hη hησ] at hC ⊢
-      exact (lt_xi_xi0 (Lt.ne hq1)).mpr (Or.inl ⟨hq1, hC⟩)
-    · subst e; exact absurd hxlt (Lt.irrefl _)
-    · have hne : B ≠ oadd (ofSummands pre) (fundBig R ξ) := fun e => by
-        rw [e] at hAB; exact Lt.irrefl _ hAB
-      rcases (lt_xi_xi0 hne).mp hxlt with ⟨hBA, -⟩ | ⟨-, hn⟩
-      · exact absurd hBA (Lt.asymmY hAξ hBF hAB)
-      · exact done0 _ (hhard _ B hx hBF (Or.inr hAB) hn)
-  | Psi κ β =>
-    have hP := hx.psi
-    have hκF := hP.piF
-    have hlκ : lev κ = lev (Tm.Xi m (oadd (ofSummands pre) (fundBig R ξ))) := by
-      simpa [lev] using hlx
-    rcases triY hκF hπF with hκπ | e | hπκ
-    · have hne := Lt.ne hκπ
-      have hnlt := Lt.asymmY hκF hπF hκπ
-      have hb := (lt_psi_psi_ltT hlκ hne hnlt).mp hlt'
-      have hκV : Lt κ (base (y ξ)) := by
-        rcases hP.tgt with rfl | ⟨c, rfl, hs⟩ | ⟨k, δ, rfl⟩
-        · exact (lt_om_OF' hOF hV1).mpr (zero_lt (by rw [hV]; intro e; cases e))
-        · have hcF := hκF.om.1
-          rw [← hV] at hb
-          exact (lt_om_OF' hOF hV1).mpr ((baseOf_om_OF hcF hs hOF hVF).mp hb)
-        · simp only [lev] at hlκ
-          subst hlκ
-          rw [hV]
-          exact (lt_xi_psi_iff (n := k) rfl).mpr ⟨by rw [swapY hκF hπF, hκπ]; rfl, hb⟩
-      obtain ⟨η, hη, hηξ, hκη⟩ := ih κ (by simp only [Tm.size]; omega) hκF hκV
-      exact ⟨η, hη, hηξ, lt_transY hx hκF (hyF' η hη hηξ) (lt_psi_targetY hx) hκη⟩
-    · subst e
-      have hβ := le_of_lt_succT hP.aF hAξ (lt_psi_psi_same.mp hlt')
-      exact absurd (hP.act m _ rfl) (not_lt_of_leY hP.aF hAξ hβ)
-    · have hne : κ ≠ _ := fun e => Lt.ne hπκ e.symm
-      have hb := (lt_psi_psi_gtT hlκ hne hπκ).mp hlt'
-      cases hk : ltB (kTerm (m - 1)) (.Psi κ β) with
-      | false =>
-        have hle := le_of_not_ltY (wnf_kTerm _) hx (fun h => by rw [ltB_iff.mpr h] at hk; cases hk)
-        exact done0 _ (lt_of_le_of_ltY hx (wnf_kTerm _) hy0F hle F.bot)
-      | true =>
-        cases hc : inC (oadd (ofSummands pre) (fundBig R ξ)) (oadd (ofSummands pre) (fundBig R ξ))
-            (.Psi κ β) with
-        | true =>
-          exfalso
-          rw [(baseOf_xi_iff m _ _).mpr ⟨ltB_iff.mp hk, hc⟩] at hb
-          cases hb
-        | false => exact done0 _ (hhard _ _ hx hAξ (Le.refl _) hc)
+  exact famXi_contG hm hρF F (A := fun η => oadd (ofSummands pre) (fundBig R η)) hy hAF hξ hlim
+    hξσ hAC (fun B hBX hBA _ => Or.inl (hAc B hBX.xi.2.1 hBA))
 
 end MahloOCF.FS
 #print axioms MahloOCF.FS.famXi_cont
