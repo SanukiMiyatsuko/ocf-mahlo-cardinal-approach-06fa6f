@@ -336,7 +336,7 @@ theorem natInv_tower {m : Nat} {q X s : Tm} (ht : WNF (.Psi (.Xi m q) X))
         (tower_le_mono hs (by omega)))
 
 
-/-! ### 列の記述：`q < M_m` なら塔 -/
+/-! ### 列：`q < M_m` なら塔 -/
 
 theorem takeWhile_eq_nil {α : Type} {p : α → Bool} :
     ∀ {l : List α}, (∀ x, x ∈ l → p x = false) → l.takeWhile p = []

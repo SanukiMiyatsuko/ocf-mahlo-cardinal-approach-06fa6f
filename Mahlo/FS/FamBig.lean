@@ -635,7 +635,7 @@ theorem mahloVK_shape (m : Nat) (q : Tm) (qs : DL) (ceil : Tm) (P : Option Tm) :
   repeat' split
   all_goals first | exact Or.inr ⟨_, rfl⟩ | exact Or.inl ⟨_, _, _, _, rfl⟩
 
-/-- 族の閉包の記述の共終数は `0`・後者でない -/
+/-- 族の閉包の列の共終数は `0`・後者でない -/
 theorem mahloVK_dom_ne (m : Nat) (q : Tm) (qs : DL) (ceil : Tm) (P : Option Tm) :
     (mahloVK m q qs ceil P).dom ≠ .zero ∧ (mahloVK m q qs ceil P).dom ≠ .one := by
   rcases mahloVK_shape m q qs ceil P with ⟨pre, R, r, e, h⟩ | ⟨G, h⟩ <;> rw [h]

@@ -1,6 +1,6 @@
 import Mahlo.FS.BachSeed
 
-/-! 族の閉包（`mahloVK`）の梯子。列の記述 `s` の梯子 `SeqLad s`（`ω` 型なら隣り合う項の区間の下界、
+/-! 族の閉包（`mahloVK`）の梯子。列 `s : Sq` の梯子 `SeqLad s`（`ω` 型なら隣り合う項の区間の下界、
 正則項型なら区間の下界の移送）を、閉包の各枝（塔・ずらし・種なしの近似・種つきの近似・`M_m` への対角化）
 について示す。 -/
 
@@ -8,7 +8,7 @@ namespace MahloOCF.FS
 
 open Tm
 
-/-- 列の記述の梯子 -/
+/-- 列 `Sq` の梯子 -/
 def SeqLad (s : Sq) : Prop :=
   (s.dom = .omega → ∀ n, LBI (s.nat n) (s.nat (n + 1))) ∧
   (∀ σ, s.dom = .big σ → ∀ ξ η, WNF ξ → WNF η → Le ξ η → Lt η σ →
@@ -893,7 +893,7 @@ theorem seqLad_app_seedless {m : Nat} {q R : Tm} {pre rest : List Tm} (G : XG m 
 
 /-! ### 仮想的な塔（`q = M_m⁺`） -/
 
-/-- `Ψ_{M_m⁺}(M_m⁺)` の列の記述 -/
+/-- `Ψ_{M_m⁺}(M_m⁺)` の列 -/
 theorem cs_SS (m : Nat) :
     cs (succM m) (succM m) = app (succM m) none [] (succM m) (regS (succM m)) .zero := by
   have hsums : (info (succM m)).2 = [(succM m, regS (succM m))] := by

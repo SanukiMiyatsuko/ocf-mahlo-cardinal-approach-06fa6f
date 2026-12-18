@@ -1,6 +1,6 @@
 import Mahlo.FS.KTop
 
-/-! `M_m` への対角化（`R` の共終数が `M_m`）のうち、近似が `M_m⁺` 未満の場合（`canonK`）。
+/-! `M_m` への対角化（`R` の共終数が `M_m`）のうち、近似が `M_m⁺` 未満の場合（`diag` の `Ξ_m` の塔、`kOld` でない側）。
 
 近似 `t[n] = Ψ_π(pre ⊕ (c ⊕ R[γ_n]))`、添字は正準な塔 `γ_0 = kTop`（目標の前線の、塔の障害の最大のもの。
 `0` からの塔の 1 段目がそれを越えるなら `0`）、`γ_{k+1} = Ξ_m(pre ⊕ R[γ_k])`。調整 `c` は `R[γ_0]` で有効にする。
@@ -35,7 +35,7 @@ theorem fr_inC_of_tgt {π g d : Tm} (hπ : WNF π) (hT : IsTgt π) (hg : WNF g) 
     · exact (inC_fr δ (xi_selfY hπ) (hsub δ hδF)
         (fun v hv hvδ => lt_transY (hδF.of_mem_subs hv) hδF hg hvδ hδg)).mp hδC e he
 
-/-! ### 列の記述の評価（`canonK`） -/
+/-! ### 列 `Sq` の計算（`M_m⁺` 未満の `Ξ_m` の塔） -/
 
 /-- `M_m` の対角化で、近似が `M_m⁺` を越えうる（`diag` の中の条件） -/
 abbrev kOld (m : Nat) (pre : List Tm) (R : Tm) : Bool := leB (succM m) (oadd (ofSummands pre) R)
@@ -93,7 +93,7 @@ theorem tgt_inC_self {π Y : Tm} (hπ : WNF π) (hT : IsTgt π) (hY : WNF Y)
     exact inC_mono δ δ _ Y _ (xi_selfY hπ) (fun _ _ h => h)
       (fun v hv' hvδ => lt_transY (hδF.of_mem_subs hv') hδF hY hvδ hδY)
 
-/-! ### `canonK` の列の不変量 -/
+/-! ### `M_m⁺` 未満の `Ξ_m` の塔の列の不変量 -/
 
 
 theorem inv_psi_diag_K {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi π X))

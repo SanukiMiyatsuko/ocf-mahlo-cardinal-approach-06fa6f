@@ -10,7 +10,7 @@ namespace MahloOCF.FS
 
 open Tm
 
-/-! ### 列の記述の評価（`kOld`） -/
+/-! ### 列 `Sq` の計算（`kOld`） -/
 
 /-- 仮想的な塔：`γ_0 = 0`、`γ_{k+1} = col M_m (pre ⊕ (c ⊕ r[γ_k])) k` -/
 def gO (m : Nat) (pre : List Tm) (r : Sq) (c : Tm) : Nat → Tm :=
@@ -217,7 +217,7 @@ theorem inv_psi_diag_KO {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi 
 
 /-! ### `M_m` への対角化 -/
 
-/-- `M_m` への対角化の列の不変量（`canonK`・`kOld`） -/
+/-- `M_m` への対角化の列の不変量（`kOld` でない場合とである場合） -/
 theorem psiDiagM_proof : PsiDiagM := by
   intro π X R m pre ht hsX hns hRd hRi hMπ _
   cases hold : kOld m pre R with

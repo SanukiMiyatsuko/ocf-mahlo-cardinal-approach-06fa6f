@@ -318,7 +318,7 @@ Compact の公理に加えたのは次の 5 つ。
 | `Ψ_{Ξ_m(q)}(X'+1)`（`q < M_m`、`q < X'`）：`p` の上の `Ω` の塔 | `PsiXi.lean` |
 | 対角化：添字の列による近似、目標そのものへの対角化 | `PsiDiag.lean` |
 | 外に足す型の塔（`Ψ_π(X) < Ψ_σ(X)`） | `PsiOut.lean` |
-| `M_m` への対角化（近似が `M_m^+` 未満：`canonK`、以上：`kOld`） | `XiIter.lean`・`KCl.lean`・`KTop.lean`・`PsiK.lean`・`Virt.lean`・`PsiKO.lean` |
+| `M_m` への対角化（近似が `M_m^+` 未満：`kTop` から始める `Ξ_m` の塔、以上：`kOld`） | `XiIter.lean`・`KCl.lean`・`KTop.lean`・`PsiK.lean`・`Virt.lean`・`PsiKO.lean` |
 | `Ξ_m(q)` への崩壊の後者（族の閉包。`q < X'`：`XiSucc`、底 `X' = q`：`XiFloor`） | `XiFam.lean`・`FamSeq.lean`・`FamApp.lean`・`FamVK.lean`・`FamBig.lean`・`XiSucc.lean`・`XiFloor.lean` |
 | 外に足す型で族の閉包を添字にする場合（`Ψ_σ(X) < Ψ_π(X)`） | `PsiFam.lean` |
 
@@ -342,7 +342,7 @@ Compact の公理に加えたのは次の 5 つ。
   （区間に現れる `Ξ_m(E)` の始点の 0 番目が下界以上：`lbi_xi`。種 `P'` は族について閉じた点：`SeedPack`）、
   族の閉包の各枝（`seqLad_mahloVK`、種が `Ψ_{Ξ_m(q)}(β)` なら `seqLad_mahloVK_psi`）。
 * 最後に残った 3 つの場合：`Ξ_m(q)` への崩壊の後者（底の種の形 `floor_seed_form` と構造的な前線の評価
-  `fr_fs_low`）、`M_m` への対角化（`kOld` の仮想的な塔と `canonK` の塔）、外に足す型で族の閉包を添字にする場合
+  `fr_fs_low`）、`M_m` への対角化（`kOld` の仮想的な塔と `kTop` から始める `Ξ_m` の塔）、外に足す型で族の閉包を添字にする場合
   （種 `a2Seed` は `Ψ_σ(β)` なので種つきの近似の枠組みがそのまま使える）。
 
 | 内容 | ファイル |

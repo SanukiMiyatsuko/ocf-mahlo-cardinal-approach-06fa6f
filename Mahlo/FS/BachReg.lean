@@ -35,7 +35,7 @@ theorem psi_le_psi {π a b : Tm} (h : Le a b) : Le (.Psi π a) (.Psi π b) := by
   · exact Or.inl rfl
   · exact Or.inr (lt_psi_psi_same.mpr h)
 
-/-- 列が `0`・後者でなければ、0 番目は列の記述の 0 番目 -/
+/-- 列が `0`・後者でなければ、0 番目は `Sq.first` -/
 theorem fund_zero_first {t : Tm} (h0 : dom t ≠ .zero) (h1 : dom t ≠ .one) :
     fund t .zero = (info t).1.first := by
   cases hd : dom t with

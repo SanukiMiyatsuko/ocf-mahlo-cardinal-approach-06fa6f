@@ -5,7 +5,7 @@ import Mahlo.FS.BachFloor
 `t[n] = Ψ_π(pre ⊕ (c ⊕ R[γ_n]))`。塔 `γ` の隣り合う項の区間の下界を示し、`R` の区間の下界の移送と
 崩壊の持ち上げ（`lbi_psi_apx`）で列の梯子を得る。
 * `kOld`（`pre ⊕ R ≥ M_m⁺`）：`γ = 0, Ξ_m(M_m⁺) か virtK 0, virtK 1, …`（種 `Ξ_m(M_m⁺)` の仮想的な塔）。
-* `canonK`：`γ_{k+1} = Ξ_m(pre ⊕ R[γ_k])`、始点は `0` か障害 `s`（`Ξ_m(ζ)` か `Ψ_{Ξ_m(ζ)}(a)`、`ζ ≥ X`）。 -/
+* `kOld` でない場合：`γ_{k+1} = Ξ_m(pre ⊕ R[γ_k])`、始点は `0` か障害 `s`（`Ξ_m(ζ)` か `Ψ_{Ξ_m(ζ)}(a)`、`ζ ≥ X`）。 -/
 
 namespace MahloOCF.FS
 
@@ -593,7 +593,7 @@ theorem fr_sub_fsM {m : Nat} (hm : 1 ≤ m) : ∀ T : Tm, WNF T → Lt T (succM 
       exact fr_psiS_rev hm hWξ (fr_of_mem_summands (by rw [hsum]; exact List.mem_append_right _ hv) hfv)
 
 
-/-! ### `canonK` -/
+/-! ### `kOld` でない場合（`M_m⁺` 未満の `Ξ_m` の塔） -/
 
 theorem binv_psi_diag_K {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi π X))
     (hsX : summands X = pre ++ [R]) (hns : ¬ isSucc X = true)

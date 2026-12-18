@@ -3,8 +3,8 @@ import Mahlo.FS.PsiDiag
 /-! 対角化のうち外に足す型（`R` の共終数 `σ` が `M` でない崩壊先で `π < σ`）で、`Ψ_π(X) < Ψ_σ(X)` の場合。
 
 * `T = Ψ_σ(X)` は標準形（`X ∈ C(X, t)` を `C(X, T)` に移せる）。
-* 添字の塔 `γ_{k+1} = Ψ_σ(pre ⊕ (c_σ ⊕ R[γ_k]))`（`c_σ` は `σ` への崩壊の有効性の調整）は `T` の近似で、
-  全て閉じた点。始点 `γ_0` は `pre ⊕ R[0]` が `σ` の下限を越えれば `0`、そうでなければ `Ψ_σ(pre ⊕ (c_σ ⊕ R[0]))`。
+* 添字の塔 `γ_0 = 0`、`γ_{k+1} = Ψ_σ(pre ⊕ R[γ_k])`（`diag` の `col`）は `T` の近似で、全て閉じた点。
+  `Ψ_σ(pre ⊕ R[ξ])` は常に有効なので（`hvalid`）、`σ` への崩壊の調整は要らない。
   `T` 未満の項は塔のどこかの下に入る（`cof_nat`・`coll_step`）。
 * `x = Ψ_π(a) < t`（`a = pre ⊕ a'`）の `a'` の `σ` 未満の極大部分項は `C(X, T)` に入るので `T` 未満、
   したがって塔の下にあり、`a' < R[γ_m]`（`lclo`）。 -/
@@ -127,7 +127,7 @@ theorem wnf_psi_up {π σ X : Tm} (ht : WNF (.Psi π X)) (hσF : WNF σ) (hσT :
     exact inC_mono X X _ X _ hP.Ca (fun v hv hvt => hcut v _ (hX.of_mem_subs hv) ht hvt hT)
       (fun _ _ h => h)
 
-/-! ### 列の記述の評価 -/
+/-! ### 列 `Sq` の計算 -/
 
 /-- 外への崩壊の塔の添字 `γ_0 = 0`、`γ_{k+1} = col σ (pre ⊕ r[γ_k]) k` -/
 def gOut (σ : Tm) (pre : List Tm) (r : Sq) : Nat → Tm :=
@@ -243,7 +243,7 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
   have hb_ns : ¬ isSucc (base σ) = true := by
     rw [hb0e]; intro he; simp [isSucc, summands, one] at he; exact hσ0 he.1
   have hb_pos : Lt .zero (base σ) := by rw [hb0e]; exact zero_lt (by intro e; cases e)
-  -- 列の記述
+  -- 列 `Sq`
   have hfirst : (info R).1.first = fundBig R .zero := by unfold Sq.first; rw [hr]; rfl
   obtain ⟨c, hmk, hadj⟩ := adjOf_ok ht hsX hns ((info R).1.first)
   rw [hfirst] at hadj

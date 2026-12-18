@@ -231,7 +231,7 @@ theorem natInv_psi_idx {π X R σ c : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
   natInv_psi_idx_x0 ht hsX hRi hadj γ hγF hγσ hγm
     (fun n => fundBig_zero_le hRi.props (hγF n) (hγσ n)) hf hC hB hub hcof hub2
 
-/-! ### 列の記述の評価 -/
+/-! ### 列 `Sq` の計算 -/
 
 theorem _root_.MahloOCF.IsTgt.notM {π : Tm} (h : IsTgt π) : ∀ m, π ≠ .M m := by
   rcases h with rfl | ⟨c, rfl, -⟩ | ⟨n, p, rfl⟩ <;> intro m e <;> cases e

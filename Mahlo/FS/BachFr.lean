@@ -86,7 +86,7 @@ theorem app_psi00_big {τ R : Tm} {pre : List Tm} {r : Sq} {ξ : Tm} (hx : WNF (
   show ap τ none pre .zero (r.big ξ) = _
   rw [ap_none pre WNF.zero hx, zero_oadd hx]
 
-/-- `Ψ_{M_m⁺}(Y)`（`Y` は極限で `M_m⁺` 未満）の列の記述は最後の加数の近似 -/
+/-- `Ψ_{M_m⁺}(Y)`（`Y` は極限で `M_m⁺` 未満）の列は最後の加数の近似 -/
 theorem cs_succM_lim {m : Nat} {Y R : Tm} {pre : List Tm} (hY : WNF Y) (hsY : summands Y = pre ++ [R])
     (hns : ¬ isSucc Y = true) (hYS : Lt Y (succM m)) (hm : 1 ≤ m) :
     cs (succM m) Y = app (succM m) none pre R (info R).1 .zero := by

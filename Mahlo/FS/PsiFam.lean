@@ -19,9 +19,9 @@ namespace MahloOCF.FS
 
 open Tm
 
-/-! ### 列の記述の族 -/
+/-! ### 列 `Sq` の族の欄 -/
 
-/-- 列の記述の族が共終数の族に一致し、共終数は `S` の元 -/
+/-- 列 `Sq` の族の欄が共終数の族に一致し、共終数は `S` の元 -/
 def FamOK (s : Sq) (S : List Tm) : Prop :=
   ∀ σ, s.dom = .big σ → s.fam = famOf σ ∧ σ ∈ S
 
@@ -63,7 +63,7 @@ theorem famOK_lastS {l : DL} {S : List Tm} (h : ∀ p, p ∈ l → FamOK p.2 S) 
   | none => exact famOK_none
   | some p => exact h p (List.mem_of_getLast? e)
 
-/-- 族の閉包の記述は、加数の記述の族を受け継ぐ -/
+/-- 族の閉包の列は、加数の列の族の欄を受け継ぐ -/
 theorem famOK_mahloVK (m : Nat) (q ceil : Tm) (P : Option Tm) {S : List Tm}
     (h : ∀ a, a ∈ summands q → FamOK (info a).1 S) : FamOK (mahloVK m q (info q).2 ceil P) S := by
   have hmem : ∀ p, p ∈ (info q).2 → FamOK p.2 S := fun p hp => by
@@ -89,7 +89,7 @@ theorem famOK_famSeq_info (π : Tm) (P : Option Tm) {S : List Tm}
   | Xi m q => exact famOK_mahloVK m q _ P (h m q rfl)
   | _ => exact famOK_none
 
-/-- 全ての項の列の記述で、共終数が正則項 `σ` なら記述の族は `σ` の族で、`σ` は部分項 -/
+/-- 全ての項の列で、共終数が正則項 `σ` なら族の欄は `σ` の族で、`σ` は部分項 -/
 theorem famOK_info : ∀ R : Tm, FamOK (info R).1 (subs R) := by
   intro R
   induction R using size_induction with
@@ -1361,7 +1361,7 @@ theorem a2_mk {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi π X)) (hsX : sum
     | true =>
       exact absurd ((lt_psi_psiY hlevσ).mpr
         (Or.inr (Or.inr ⟨Lt.ne hπσ, Lt.asymmY hπ hσF hπσ, h⟩))) hT
-  -- 列の記述
+  -- 列 `Sq`
   have hr : (info R).1.dom = .big (.Xi k e) := hRd
   have hfirst : (info R).1.first = fundBig R .zero := by unfold Sq.first; rw [hr]; rfl
   obtain ⟨c, hmk, hadj⟩ := adjOf_ok ht hsX hns ((info R).1.first)
