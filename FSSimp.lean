@@ -389,40 +389,6 @@ def runCmp (name : String) (ts : Array Tm) (pool : Array Tm) (K : Nat) : IO Bool
   return r.nerr == 0
 
 
-/-! ### 標本が通る分岐の集計（単純化版の記述の形） -/
-
-def gLabel : S.Gen → String
-  | .psi => "Ψ"
-  | .xi _ => "Ξ"
-
-def modeLabel : S.Mode → String
-  | .canon _ => "canon" | .outM _ => "outM" | .outS => "outS" | .inside => "inside"
-
-partial def shapes (s : S.SeqD) : List String :=
-  match s with
-  | .none => ["none"]
-  | .one => ["one"]
-  | .reg σ qs => s!"reg {match σ with | Tm.Xi _ _ => "Ξ" | Tm.Om _ => "Ω" | _ => "M"}" :: qs.flatMap (fun p => shapes p.2)
-  | .add _ s => "add" :: shapes s
-  | .om s => "om" :: shapes s
-  | .mul _ => ["mul"]
-  | .tower _ => ["tower"]
-  | .shift s => "shift" :: shapes s
-  | .app τ g pre R r e =>
-    let lab := match r.dom with
-      | .big σ => if lt' σ τ then "big<τ" else s!"diag {modeLabel (S.mode τ σ g pre R)}"
-      | _ => "ω"
-    s!"app {gLabel g} {lab}{if e == Tm.zero then "" else " e≠0"}" :: shapes r
-  | .iapp _ g _ r _ s => s!"iapp {gLabel g} {match s.dom with | .big _ => "big" | _ => "ω"}" :: shapes r ++ shapes s
-
-def census (ts : Array Tm) : IO Unit := do
-  let mut m : Std.HashMap String Nat := {}
-  for t in ts do
-    for l in (shapes (S.info t).1).eraseDups do
-      m := m.insert l (m.getD l 0 + 1)
-  for (k, v) in m.toList.toArray.qsort (fun a b => a.1 < b.1) do
-    IO.println s!"  {k}: {v}"
-
 def main (args : List String) : IO UInt32 := do
   let S := (args.getD 0 "7").toNat!
   let S0 := (args.getD 1 "5").toNat!
@@ -435,12 +401,7 @@ def main (args : List String) : IO UInt32 := do
   if args.getD 4 "" == "probe" then
     let ps := probeSample PD
     IO.println s!"大きな崩壊の標本 {ps.size} 項"
-    census ps
     let _ ← runCmp s!"大きな崩壊の標本（深さ {PD}）" ps pool K
-    return 0
-  if args.getD 4 "" == "census" then
-    IO.println "分岐の集計（その形を持つ項の個数）"
-    census (genAll S ++ seedSample S0 D ++ wrapSample S0 D ++ probeSample PD)
     return 0
   let mut ok := true
   ok := (← runCmp s!"大きさ {S} 以下の全標準形" (genAll S) pool K) && ok
