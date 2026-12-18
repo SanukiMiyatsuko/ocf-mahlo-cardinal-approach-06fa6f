@@ -129,25 +129,9 @@ theorem wnf_psi_up {π σ X : Tm} (ht : WNF (.Psi π X)) (hσF : WNF σ) (hσT :
 
 /-! ### 列の記述の評価 -/
 
-theorem outsideMode_ne {π σ : Tm} (hM : ∀ m, σ ≠ .M m) (hne : σ ≠ π) (pre : List Tm) (R : Tm) :
-    outsideMode π σ (.psi π) pre R = true := by
-  cases σ with
-  | M m => exact absurd rfl (hM m)
-  | _ => simp [outsideMode, Gen.tgt?, hne]
-
-theorem gam_out_zero {π σ : Tm} (hM : ∀ m, σ ≠ .M m) (hne : σ ≠ π) (pre : List Tm) (R : Tm)
-    (r : SeqD) (c P : Tm) : gam π σ (.psi π) pre R r c P 0 = .zero := by
-  cases σ with
-  | M m => exact absurd rfl (hM m)
-  | _ => simp only [gam, canonK_notM hM, outsideMode_ne hM hne, Bool.false_eq_true, ↓reduceIte]
-
-theorem gam_out_succ {π σ : Tm} (hM : ∀ m, σ ≠ .M m) (hne : σ ≠ π) (pre : List Tm) (R : Tm)
-    (r : SeqD) (c P : Tm) (k : Nat) :
-    gam π σ (.psi π) pre R r c P (k + 1) =
-      col σ (oadd (ofSummands pre) (r.big (gam π σ (.psi π) pre R r c P k))) k := by
-  cases σ with
-  | M m => exact absurd rfl (hM m)
-  | _ => simp only [gam, canonK_notM hM, outsideMode_ne hM hne, Bool.false_eq_true, ↓reduceIte]
+/-- 外への崩壊の塔の添字 `γ_0 = 0`、`γ_{k+1} = col σ (pre ⊕ r[γ_k]) k` -/
+def gOut (σ : Tm) (pre : List Tm) (r : Sq) : Nat → Tm :=
+  itr (fun k γ => col σ (oadd (ofSummands pre) (r.big γ)) k) .zero
 
 theorem col_notM {σ : Tm} (hM : ∀ m, σ ≠ .M m) (δ : Tm) (k : Nat) :
     col σ δ k = if validR σ δ then .Psi σ δ else base σ := by
@@ -156,29 +140,12 @@ theorem col_notM {σ : Tm} (hM : ∀ m, σ ≠ .M m) (δ : Tm) (k : Nat) :
   | _ => rfl
 
 theorem nat_app_out {π σ : Tm} (hM : ∀ m, σ ≠ .M m) (hne : σ ≠ π) (pre : List Tm) (R : Tm)
-    (r : SeqD) (c : Tm) (hr : r.dom = .big σ) (hσπ : ltB σ π = false) (n : Nat) :
-    (SeqD.app π (.psi π) pre R r .zero c).nat n =
-      .Psi π (combine (.psi π) pre c .zero (r.big (gam π σ (.psi π) pre R r c .zero n))) := by
-  simp only [SeqD.nat, hr, hσπ, Bool.false_eq_true, ↓reduceIte, argOf, canonK_notM hM,
-    outsideMode_ne hM hne, Gen.ap]
-
-/-- `mkApp` の調整は `adjOf` -/
-theorem mkApp_adjOf {π : Tm} {pre : List Tm} {R : Tm} {r : SeqD} {c : Tm}
-    (h : mkApp π (.psi π) pre R r .zero .zero = some (.app π (.psi π) pre R r .zero c)) :
-    c = adjOf π pre := by
-  unfold mkApp at h
-  unfold adjOf
-  cases htr : tailRaw (argR? π) pre with
-  | none =>
-    simp only [ne_eq, not_true_eq_false, false_and, ↓reduceIte, Gen.tgt?, htr, Option.some.injEq,
-      SeqD.app.injEq, true_and] at h
-    exact h.symm
-  | some rt =>
-    simp only [ne_eq, not_true_eq_false, false_and, ↓reduceIte, Gen.tgt?, htr] at h
-    split at h
-    · cases h
-    · simp only [Option.some.injEq, SeqD.app.injEq, true_and] at h
-      exact h.symm
+    (r : Sq) (c : Tm) (hr : r.dom = .big σ) (hσπ : ltB σ π = false) (n : Nat) :
+    (app π none pre R r c).nat n = .Psi π (arg none pre c (r.big (gOut σ pre r n))) := by
+  simp only [app, hr, hσπ, Bool.false_eq_true, ↓reduceIte]
+  cases σ with
+  | M m => exact absurd rfl (hM m)
+  | _ => simp [diag, hne, gOut, ap]
 
 /-- 近似 `Ψ_π(pre ⊕ (c ⊕ R[ξ]))` の標準形（調整 `c` の条件を直接与える版） -/
 theorem approx_nf' {π X R σ c ξ : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
@@ -228,8 +195,7 @@ theorem ofSummands_tail_mem_subs : ∀ (pre L : List Tm), L ≠ [] →
 structure OutTower (π X R σ : Tm) (pre : List Tm) (c : Tm) (γ : Nat → Tm) : Prop where
   hTF : WNF (.Psi σ X)
   hdom : dom (.Psi π X) = .omega
-  hmk : mkApp π (.psi π) pre R (info R).seq .zero .zero =
-    some (.app π (.psi π) pre R (info R).seq .zero c)
+  hmk : c = adjOf π pre
   adj : AdjOK π pre R (fundBig R .zero) c
   f : ∀ n, fundNat (.Psi π X) n = .Psi π (apx pre c (fundBig R (γ n)))
   γF : ∀ n, WNF (γ n)
@@ -256,7 +222,7 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
   have hσF := hRP.σF
   have hσT := isTgt_of_reg_notM hRi.σreg hσM
   have hσne : σ ≠ π := fun e => Lt.ne hπσ e.symm
-  have hr : (info R).seq.dom = .big σ := hRd
+  have hr : (info R).1.dom = .big σ := hRd
   have hXe : X = oadd (ofSummands pre) R := eq_oadd_of_summands hX hsX
   have hRC : inC R X (.Psi π X) = true := inC_of_mem_summands hX hP.Ca hRX
   have hσC : inC σ X (.Psi π X) = true := hRi.σC X _ (Cut.of_wnf ht) hRC
@@ -278,22 +244,22 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
     rw [hb0e]; intro he; simp [isSucc, summands, one] at he; exact hσ0 he.1
   have hb_pos : Lt .zero (base σ) := by rw [hb0e]; exact zero_lt (by intro e; cases e)
   -- 列の記述
-  have hfirst : (info R).seq.first = fundBig R .zero := by unfold SeqD.first; rw [hr]; rfl
-  obtain ⟨c, hmk, hadj⟩ := mkApp_plain ht hsX hns ((info R).seq.first)
+  have hfirst : (info R).1.first = fundBig R .zero := by unfold Sq.first; rw [hr]; rfl
+  obtain ⟨c, hmk, hadj⟩ := adjOf_ok ht hsX hns ((info R).1.first)
   rw [hfirst] at hadj
   have hTt : ltB (.Psi σ (oadd (ofSummands pre) R)) (.Psi π (oadd (ofSummands pre) R)) = false := by
     rw [← hXe]
     cases e : ltB (.Psi σ X) (.Psi π X) with
     | false => rfl
     | true => exact absurd (ltB_iff.mp e) (Lt.asymmY ht hTF hT)
-  have hcs : cs π X = .app π (.psi π) pre R (info R).seq zero c :=
-    cs_lim_app hX hsX hns hmk (fun σ' hd => by rw [hr] at hd; cases hd; exact Or.inr (Or.inr hTt))
+  have hcs : cs π X = app π none pre R (info R).1 c none :=
+    cs_lim_app ht hsX hns hmk (fun _ _ hd => by rw [hr] at hd; cases hd; exact Or.inr (Or.inr hTt))
   have hσπB : ltB σ π = false := by
     cases e : ltB σ π with
     | false => rfl
     | true => exact absurd (ltB_iff.mp e) (Lt.asymmY hπ hσF hπσ)
   have hdom : dom (.Psi π X) = .omega := by
-    rw [dom_psi, hcs]; simp only [SeqD.dom, hr, hσπB, Bool.false_eq_true, ↓reduceIte]
+    rw [dom_psi, hcs]; simp only [app, hr, hσπB, Bool.false_eq_true, ↓reduceIte]
   -- `σ` への崩壊の近似の調整は `0`
   obtain ⟨cσ, hcσ0⟩ : ∃ cσ : Tm, cσ = .zero := ⟨_, rfl⟩
   have hcσF : WNF cσ := by rw [hcσ0]; exact WNF.zero
@@ -301,12 +267,12 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
     rw [hcσ0]; exact zero_lt (fun e => by rw [e] at hR; cases hR.2)
   have hcσCa : ∀ g d, inC cσ g d = true := fun g d => by rw [hcσ0]; exact inC_zero _ _
   -- 塔
-  obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gam π σ (.psi π) pre R (info R).seq c .zero := ⟨_, rfl⟩
-  have hγ0 : γ 0 = .zero := by rw [hγdef]; exact gam_out_zero hσM hσne _ _ _ _ _
+  obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gOut σ pre (info R).1 := ⟨_, rfl⟩
+  have hγ0 : γ 0 = .zero := by rw [hγdef]; rfl
   have hγS : ∀ n, γ (n + 1) = col σ (oadd (ofSummands pre) (fundBig R (γ n))) n := by
-    intro n; rw [hγdef]; exact gam_out_succ hσM hσne _ _ _ _ _ n
+    intro n; rw [hγdef]; rfl
   have hfN : ∀ n, fundNat (.Psi π X) n =
-      .Psi π (combine (.psi π) pre c .zero (fundBig R (γ n))) := by
+      .Psi π (arg none pre c (fundBig R (γ n))) := by
     intro n; rw [fundNat_psi, hcs, hγdef]; exact nat_app_out hσM hσne _ _ _ _ hr hσπB n
   -- `B ξ = pre ⊕ R[ξ]`
   have hxF : ∀ ξ, WNF ξ → Lt ξ σ → WNF (fundBig R ξ) := fun ξ hξ hξσ => hRP.nf ξ hξ hξσ
@@ -491,7 +457,7 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
           (hN f (by simp [parL, hf2]) (lt_transY hfF hz hTF (k2Y hz f hf2) hzT)) hN1
   -- `t` の近似
   have hf : ∀ n, fundNat (.Psi π X) n = .Psi π (apx pre c (fundBig R (γ n))) := fun n => by
-    rw [hfN n, combine_psi_zero pre hadj.cF (hxF _ (hγF n) (hγσ n))]
+    rw [hfN n, arg_none pre hadj.cF (hxF _ (hγF n) (hγσ n))]
   have hcore := fun (n : Nat) => approx_core (π := π) ht hsX hadj.cF hadj.cR (hxF _ (hγF n) (hγσ n))
     (hRP.lt _ (hγF n) (hγσ n))
     (fun v hv hne hlt => hRi.gapP hR.2 (γ n) v (hγF n) (hγσ n) hv hne hlt)

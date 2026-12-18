@@ -20,7 +20,6 @@ import Mahlo.FS.Class
 import Mahlo.FS.Memo
 import Mahlo.FS.Def
 import Mahlo.FS.Seq
-import Mahlo.FS.SeqS
 import Mahlo.FS.Arith
 import Mahlo.FS.CLem
 import Mahlo.FS.Dom
@@ -79,5 +78,3 @@ import Mahlo.FS.ContAll
 import Mahlo.FS.ContPsi
 import Mahlo.FS.Final
 import Mahlo.FS.NotNF
-import Mahlo.FS.SeqSEq
-import Mahlo.FS.FinalS

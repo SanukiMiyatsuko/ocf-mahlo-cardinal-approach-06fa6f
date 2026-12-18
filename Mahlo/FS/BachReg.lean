@@ -37,44 +37,41 @@ theorem psi_le_psi {π a b : Tm} (h : Le a b) : Le (.Psi π a) (.Psi π b) := by
 
 /-- 列が `0`・後者でなければ、0 番目は列の記述の 0 番目 -/
 theorem fund_zero_first {t : Tm} (h0 : dom t ≠ .zero) (h1 : dom t ≠ .one) :
-    fund t .zero = (info t).seq.first := by
+    fund t .zero = (info t).1.first := by
   cases hd : dom t with
   | zero => exact absurd hd h0
   | one => exact absurd hd h1
   | omega =>
     rw [fund_zero_omega hd]
-    have hd' : (info t).seq.dom = .omega := hd
-    unfold SeqD.first; rw [hd']; rfl
+    have hd' : (info t).1.dom = .omega := hd
+    unfold Sq.first; rw [hd']; rfl
   | big σ =>
     rw [fund_zero_big hd]
-    have hd' : (info t).seq.dom = .big σ := hd
-    unfold SeqD.first; rw [hd']; rfl
+    have hd' : (info t).1.dom = .big σ := hd
+    unfold Sq.first; rw [hd']; rfl
 
 /-! ### 崩壊の 0 番目の下界 -/
 
 /-- `Ξ` の族の閉包（種 `p`）の 0 番目は種より大きい -/
 theorem mahloVK_first_gt {m : Nat} {q p : Tm} (hρ : WNF (.Xi m q))
     (hP : WNF p ∧ Lt p (.Xi m q) ∧ isPrincipal p = true)
-    (hSeed : ¬ ltB p (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-        (lastS (info q).sums) .zero .zero).first = true →
-      (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums)
-        .zero .zero).first ≠ p → SeedHyp m q p)
-    (hB5 : (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-      (lastS (info q).sums) .zero .zero).first = p → dom (lastT (info q).sums) = .omega) :
-    Lt p (mahloVK m q (info q).sums (.Xi m q) (some p)).first := by
+    (hSeed : ¬ ltB p (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = true →
+      (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first ≠ p → SeedHyp m q p)
+    (hB5 : (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = p → dom (lastT (info q).2) = .omega) :
+    Lt p (mahloVK m q (info q).2 (.Xi m q) (some p)).first := by
   have hqF := hρ.xi.2.1
   have hRinv : ∀ R, R ∈ summands q → Inv R := fun R hR => inv_of R (summands_WNF q hqF R hR).1
-  cases hd : (mahloVK m q (info q).sums (.Xi m q) (some p)).dom with
+  cases hd : (mahloVK m q (info q).2 (.Xi m q) (some p)).dom with
   | zero => exact absurd hd (mahloVK_dom_ne _ _ _ _ _).1
   | one => exact absurd hd (mahloVK_dom_ne _ _ _ _ _).2
   | omega =>
     have F := famNat_mahloVK hρ hRinv (fun p' hp' => by cases hp'; exact hP)
       (fun p' hp' h1 h2 => by cases hp'; exact hSeed h1 h2) (fun p' hp' he => by cases hp'; exact hB5 he) hd
-    unfold SeqD.first; rw [hd]; exact F.seed p rfl
+    unfold Sq.first; rw [hd]; exact F.seed p rfl
   | big σ =>
     have F := famBig_mahloVK hρ hRinv (fun p' hp' => by cases hp'; exact hP)
       (fun p' hp' h1 h2 => by cases hp'; exact hSeed h1 h2) (fun p' hp' he => by cases hp'; exact hB5 he) hd
-    unfold SeqD.first; rw [hd]; simp only [mahloVK_big hd .zero, limX_zero]; exact F.seed p rfl
+    unfold Sq.first; rw [hd]; simp only [mahloVK_big hd .zero, limX_zero]; exact F.seed p rfl
 
 theorem dom_psi_ne {π X : Tm} (ht : WNF (.Psi π X)) (h1 : ¬ (π = .Om .zero ∧ X = .zero)) :
     dom (.Psi π X) ≠ .zero ∧ dom (.Psi π X) ≠ .one := by
@@ -102,8 +99,8 @@ theorem psi_succ_xi_f0_gt {m : Nat} {q X : Tm} (ht : WNF (.Psi (.Xi m q) X)) (hs
   show Lt _ (cs (.Xi m q) X).first
   rw [hcs]
   exact mahloVK_first_gt hρ ⟨hpF, hpρ, rfl⟩ (fun _ _ => seedHyp_valid hpF) (fun he => by
-    obtain ⟨A, hA⟩ := app_xi_first (τ := .Xi m q) (m := m) (pre := preT (info q).sums)
-      (R := lastT (info q).sums) (r := lastS (info q).sums) (P := .zero) (c := .zero)
+    obtain ⟨A, hA⟩ := app_xi_first (τ := .Xi m q) (m := m) (pre := preT (info q).2)
+      (R := lastT (info q).2) (r := lastS (info q).2) (P := .zero)
     rw [hA] at he; cases he)
 
 /-- 崩壊 `Ψ_σ(C)`（底 `Ψ_σ(C_0)` でない）の 0 番目は底以上 -/
@@ -193,15 +190,15 @@ theorem floorLev_lt_f0_xi {m : Nat} {q C : Tm} (hC : WNF (.Psi (.Xi m q) C)) :
     rw [fund_zero_first hd0 hd1]
     show Lt _ (cs (.Xi m q) (sc q)).first
     rw [hcs]
-    cases hd : (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).dom with
+    cases hd : (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).dom with
     | zero => exact absurd hd (mahloVK_dom_ne _ _ _ _ _).1
     | one => exact absurd hd (mahloVK_dom_ne _ _ _ _ _).2
     | omega =>
       have F := famNat_floor hρ hRinv hd
-      unfold SeqD.first; rw [hd]; exact F.bot
+      unfold Sq.first; rw [hd]; exact F.bot
     | big σ =>
       have F := famBig_floor hρ hRinv hd
-      unfold SeqD.first; rw [hd]; simp only [mahloVK_big hd .zero, limX_zero]; exact F.bot
+      unfold Sq.first; rw [hd]; simp only [mahloVK_big hd .zero, limX_zero]; exact F.bot
   · exact lt_of_lt_of_leY (wnf_kTerm _) hbF (wnf_f0 hC) hkb (psi_f0_ge_base hC hfl)
 
 /-! ### 正則項の底 -/

@@ -26,7 +26,7 @@ theorem kNd_t_psi (ρ a : Tm) :
        | none => none
        | some u => some (if ltB u (.Psi ρ a) then u else .Psi ρ a)) := by
   conv => lhs; rw [kNd]
-  rfl
+  cases kNd m X true ρ <;> rfl
 theorem kNd_t_xi (j : Nat) (ζ : Tm) :
     kNd m X true (.Xi j ζ) =
       if j = m then
@@ -37,7 +37,13 @@ theorem kNd_t_xi (j : Nat) (ζ : Tm) :
         else some (.Xi j ζ))
       else none := by
   conv => lhs; rw [kNd]
-  rfl
+  by_cases h : j = m
+  · subst h
+    simp only [ne_eq, not_true_eq_false, ↓reduceIte]
+    split
+    · cases kNd j X false ζ <;> rfl
+    · rfl
+  · simp [h]
 theorem kNd_f_zero : kNd m X false .zero = none := by rw [kNd] <;> simp
 theorem kNd_f_M (j : Nat) : kNd m X false (.M j) = none := by rw [kNd] <;> simp
 theorem kNd_f_plus (a b : Tm) :
@@ -402,6 +408,14 @@ theorem kTop_hull {m : Nat} {Y R : Tm} {pre : List Tm} (hY : WNF Y)
 
 /-! ### 始点 -/
 
+/-- 目標 `τ` の前線の障害の最大のもの -/
+abbrev kNeed (m : Nat) (τ X : Tm) : Option Tm := frMax τ (kNd m X true)
+
+/-- `M_m` の正準な塔の始点（`diag` の中の式）：障害の最大のもの `s`。`0` から始めた塔が 1 段目で `s` を越えるなら `0` -/
+abbrev kTop (τ : Tm) (m : Nat) (pre : List Tm) (R : Tm) (r : Sq) : Tm :=
+  ((frMax τ (kNd m (oadd (ofSummands pre) R) true)).filter
+    (fun s => !ltB s (Xi m (oadd (ofSummands pre) (r.big zero))))).getD zero
+
 theorem kNeed_spec {m : Nat} {τ X s : Tm} (h : kNeed m τ X = some s) :
     ∃ e, e ∈ fr τ τ ∧ kNd m X true e = some s := by
   unfold kNeed at h
@@ -436,24 +450,25 @@ theorem kNeed_none {m : Nat} {τ X e : Tm} (hm : 1 ≤ m) (hτ : WNF τ) (hτM :
   cases hs'
 
 /-- 始点の場合分け -/
-theorem kTop_cases (τ : Tm) (m : Nat) (pre : List Tm) (R : Tm) (r : SeqD) :
+theorem kTop_cases (τ : Tm) (m : Nat) (pre : List Tm) (R : Tm) (r : Sq) :
     (kNeed m τ (oadd (ofSummands pre) R) = none ∧ kTop τ m pre R r = .zero) ∨
       ∃ s, kNeed m τ (oadd (ofSummands pre) R) = some s ∧
         ((kTop τ m pre R r = .zero ∧ Lt s (.Xi m (oadd (ofSummands pre) (r.big .zero)))) ∨
           kTop τ m pre R r = s) := by
   unfold kTop
+  change _ ∨ ∃ s, _ = _ ∧ ((Option.getD (Option.filter _ (kNeed m τ (oadd (ofSummands pre) R))) zero = zero ∧ _) ∨ _ = _)
   cases h : kNeed m τ (oadd (ofSummands pre) R) with
-  | none => exact Or.inl ⟨rfl, rfl⟩
+  | none => exact Or.inl ⟨rfl, by unfold kNeed at h; rw [h]; rfl⟩
   | some s =>
     refine Or.inr ⟨s, rfl, ?_⟩
-    dsimp only
-    split
-    · rename_i hlt
-      exact Or.inl ⟨rfl, ltB_iff.mp hlt⟩
-    · exact Or.inr rfl
+    unfold kNeed at h
+    rw [h]
+    cases hlt : ltB s (Xi m (oadd (ofSummands pre) (r.big zero)))
+    · exact Or.inr (by simp [Option.filter, hlt])
+    · exact Or.inl ⟨by simp [Option.filter, hlt], ltB_iff.mp hlt⟩
 
 /-- 始点の性質：標準形、`M_m` 未満、目標の前線の元が `C(g, d)` に入れば始点も入る -/
-theorem kTop_spec {τ : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : SeqD} (hm : 1 ≤ m) (hτ : WNF τ)
+theorem kTop_spec {τ : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : Sq} (hm : 1 ≤ m) (hτ : WNF τ)
     (hτM : Lt τ (.M m)) :
     WNF (kTop τ m pre R r) ∧ Lt (kTop τ m pre R r) (.M m) ∧
       ∀ g d, Cut d → (∀ e, e ∈ fr τ τ → inC e g d = true) → inC (kTop τ m pre R r) g d = true := by

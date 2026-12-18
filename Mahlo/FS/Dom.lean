@@ -1,18 +1,29 @@
 import Mahlo.FS.Seq
 import Mahlo.FS.Arith
 
-/-! 解析 `info` の基本性質、共終数の分類（後者・0）と、FS の 0・後者・自然数の公理。 -/
+/-! 列 `info` の基本性質、共終数の分類（後者・0）と、FS の 0・後者・自然数の公理。 -/
 
 namespace MahloOCF.FS
 
 open Tm
 
-/-! ### 解析 `info` の基本性質 -/
+/-! ### 列 `info` の基本性質 -/
 
-/-- 崩壊 `Ψ_π(X)` の列の記述 -/
-def cs (π X : Tm) : SeqD := cseq π (info π).fam X (info X).sums
+/-- 共終数が正則項の場合の基本列 -/
+def fundBig (t ξ : Tm) : Tm := (info t).1.big ξ
 
-theorem info_fam_xi (m : Nat) (q : Tm) : (info (Xi m q)).fam = .xi m q (info q).sums := rfl
+/-- 共終数が `ω` の場合の基本列 -/
+def fundNat (t : Tm) (n : Nat) : Tm := (info t).1.nat n
+
+/-- 崩壊先 `π` の族の閉包 -/
+def famOf (π : Tm) : Option (Tm → Option Tm → Sq) := match π with | Xi _ _ => (info π).1.fam | _ => none
+
+/-- 崩壊 `Ψ_π(X)` の列 -/
+def cs (π X : Tm) : Sq := cseq π (famOf π) X (info X).2
+
+theorem info_psi (π X : Tm) : (info (Psi π X)).1 = cs π X := by cases π <;> rfl
+
+theorem famOf_xi (m : Nat) (q : Tm) : famOf (Xi m q) = some (mahloVK m q (info q).2) := rfl
 
 theorem dom_zero : dom zero = .zero := rfl
 theorem dom_M (m : Nat) : dom (M m) = .big (M m) := rfl
@@ -24,18 +35,13 @@ def omReg (c : Tm) : Prop := c = zero ∨ isSucc c = true
 
 instance (c : Tm) : Decidable (omReg c) := inferInstanceAs (Decidable (c = zero ∨ isSucc c = true))
 
-theorem info_seq_om (c : Tm) :
-    (info (Om c)).seq = if omReg c then .reg (Om c) (base (Om c)) [] else .om (info c).seq := by
-  by_cases h : omReg c
-  · rw [ite_eq_left h]; simp only [info]; rw [ite_eq_left (show c = zero ∨ isSucc c = true from h)]
-  · rw [ite_eq_right h]; simp only [info]; rw [ite_eq_right (show ¬(c = zero ∨ isSucc c = true) from h)]
+/-- `Ω_c`（`c` 極限）の列の項：添字 `ξ` が 0 か後者なら `Ω_{y+1}`、極限なら `Ω_y`（`y` が `Ω` の不動点なら `y`） -/
+def omIdx (ξ y : Tm) : Tm := if ξ = zero ∨ isSucc ξ = true then Om (sc y) else omOf y
 
 theorem dom_om (c : Tm) : dom (Om c) = if omReg c then .big (Om c) else dom c := by
-  unfold dom
-  rw [info_seq_om]
-  split <;> rfl
+  simp only [dom, info, omReg]; split <;> rename_i h <;> simp [h, regS]
 
-theorem dom_psi (π X : Tm) : dom (Psi π X) = (cs π X).dom := rfl
+theorem dom_psi (π X : Tm) : dom (Psi π X) = (cs π X).dom := by unfold dom; rw [info_psi]
 
 theorem fundBig_plus (a b ξ : Tm) : fundBig (plus a b) ξ = oadd a (fundBig b ξ) := rfl
 theorem fundBig_M (m : Nat) (ξ : Tm) : fundBig (M m) ξ = oadd (base (M m)) ξ := rfl
@@ -43,31 +49,12 @@ theorem fundBig_xi (m : Nat) (q ξ : Tm) : fundBig (Xi m q) ξ = oadd (base (Xi 
 
 theorem fundBig_om (c ξ : Tm) :
     fundBig (Om c) ξ = if omReg c then oadd (base (Om c)) ξ else omIdx ξ (fundBig c ξ) := by
-  unfold fundBig
-  rw [info_seq_om]
-  split <;> rfl
+  simp only [fundBig, info, omReg, omIdx]; split <;> rename_i h <;> simp [h, regS]
 
 theorem isLimIdx_iff (ξ : Tm) : isLimIdx ξ = true ↔ ¬(ξ = .zero ∨ isSucc ξ = true) := by
   simp [isLimIdx]
 
 theorem isLimIdx_zero : isLimIdx .zero = false := by simp [isLimIdx]
-
-theorem limAp_of_not_lim (g : Gen) {ξ : Tm} (h : isLimIdx ξ = false) (A : Tm) : limAp g ξ A = g.ap A := by
-  cases g <;> simp [limAp, h, Gen.ap]
-
-theorem limAp_zero (g : Gen) (A : Tm) : limAp g .zero A = g.ap A := limAp_of_not_lim g isLimIdx_zero A
-
-theorem limAp_psi (π ξ A : Tm) : limAp (.psi π) ξ A = .Psi π A := rfl
-
-theorem limAp_xi_lim (m : Nat) {ξ : Tm} (h : isLimIdx ξ = true) (A : Tm) :
-    limAp (.xi m) ξ A = base (.Xi m A) := by simp [limAp, h]
-
-theorem limAp_eq_limX (g : Gen) (ξ A : Tm) : limAp g ξ A = limX ξ (g.ap A) := by
-  cases g <;> rfl
-
-theorem big_app_eq (τ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (P c ξ : Tm) :
-    (SeqD.app τ g pre R r P c).big ξ = limX ξ ((SeqD.app τ g pre R r P c).bigRaw ξ) :=
-  limAp_eq_limX _ _ _
 
 theorem limX_of_not_lim {ξ : Tm} (h : isLimIdx ξ = false) (X : Tm) : limX ξ X = X := by
   cases X <;> simp [limX, h]
@@ -80,17 +67,18 @@ theorem limX_xi_lim {ξ : Tm} (h : isLimIdx ξ = true) (m : Nat) (A : Tm) :
 theorem limX_xi_not_lim {ξ : Tm} (h : isLimIdx ξ = false) (m : Nat) (A : Tm) :
     limX ξ (.Xi m A) = .Xi m A := by simp [limX, h]
 
-theorem fundBig_psi (π X ξ : Tm) : fundBig (Psi π X) ξ = (cs π X).big ξ := rfl
+theorem limX_psi (ξ π A : Tm) : limX ξ (.Psi π A) = .Psi π A := rfl
+
+theorem fundBig_psi (π X ξ : Tm) : fundBig (Psi π X) ξ = (cs π X).big ξ := by unfold fundBig; rw [info_psi]
 
 theorem fundNat_plus (a b : Tm) (n : Nat) : fundNat (plus a b) n = oadd a (fundNat b n) := rfl
 
 theorem fundNat_om {c : Tm} (hc : ¬ omReg c) (n : Nat) :
     fundNat (Om c) n = Om (sc (fundNat c n)) := by
-  unfold fundNat
-  rw [info_seq_om, ite_eq_right hc]
-  rfl
+  unfold omReg at hc; simp only [fundNat, info, if_neg hc]
 
-theorem fundNat_psi (π X : Tm) (n : Nat) : fundNat (Psi π X) n = (cs π X).nat n := rfl
+theorem fundNat_psi (π X : Tm) (n : Nat) : fundNat (Psi π X) n = (cs π X).nat n := by
+  unfold fundNat; rw [info_psi]
 
 theorem fund_eq (t ξ : Tm) : fund t ξ =
     match dom t with
@@ -108,34 +96,38 @@ theorem fund_zero_big {t σ : Tm} (h : dom t = .big σ) : fund t .zero = fundBig
   show fundBig t (if ltB zero σ = true then zero else zero) = _
   split <;> rfl
 
-/-- 加数の記述は各加数の記述 -/
-def Coh (l : DL) : Prop := ∀ p ∈ l, p.2 = (info p.1).seq
+/-- 加数の列は各加数の列 -/
+def Coh (l : DL) : Prop := ∀ p ∈ l, p.2 = (info p.1).1
 
-theorem info_sums_fst : ∀ t : Tm, (info t).sums.map Prod.fst = summands t
+theorem info_sums_fst : ∀ t : Tm, (info t).2.map Prod.fst = summands t
   | .plus a b => by
-    show a :: (info b).sums.map Prod.fst = a :: summands b
+    show a :: (info b).2.map Prod.fst = a :: summands b
     rw [info_sums_fst b]
-  | .zero | .M _ | .Om _ | .Xi _ _ | .Psi _ _ => rfl
+  | .zero | .M _ | .Om _ | .Xi _ _ => rfl
+  | .Psi π X => by cases π <;> rfl
 
-theorem coh_sums : ∀ t : Tm, Coh (info t).sums
+theorem coh_sums : ∀ t : Tm, Coh (info t).2
   | .plus a b => by
     intro p hp
     rcases List.mem_cons.mp hp with rfl | hp
     · rfl
     · exact coh_sums b p hp
   | .zero => by intro p hp; cases hp
-  | .M _ | .Om _ | .Xi _ _ | .Psi _ _ => by
+  | .M _ | .Om _ | .Xi _ _ => by
     intro p hp
     rcases List.mem_singleton.mp hp with rfl
     rfl
+  | .Psi π X => by
+    intro p hp
+    cases π <;> (rcases List.mem_singleton.mp hp with rfl; rfl)
 
-theorem preT_info (X : Tm) : preT (info X).sums = (summands X).dropLast := by
+theorem preT_info (X : Tm) : preT (info X).2 = (summands X).dropLast := by
   rw [preT, List.map_dropLast, info_sums_fst]
 
-theorem lastT_info (X : Tm) : lastT (info X).sums = (summands X).getLast?.getD zero := by
+theorem lastT_info (X : Tm) : lastT (info X).2 = (summands X).getLast?.getD zero := by
   rw [lastT, ← List.getLast?_map, info_sums_fst]
 
-theorem lastS_coh {l : DL} (h : Coh l) : lastS l = (info (lastT l)).seq := by
+theorem lastS_coh {l : DL} (h : Coh l) : lastS l = (info (lastT l)).1 := by
   unfold lastS lastT
   cases e : l.getLast? with
   | none => rfl
@@ -194,136 +186,25 @@ theorem le_pred {a x : Tm} (ha : WNF a) (hs : isSucc a = true) (hx : WNF x) (h :
 
 end MahloOCF.FS
 
-/-! ### 崩壊の列の記述の形 -/
-
-namespace MahloOCF.FS
-
-open Tm
-
-/-- 崩壊の列の記述の形（`none`・`one`・`mul`・`tower`・`app`、一つずらした `app`） -/
-def SeqD.isC : SeqD → Bool
-  | .none | .one | .mul _ _ | .tower _ | .app _ _ _ _ _ _ _ | .iapp _ _ _ _ _ _ => true
-  | .shift (.app _ _ _ _ _ _ _) => true
-  | _ => false
-
-theorem SeqD.app_dom_ne (τ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (P c : Tm) :
-    (SeqD.app τ g pre R r P c).dom ≠ .one ∧ (SeqD.app τ g pre R r P c).dom ≠ .zero := by
-  simp only [SeqD.dom]
-  split
-  · split <;> simp
-  · simp
-
-theorem SeqD.iapp_dom_ne (g : Gen) (pre : List Tm) (r : SeqD) (P c : Tm) (s : SeqD) :
-    (SeqD.iapp g pre r P c s).dom ≠ .one ∧ (SeqD.iapp g pre r P c s).dom ≠ .zero := by
-  simp only [SeqD.dom]
-  split <;> simp
-
-/-- 崩壊の列の記述の共終数が後者なら、記述は `one` -/
-theorem SeqD.eq_one_of_dom {s : SeqD} (h : s.isC = true) (hd : s.dom = .one) : s = .one := by
-  cases s with
-  | app τ g pre R r P c => exact absurd hd (SeqD.app_dom_ne _ _ _ _ _ _ _).1
-  | iapp g pre r P c s => exact absurd hd (SeqD.iapp_dom_ne _ _ _ _ _ _).1
-  | shift s =>
-    cases s with
-    | app τ g pre R r P c => exact absurd hd (SeqD.app_dom_ne τ g pre R r P c).1
-    | _ => simp [isC] at h
-  | _ => simp_all [isC, SeqD.dom]
-
-theorem SeqD.eq_none_of_dom {s : SeqD} (h : s.isC = true) (hd : s.dom = .zero) : s = .none := by
-  cases s with
-  | app τ g pre R r P c => exact absurd hd (SeqD.app_dom_ne _ _ _ _ _ _ _).2
-  | iapp g pre r P c s => exact absurd hd (SeqD.iapp_dom_ne _ _ _ _ _ _).2
-  | shift s =>
-    cases s with
-    | app τ g pre R r P c => exact absurd hd (SeqD.app_dom_ne τ g pre R r P c).2
-    | _ => simp [isC] at h
-  | _ => simp_all [isC, SeqD.dom]
-
-/-- `mkApp` が作るのは `app`（調整 `c` だけが変わりうる） -/
-theorem mkApp_eq_some {ceil : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} {P c : Tm} {s : SeqD}
-    (h : mkApp ceil g pre R r P c = some s) : ∃ c', s = .app ceil g pre R r P c' := by
-  unfold mkApp at h
-  split at h
-  · cases h
-  · split at h
-    · split at h
-      · cases h; exact ⟨_, rfl⟩
-      · split at h
-        · cases h
-        · cases h; exact ⟨_, rfl⟩
-    · cases h; exact ⟨_, rfl⟩
-
-theorem mkApp_isC {ceil : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} {P c : Tm} {s : SeqD}
-    (h : mkApp ceil g pre R r P c = some s) : s.isC = true ∧ s ≠ .none := by
-  obtain ⟨c', rfl⟩ := mkApp_eq_some h
-  exact ⟨rfl, fun e => by cases e⟩
-
-theorem mkApp_ne_none {ceil : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} {P c : Tm} {s : SeqD}
-    (h : mkApp ceil g pre R r P c = some s) : s ≠ .none := (mkApp_isC h).2
-
-theorem mahloVK_isC (m : Nat) (q : Tm) (qs : DL) (ceil : Tm) (P : Option Tm) :
-    (mahloVK m q qs ceil P).isC = true := by
-  unfold mahloVK
-  dsimp only
-  repeat' split
-  all_goals first | exact (mkApp_isC (by assumption)).1 | rfl
-
-theorem famSeq_isC : ∀ (πf : Fam) (ceil : Tm) (P : Option Tm), (famSeq πf ceil P).isC = true
-  | .om, _, _ => by unfold famSeq; rfl
-  | .xi m q qs, ceil, P => by unfold famSeq; exact mahloVK_isC _ _ _ _ _
-  | .none, _, _ => by unfold famSeq; rfl
-
-/-- `outFix` は `app` を `app` か `iapp` に替える -/
-theorem outFix_app (τ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (P c : Tm) :
-    outFix (.app τ g pre R r P c) = .app τ g pre R r P c ∨
-      ∃ s, outFix (.app τ g pre R r P c) = .iapp g pre r P c s := by
-  simp only [outFix]
-  cases hd : r.dom with
-  | big σ =>
-    cases σ with
-    | Xi m e =>
-      dsimp only
-      split
-      · exact Or.inr ⟨_, rfl⟩
-      · exact Or.inl rfl
-    | _ => exact Or.inl rfl
-  | _ => exact Or.inl rfl
-
-theorem limitSeq_cases {τ ceil : Tm} {xs : DL} :
-    limitSeq τ ceil xs = .none ∨
-      ∃ c', limitSeq τ ceil xs = .app ceil (.psi τ) (preT xs) (lastT xs) (lastS xs) zero c' ∨
-        ∃ s, limitSeq τ ceil xs = .iapp (.psi τ) (preT xs) (lastS xs) zero c' s := by
-  unfold limitSeq
-  cases h : mkApp ceil (.psi τ) (preT xs) (lastT xs) (lastS xs) zero zero with
-  | none => exact Or.inl rfl
-  | some s =>
-    obtain ⟨c', rfl⟩ := mkApp_eq_some h
-    refine Or.inr ⟨c', ?_⟩
-    simp only [Option.map_some, Option.getD_some]
-    rcases outFix_app ceil (.psi τ) (preT xs) (lastT xs) (lastS xs) zero c' with e | ⟨s, e⟩
-    · exact Or.inl e
-    · exact Or.inr ⟨s, e⟩
-
-theorem limitSeq_isC (τ : Tm) (c : Tm) (xs : DL) : (limitSeq τ c xs).isC = true := by
-  rcases limitSeq_cases (τ := τ) (ceil := c) (xs := xs) with e | ⟨c', e | ⟨s, e⟩⟩ <;> rw [e] <;> rfl
-
-theorem cseq_isC (π : Tm) (πf : Fam) (X : Tm) (xs : DL) : (cseq π πf X xs).isC = true := by
-  unfold cseq
-  repeat' split
-  all_goals first
-    | rfl
-    | exact famSeq_isC _ _ _
-    | exact limitSeq_isC _ _ _
-
-theorem cs_isC (π X : Tm) : (cs π X).isC = true := cseq_isC _ _ _ _
-
-end MahloOCF.FS
-
 /-! ### 共終数が 0・後者になる項 -/
 
 namespace MahloOCF.FS
 
 open Tm
+
+theorem app_dom (τ : Tm) (g : Option Nat) (pre : List Tm) (R : Tm) (r : Sq) (e : Tm) (s : Option Sq) :
+    (app τ g pre R r e s).dom ≠ .one ∧ (app τ g pre R r e s).dom ≠ .zero := by
+  unfold app
+  cases s with
+  | some s => dsimp only; split <;> simp
+  | none => dsimp only; split <;> (try split) <;> simp
+
+theorem mahloVK_dom (m : Nat) (q : Tm) (qs : DL) (τ : Tm) (P : Option Tm) :
+    (mahloVK m q qs τ P).dom ≠ .one ∧ (mahloVK m q qs τ P).dom ≠ .zero := by
+  unfold mahloVK
+  dsimp only
+  repeat' split
+  all_goals first | exact app_dom _ _ _ _ _ _ _ | simp [towerS]
 
 /-- 標準形の `Ψ_π(X)` では、目標の引数 `r` は `X` 未満 -/
 theorem lt_argR {π X r : Tm} (hP : PsiNF π X) (hr : argR? π = some r) : Lt r X := by
@@ -389,132 +270,130 @@ theorem wnf_tailRaw {r rt : Tm} {pre : List Tm} (hr : WNF r) (h : tailRaw (some 
     exact nfl_append_right hn
   · cases h
 
-/-- 標準形の `Ψ_π(X)`（`X ≠ 0`）の素の近似は作れる -/
-theorem mkApp_plain_ne_none {π X : Tm} (hX : WNF X) (hX0 : X ≠ zero) (hP : PsiNF π X) (ceil : Tm)
-    (r : SeqD) : mkApp ceil (.psi π) (preT (info X).sums) (lastT (info X).sums) r zero zero ≠ none := by
-  rw [preT_info, lastT_info]
-  unfold mkApp
-  simp only [ne_eq, not_true_eq_false, false_and, ↓reduceIte, Gen.tgt?]
+/-- 崩壊 `Ψ_π(X)` の列の形（`X` が 0 でも後者でもない場合）：引数の下限で塞がるか、最後の加数の近似 -/
+theorem cs_lim {π X : Tm} (hX0 : X ≠ zero) (hd : (lastS (info X).2).dom ≠ .one) :
+    cs π X = noneS ∨ ∃ s, cs π X = app π none (preT (info X).2) (lastT (info X).2) (lastS (info X).2)
+      (adjOf π (preT (info X).2)) s := by
+  unfold cs cseq
+  dsimp only
+  rw [if_neg hX0]
   split
-  · simp
-  · rename_i rt hrt
-    have hlt := lt_tailRaw hX hX0 hP hrt
+  · exact absurd ‹_› hd
+  · exact absurd ‹_› hd
+  · split
+    · exact Or.inl rfl
+    · refine Or.inr ?_
+      split
+      · split
+        · exact ⟨_, rfl⟩
+        · exact ⟨_, rfl⟩
+      · exact ⟨_, rfl⟩
+
+/-- 崩壊 `Ψ_π(X)` の列（`X` が後者） -/
+theorem cs_succ {π X : Tm} (hX0 : X ≠ zero) (hd : (lastS (info X).2).dom = .one) :
+    cs π X = match π with
+      | Xi m q => mahloVK m q (info q).2 π
+          (if validR π (pred X) then some (Psi π (pred X)) else maxL (frB π π))
+      | _ => if validR π (pred X) then mulS (Psi π (pred X)) else noneS := by
+  unfold cs cseq
+  dsimp only
+  rw [if_neg hX0, hd]
+  cases π <;> simp [famOf_xi, famSeq]
+
+theorem cs_zero (π : Tm) : cs π zero = match π with
+    | Om c => if c = zero then { dom := .one } else mulS (omOf (pred c))
+    | _ => noneS := by
+  unfold cs cseq; rfl
+
+/-- 崩壊の列の共終数が後者になるのは `Ψ_{Ω_0}(0) = 1` だけ -/
+theorem dom_one_iff_psi {π X : Tm} : (cs π X).dom = .one ↔ π = Om zero ∧ X = zero := by
+  constructor
+  · intro h
+    by_cases hX0 : X = zero
+    · subst hX0
+      rw [cs_zero] at h
+      split at h
+      · split at h
+        · rename_i hc; exact ⟨by rw [hc], rfl⟩
+        · simp [mulS] at h
+      · simp [noneS] at h
+    · by_cases hd : (lastS (info X).2).dom = .one
+      · rw [cs_succ hX0 hd] at h
+        split at h
+        · exact absurd h (mahloVK_dom _ _ _ _ _).1
+        · split at h <;> simp [mulS, noneS] at h
+      · rcases cs_lim (π := π) hX0 hd with e | ⟨s, e⟩ <;> rw [e] at h
+        · simp [noneS] at h
+        · exact absurd h (app_dom _ _ _ _ _ _ _).1
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
+/-- 標準形の `Ψ_π(X)`（`X` が 0 でも後者でもない）の列は引数の下限で塞がらない -/
+theorem not_blocked {π X : Tm} (hP : PsiNF π X) (hX0 : X ≠ zero) :
+    (tailRaw (argR? π) (preT (info X).2)).any (leB (lastT (info X).2)) = false := by
+  rw [preT_info, lastT_info]
+  cases e : tailRaw (argR? π) (summands X).dropLast with
+  | none => rfl
+  | some rt =>
+    have hlt := lt_tailRaw hP.aF hX0 hP e
     have hne := summands_ne_nil hX0
     have hRW : WNF ((summands X).getLast?.getD zero) := by
       rw [List.getLast?_eq_some_getLast hne]
-      exact ((nfl_summands hX).1 _ (List.getLast_mem hne)).1
-    cases hr : argR? π with
-    | none => rw [hr] at hrt; simp [tailRaw] at hrt
-    | some r =>
-      rw [hr] at hrt
-      have hrtW := wnf_tailRaw (wnf_argR hP.piF hr) hrt
-      have hleB : leB ((summands X).getLast?.getD zero) rt = false := by
-        cases e : leB ((summands X).getLast?.getD zero) rt with
-        | false => rfl
-        | true =>
-          exfalso
-          have : cmp ((summands X).getLast?.getD zero) rt ≠ .gt := by simpa [leB] using e
-          exact not_lt_of_leY hRW hrtW (le_of_ne_gtY hRW hrtW this) hlt
-      simp only [hleB, Bool.false_eq_true, ↓reduceIte]
-      repeat' split
-      all_goals simp
+      exact ((nfl_summands hP.aF).1 _ (List.getLast_mem hne)).1
+    have hrtW : WNF rt := by
+      cases hr : argR? π with
+      | none => rw [hr] at e; simp [tailRaw] at e
+      | some r => rw [hr] at e; exact wnf_tailRaw (wnf_argR hP.piF hr) e
+    simp only [Option.any_some]
+    cases e' : leB ((summands X).getLast?.getD zero) rt with
+    | false => rfl
+    | true =>
+      exfalso
+      have : cmp ((summands X).getLast?.getD zero) rt ≠ .gt := by simpa [leB] using e'
+      exact not_lt_of_leY hRW hrtW (le_of_ne_gtY hRW hrtW this) hlt
 
-theorem mahloVK_ne_none (m : Nat) (q : Tm) (qs : DL) (ceil : Tm) (P : Option Tm) :
-    mahloVK m q qs ceil P ≠ .none := by
-  unfold mahloVK
-  dsimp only
-  repeat' split
-  all_goals first | (apply mkApp_ne_none; assumption) | simp
-
-theorem limitSeq_ne_none {τ : Tm} {ceil : Tm} {xs : DL}
-    (hplain : ∀ r, mkApp ceil (.psi τ) (preT xs) (lastT xs) r zero zero ≠ none) :
-    limitSeq τ ceil xs ≠ .none := by
-  unfold limitSeq
-  obtain ⟨s, hs⟩ := Option.ne_none_iff_exists'.mp (hplain (lastS xs))
-  rw [hs, Option.map_some, Option.getD_some]
-  obtain ⟨c', rfl⟩ := mkApp_eq_some hs
-  rcases outFix_app ceil (.psi τ) (preT xs) (lastT xs) (lastS xs) zero c' with e | ⟨s, e⟩ <;>
-    rw [e] <;> intro h <;> cases h
-
-/-- 標準形の崩壊 `Ψ_π(X)` の列の記述は空でない -/
-theorem cs_ne_none {π X : Tm} (h : WNF (Psi π X)) : cs π X ≠ .none := by
-  have hP := h.psi
+/-- 標準形の `Ψ_π(X)`（`X` が 0 でも後者でもない）の列は最後の加数の近似 -/
+theorem cs_app {π X : Tm} (hP : PsiNF π X) (hX0 : X ≠ zero) (hd : (lastS (info X).2).dom ≠ .one) :
+    ∃ s, cs π X = app π none (preT (info X).2) (lastT (info X).2) (lastS (info X).2)
+      (adjOf π (preT (info X).2)) s := by
+  have hb := not_blocked hP hX0
   unfold cs cseq
+  dsimp only
+  rw [if_neg hX0]
   split
-  · rename_i hX
-    subst hX
+  · exact absurd ‹_› hd
+  · exact absurd ‹_› hd
+  · rw [if_neg (by rw [hb]; simp)]
+    split
+    · split
+      · exact ⟨_, rfl⟩
+      · exact ⟨_, rfl⟩
+    · exact ⟨_, rfl⟩
+
+/-- 標準形の崩壊 `Ψ_π(X)` の列の共終数は 0 でない -/
+theorem cs_dom_ne_zero {π X : Tm} (h : WNF (Psi π X)) : (cs π X).dom ≠ .zero := by
+  have hP := h.psi
+  by_cases hX0 : X = zero
+  · subst hX0
+    rw [cs_zero]
     rcases hP.tgt with rfl | ⟨c, rfl, -⟩ | ⟨n, q, rfl⟩
     · simp
     · simp only
-      split <;> simp
+      split <;> simp [mulS]
     · exact absurd (hP.act n q rfl) (not_lt_zero q)
-  · rename_i hX0
-    split
-    · split
-      · split
-        · rw [info_fam_xi]; unfold famSeq; exact mahloVK_ne_none _ _ _ _ _
-        · simp
-      · rename_i hv
-        rcases hP.tgt with rfl | ⟨c, rfl, -⟩ | ⟨n, q, rfl⟩
-        · simp [validR, argR?] at hv
-        · simp [validR, argR?] at hv
-        · rw [info_fam_xi]; unfold famSeq; exact mahloVK_ne_none _ _ _ _ _
-    · exact limitSeq_ne_none (mkApp_plain_ne_none hP.aF hX0 hP π)
-
-end MahloOCF.FS
-
-namespace MahloOCF.FS
-
-open Tm
-
-/-! ### 共終数の分類 -/
-
-theorem mkApp_ne_one {ceil : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} {P c : Tm} {s : SeqD}
-    (h : mkApp ceil g pre R r P c = some s) : s ≠ .one := by
-  obtain ⟨c', rfl⟩ := mkApp_eq_some h
-  intro e; cases e
-
-theorem mahloVK_ne_one (m : Nat) (q : Tm) (qs : DL) (ceil : Tm) (P : Option Tm) :
-    mahloVK m q qs ceil P ≠ .one := by
-  unfold mahloVK
-  dsimp only
-  repeat' split
-  all_goals first | (apply mkApp_ne_one; assumption) | simp
-
-theorem famSeq_ne_one : ∀ (πf : Fam) (ceil : Tm) (P : Option Tm), famSeq πf ceil P ≠ .one
-  | .om, _, _ => by unfold famSeq; simp
-  | .xi m q qs, ceil, P => by unfold famSeq; exact mahloVK_ne_one _ _ _ _ _
-  | .none, _, _ => by unfold famSeq; simp
-
-theorem limitSeq_ne_one (τ : Tm) (c : Tm) (xs : DL) : limitSeq τ c xs ≠ .one := by
-  rcases limitSeq_cases (τ := τ) (ceil := c) (xs := xs) with e | ⟨c', e | ⟨s, e⟩⟩ <;> rw [e] <;>
-    intro h <;> cases h
-
-/-- 崩壊の列の記述が後者になるのは `Ψ_{Ω_0}(0) = 1` だけ -/
-theorem cs_eq_one {π X : Tm} (h : cs π X = .one) : π = Om zero ∧ X = zero := by
-  unfold cs cseq at h
-  split at h
-  · rename_i hX
-    split at h
-    · rename_i c
-      split at h
-      · rename_i hc; exact ⟨by rw [hc], hX⟩
-      · cases h
-    · cases h
-  · split at h
-    · split at h
-      · split at h
-        · exact absurd h (famSeq_ne_one _ _ _)
-        · cases h
-      · exact absurd h (famSeq_ne_one _ _ _)
-    · exact absurd h (limitSeq_ne_one _ _ _)
-
-theorem dom_one_iff_psi {π X : Tm} : (cs π X).dom = .one ↔ π = Om zero ∧ X = zero := by
-  constructor
-  · intro hd
-    exact cs_eq_one (SeqD.eq_one_of_dom (cs_isC π X) hd)
-  · rintro ⟨rfl, rfl⟩
-    rfl
+  · by_cases hd : (lastS (info X).2).dom = .one
+    · rw [cs_succ hX0 hd]
+      split
+      · exact (mahloVK_dom _ _ _ _ _).2
+      · rename_i hxi
+        rw [if_pos]
+        · simp [mulS]
+        · rcases hP.tgt with rfl | ⟨c, rfl, -⟩ | ⟨n, q, rfl⟩
+          · simp [validR, argR?]
+          · simp [validR, argR?]
+          · exact absurd rfl (hxi n q)
+    · obtain ⟨s, e⟩ := cs_app hP hX0 hd
+      rw [e]; exact (app_dom _ _ _ _ _ _ _).2
 
 /-- 標準形の項の共終数が後者 ⟺ 最後の加数が `1` -/
 theorem dom_eq_one_iff : ∀ {t : Tm}, WNF t → (dom t = .one ↔ isSucc t = true)
@@ -558,8 +437,7 @@ theorem dom_eq_zero_iff : ∀ {t : Tm}, WNF t → (dom t = .zero ↔ t = zero)
   | .Xi n a, _ => by simp [dom_xi]
   | .Psi π X, h => by
     simp only [dom_psi, reduceCtorEq, iff_false]
-    intro e
-    exact cs_ne_none h (SeqD.eq_none_of_dom (cs_isC _ _) e)
+    exact cs_dom_ne_zero h
 
 theorem fund_of_dom_one {t : Tm} (ξ : Tm) (h : dom t = .one) : fund t ξ = pred t := by
   rw [fund_eq, h]

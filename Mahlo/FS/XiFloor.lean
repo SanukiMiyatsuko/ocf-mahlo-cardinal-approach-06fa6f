@@ -348,8 +348,7 @@ theorem mem_fr_self {R p : Tm} (hn : (∃ m a, p = .Xi m a) ∨ (∃ k a, p = .P
 theorem s0_first_xi {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hq0 : q ≠ .zero)
     (hs : ¬ isSucc q = true) (hqS : q ≠ succM m) (hRinv : ∀ R, R ∈ summands q → Inv R) :
     ∃ R x0, summands q = (summands q).dropLast ++ [R] ∧
-      (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums)
-        .zero .zero).first = .Xi m (xa (summands q).dropLast .zero x0) ∧
+      (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = .Xi m (xa (summands q).dropLast .zero x0) ∧
       WNF x0 ∧ Lt x0 R ∧ (∀ v, v ∈ subs R → v ≠ R → Lt v R → Lt v x0) ∧
       (x0 = .zero → ∀ v, v ∈ subs R → v = R) ∧ (∀ n b, R = .Xi n b → x0 = base R) ∧
       WNF (.Xi m (xa (summands q).dropLast .zero x0)) ∧ x0 = fund R .zero := by
@@ -358,10 +357,10 @@ theorem s0_first_xi {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hq0 : q ≠ .zero)
   have hρM : Lt (.Xi m q) (.M m) := xi_lt_M q
   have hne := summands_ne_nil hq0
   obtain ⟨R, hRdef⟩ : ∃ R, (summands q).getLast hne = R := ⟨_, rfl⟩
-  have hpre : preT (info q).sums = (summands q).dropLast := preT_info q
-  have hlast : lastT (info q).sums = R := by
+  have hpre : preT (info q).2 = (summands q).dropLast := preT_info q
+  have hlast : lastT (info q).2 = R := by
     rw [lastT_info, List.getLast?_eq_some_getLast hne, hRdef]; rfl
-  have hlastS : lastS (info q).sums = (info R).seq := by rw [lastS_coh (coh_sums q), hlast]
+  have hlastS : lastS (info q).2 = (info R).1 := by rw [lastS_coh (coh_sums q), hlast]
   have hsq : summands q = (summands q).dropLast ++ [R] := by
     rw [← hRdef]; exact (List.dropLast_concat_getLast hne).symm
   have hRq : R ∈ summands q := by rw [← hRdef]; exact List.getLast_mem hne
@@ -377,18 +376,18 @@ theorem s0_first_xi {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hq0 : q ≠ .zero)
   | zero => exact absurd ((dom_eq_zero_iff hRW.1).mp hdR) hR0
   | one => exact absurd ((dom_eq_one_iff hRW.1).mp hdR) hRns
   | omega =>
-    have hr : (info R).seq.dom = .omega := hdR
+    have hr : (info R).1.dom = .omega := hdR
     have hRN := hRi.1 hdR
     have hxF := hRN.props.nf 0
     refine ⟨fundNat R 0, hsq, ?_, hxF, hRN.props.lt 0, hRN.gap 0, fun h0 => absurd h0 (hRN.pos 0),
       (fun n b e => by rw [e, dom_xi] at hdR; cases hdR), ?_⟩
-    · unfold SeqD.first; rw [app_xi_dom_nat hr]; exact app_xi_nat hr WNF.zero hxF
+    · unfold Sq.first; rw [app_xi_dom_nat hr]; exact app_xi_nat hr WNF.zero hxF
     · have hRC := G0.pre_inC hxF (hRN.gap 0) (fun h0 => absurd h0 (hRN.pos 0)) G0.hqC R (by simp)
       exact ⟨G0.nf hxF (hRN.props.lt 0) (hRN.gap 0) (fun h0 => absurd h0 (hRN.pos 0))
         (hRN.ub _ _ 0 (G0.hAF hxF) (G0.xa0 hxF (hRN.pos 0)) (Cut.of_wnf hMF) hRC),
         (fund_zero_omega hdR).symm⟩
   | big σ =>
-    have hr : (info R).seq.dom = .big σ := hdR
+    have hr : (info R).1.dom = .big σ := hdR
     have hB := hRi.2 σ hdR
     have hσF := hB.props.σF
     have hσ0 := hB.props.pos
@@ -399,7 +398,7 @@ theorem s0_first_xi {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hq0 : q ≠ .zero)
     · refine ⟨fundBig R .zero, hsq, ?_, hxF, hB.props.lt .zero WNF.zero hσ0, hgap,
         hB.pos .zero WNF.zero hσ0, fun n b e => by rw [e, fundBig_xi, oadd_zero],
         G0.big_wnf hB (lt_transY hσF hρ hMF hσρ hρM) WNF.zero hσ0, (fund_zero_big hdR).symm⟩
-      unfold SeqD.first; rw [app_xi_big_dom hr hσρ]; exact app_xi_big_zero WNF.zero hxF
+      unfold Sq.first; rw [app_xi_big_dom hr hσρ]; exact app_xi_big_zero WNF.zero hxF
     · rcases cof_split hρ hRq hB hσρ with e | ⟨-, -, eq⟩
       · subst e
         have hτ : ltB (.M m) (.Xi m q) = false := by
@@ -417,9 +416,9 @@ theorem s0_first_xi {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hq0 : q ≠ .zero)
           hB.pos .zero WNF.zero hσ0, fun n b e => by rw [e, fundBig_xi, oadd_zero],
           G0.nf hxF (hB.props.lt .zero WNF.zero hσ0) hgap (hB.pos .zero WNF.zero hσ0) hxC,
           (fund_zero_big hdR).symm⟩
-        unfold SeqD.first
-        rw [app_xi_M_dom hr hτ, app_xi_M_nat hr hτ, gam_xi_M_succ, gam_xi_M_zero]
-        exact congrArg (Tm.Xi m) (combine_xi m _ WNF.zero hxF)
+        unfold Sq.first
+        rw [app_xi_M_dom hr hτ, app_xi_M_nat hr hτ]
+        exact congrArg (Tm.Xi m) (arg_xi m _ WNF.zero hxF)
       · exact absurd eq hqS
 
 /-- 底：`Ξ_m(pre ⊕ x0) < p`（`p` は前線の元）なら、`p` は最後の加数 `R` の前線にあり、`pre` の加数は
@@ -637,10 +636,8 @@ theorem floor_seed_lt {m : Nat} {q p x0 c : Tm} {pre : List Tm} (hρ : WNF (.Xi 
 theorem seedHyp_floor {m : Nat} {q p : Tm} (hρ : WNF (.Xi m q)) (hq0 : q ≠ .zero)
     (hs : ¬ isSucc q = true) (hRinv : ∀ R, R ∈ summands q → Inv R)
     (hpm : p ∈ fr (.Xi m q) (.Xi m q))
-    (h1 : ¬ ltB p (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-      (lastS (info q).sums) .zero .zero).first = true)
-    (h2 : (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-      (lastS (info q).sums) .zero .zero).first ≠ p) : SeedHyp m q p := by
+    (h1 : ¬ ltB p (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = true)
+    (h2 : (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first ≠ p) : SeedHyp m q p := by
   have hqF := hρ.xi.2.1
   obtain ⟨hpF, hpρ, -, -, -⟩ := fr_elem hρ hpm
   by_cases hqS : q = succM m
@@ -706,13 +703,12 @@ theorem seedHyp_floor {m : Nat} {q p : Tm} (hρ : WNF (.Xi m q)) (hq0 : q ≠ .z
 theorem floor_first_ne {m : Nat} {q p : Tm} (hρ : WNF (.Xi m q)) (hq0 : q ≠ .zero)
     (hs : ¬ isSucc q = true) (hRinv : ∀ R, R ∈ summands q → Inv R)
     (hpm : p ∈ fr (.Xi m q) (.Xi m q))
-    (he : (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-      (lastS (info q).sums) .zero .zero).first = p) : False := by
+    (he : (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = p) : False := by
   have hqF := hρ.xi.2.1
   have hpq : p ∈ fr (.M m) q := (fr_rho_iff hρ).mp hpm
   by_cases hqS : q = succM m
-  · obtain ⟨A, hA⟩ := app_xi_first (τ := .Xi m q) (m := m) (pre := preT (info q).sums)
-      (R := lastT (info q).sums) (r := lastS (info q).sums) (P := .zero) (c := .zero)
+  · obtain ⟨A, hA⟩ := app_xi_first (τ := .Xi m q) (m := m) (pre := preT (info q).2)
+      (R := lastT (info q).2) (r := lastS (info q).2) (P := .zero)
     rw [hA] at he
     have hps := (fr_spec hpq).1
     rw [hqS, ← he] at hps
@@ -822,45 +818,9 @@ where
 theorem mahloVK_first_form (m : Nat) (q : Tm) (qs : DL) (ceil : Tm) (P : Option Tm) :
     (∃ A, (mahloVK m q qs ceil P).first = .Xi m A) ∨
       (∃ G, (mahloVK m q qs ceil P).first = .Om (sc G)) := by
-  have hApp : ∀ (pre : List Tm) (R : Tm) (r : SeqD) (P' : Tm),
-      (∃ A, (match mkApp ceil (.xi m) pre R r P' .zero with
-        | some sq => sq | none => SeqD.tower P').first = .Xi m A) ∨
-      (∃ G, (match mkApp ceil (.xi m) pre R r P' .zero with
-        | some sq => sq | none => SeqD.tower P').first = .Om (sc G)) := by
-    intro pre R r P'
-    unfold mkApp
-    by_cases h : P' ≠ zero ∧ ltB P' R = false
-    · rw [ite_eq_left h]; exact Or.inr ⟨_, rfl⟩
-    · rw [ite_eq_right h]; exact Or.inl app_xi_first
-  unfold mahloVK
-  by_cases hq0 : q = zero
-  · rw [ite_eq_left hq0]; exact Or.inr ⟨_, rfl⟩
-  rw [ite_eq_right hq0]
-  by_cases hs : isSucc q = true
-  · rw [ite_eq_left hs]
-    dsimp only
-    cases splitPosD ceil qs.dropLast with
-    | none => exact Or.inr ⟨_, rfl⟩
-    | some val =>
-      obtain ⟨pre, R, r⟩ := val
-      exact hApp pre R r _
-  · rw [ite_eq_right hs]
-    dsimp only
-    cases P with
-    | none => exact Or.inl app_xi_first
-    | some p =>
-      dsimp only
-      by_cases h1 : ltB p (SeqD.app ceil (.xi m) (preT qs) (lastT qs) (lastS qs) .zero .zero).first = true
-      · rw [ite_eq_left h1]; exact Or.inl app_xi_first
-      · rw [ite_eq_right h1]
-        by_cases h2 : (SeqD.app ceil (.xi m) (preT qs) (lastT qs) (lastS qs) .zero .zero).first = p
-        · rw [ite_eq_left h2]; exact Or.inl app_xi_first
-        · rw [ite_eq_right h2]
-          cases splitGtD p qs with
-          | none => exact Or.inr ⟨_, rfl⟩
-          | some val =>
-            obtain ⟨pre, R, r⟩ := val
-            exact hApp pre R r p
+  rcases mahloVK_shape m q qs ceil P with ⟨pre, R, r, e, h⟩ | ⟨G, h⟩
+  · rw [h]; exact Or.inl app_xi_first
+  · rw [h]; exact Or.inr ⟨_, rfl⟩
 
 /-- 族の閉包の 0 番目（標準形）は `1`・`Ω_0`・`0` より大きい -/
 theorem mahloVK_first_big {m : Nat} {q : Tm} {qs : DL} {ceil : Tm} {P : Option Tm}
@@ -881,7 +841,7 @@ theorem mahloVK_first_big {m : Nat} {q : Tm} {qs : DL} {ceil : Tm} {P : Option T
 真の部分項で `q` 未満のものは `A₀` 未満 -/
 theorem app_first_xi {m : Nat} {q P' R : Tm} {pre rest : List Tm} (G : XG m q P' pre rest R)
     (hRi : Inv R) (hR1 : ¬ isSucc R = true) (hRS : R ≠ succM m) :
-    ∃ A₀, (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).first = .Xi m A₀ ∧
+    ∃ A₀, (app (.Xi m q) (some m) pre R (info R).1 P').first = .Xi m A₀ ∧
       WNF (.Xi m A₀) ∧ Lt P' (.Xi m A₀) ∧
       ∀ s, s ∈ pre ++ [R] → ∀ a, a ∈ subs s → a ≠ s → Lt a q → Lt a A₀ := by
   have hρ := G.ht
@@ -914,7 +874,7 @@ theorem app_first_xi {m : Nat} {q P' R : Tm} {pre rest : List Tm} (G : XG m q P'
   | zero => exact absurd ((dom_eq_zero_iff hRF).mp hdR) hR0
   | one => exact absurd ((dom_eq_one_iff hRF).mp hdR) hR1
   | omega =>
-    have hr : (info R).seq.dom = .omega := hdR
+    have hr : (info R).1.dom = .omega := hdR
     have hRN := hRi.1 hdR
     have hxF := hRN.props.nf 0
     have hpos : fundNat R 0 = .zero → ∀ v, v ∈ subs R → v = R := fun h0 => absurd h0 (hRN.pos 0)
@@ -924,9 +884,9 @@ theorem app_first_xi {m : Nat} {q P' R : Tm} {pre rest : List Tm} (G : XG m q P'
     have hyF := G.nf hxF (hRN.props.lt 0) (hRN.gap 0) hpos hxC
     refine ⟨xa pre P' (fundNat R 0), ?_, hyF, G.seed_lt hxF (hRN.props.lt 0) hyF,
       hfin _ hxF (hRN.gap 0) hpos⟩
-    unfold SeqD.first; rw [app_xi_dom_nat hr]; exact app_xi_nat hr hPF hxF
+    unfold Sq.first; rw [app_xi_dom_nat hr]; exact app_xi_nat hr hPF hxF
   | big σ =>
-    have hr : (info R).seq.dom = .big σ := hdR
+    have hr : (info R).1.dom = .big σ := hdR
     have hB := hRi.2 σ hdR
     have hσF := hB.props.σF
     have hσ0 := hB.props.pos
@@ -939,7 +899,7 @@ theorem app_first_xi {m : Nat} {q P' R : Tm} {pre rest : List Tm} (G : XG m q P'
       refine ⟨xa pre P' (fundBig R .zero), ?_, hyF,
         G.seed_lt hxF (hB.props.lt .zero WNF.zero hσ0) hyF,
         hfin _ hxF hgap (hB.pos .zero WNF.zero hσ0)⟩
-      unfold SeqD.first; rw [app_xi_big_dom hr hσρ]; exact app_xi_big_zero hPF hxF
+      unfold Sq.first; rw [app_xi_big_dom hr hσρ]; exact app_xi_big_zero hPF hxF
     · rcases cof_split hρ G.hRq hB hσρ with e | ⟨-, eR, -⟩
       · subst e
         have hτ : ltB (.M m) (.Xi m q) = false := by
@@ -968,9 +928,9 @@ theorem app_first_xi {m : Nat} {q P' R : Tm} {pre rest : List Tm} (G : XG m q P'
           show oadd _ (nsum .zero _) = _; rw [zero_nsum _ hxF]
         refine ⟨xa pre .zero (fundBig R P'), ?_, hyF, hPy,
           fun s hs a ha hne haq => by rw [e]; exact hcore _ hxF hgap hpos s hs a ha hne haq⟩
-        unfold SeqD.first
-        rw [app_xi_M_dom hr hτ, app_xi_M_nat hr hτ, gam_xi_M_succ, gam_xi_M_zero]
-        exact congrArg (Tm.Xi m) (combine_xi m _ WNF.zero hxF)
+        unfold Sq.first
+        rw [app_xi_M_dom hr hτ, app_xi_M_nat hr hτ]
+        exact congrArg (Tm.Xi m) (arg_xi m _ WNF.zero hxF)
       · exact absurd eR hRS
 
 /-- `M_m⁺` は後者でない -/
@@ -979,9 +939,9 @@ theorem not_isSucc_succM (m : Nat) : ¬ isSucc (succM m) = true := by
 
 /-- 底の隙間：`q` の部分項で `Ξ_m(q)` 未満のものは、族の閉包の列の 0 番目未満 -/
 theorem floor_gap {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hRinv : ∀ R, R ∈ summands q → Inv R)
-    (hfF : WNF (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).first) :
+    (hfF : WNF (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).first) :
     ∀ v, v ∈ subs q → WNF v → Lt v (.Xi m q) →
-      Lt v (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).first := by
+      Lt v (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).first := by
   obtain ⟨hm, hqF, hle, hqC⟩ := hρ.xi
   have hMF := WNF.M' hm
   have hρM : Lt (.Xi m q) (.M m) := xi_lt_M q
@@ -1025,7 +985,7 @@ theorem floor_gap {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hRinv : ∀ R, R ∈
       · rw [e]; exact (hPq p hp).2.2
     have hsM : Lt s (.M m) := lt_transY hsF hρ hMF hsρ hρM
     -- `s < y_0`
-    have hsf : Lt s (mahloVK m q (info q).sums (.Xi m q) P0).first := by
+    have hsf : Lt s (mahloVK m q (info q).2 (.Xi m q) P0).first := by
       obtain ⟨ys, hys⟩ := summands_of_isSucc hs
       have hsp : summands (predT q) = ys := summands_predT hqF hys
       have hdl : (summands q).dropLast = ys := by rw [hys, List.dropLast_concat]
@@ -1033,18 +993,18 @@ theorem floor_gap {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hRinv : ∀ R, R ∈
       unfold mahloVK
       rw [ite_eq_right hq0, ite_eq_left hs]
       simp only [hpred, ← hs_def]
-      cases hsplit : splitPosD (.Xi m q) (info q).sums.dropLast with
+      cases hsplit : splitD (leB (.Xi m q)) (info q).2.dropLast with
       | none => exact tower_lt_succ hsF 0
       | some val =>
         obtain ⟨pre, R, r⟩ := val
-        obtain ⟨rest, hsd, hr, hρR, -⟩ := splitPosD_spec hqF hρ hsplit
+        obtain ⟨rest, hsd, hr, hρR, -⟩ := splitD_le_spec hqF hρ hsplit
         subst hr
         have hsq : summands q = pre ++ R :: (rest ++ [one]) := by
           rw [hys, ← hdl, hsd]; simp
         have hRq : R ∈ summands q := by rw [hsq]; simp
         have hRW := summands_WNF q hqF R hRq
         have hsR : Lt s R := lt_of_lt_of_leY hsF hρ hRW.1 hsρ hρR
-        simp only [mkApp_xi (ltB_iff.mpr hsR)]
+        simp only [mk_xi (ltB_iff.mpr hsR)]
         have G : XG m q s pre (rest ++ [one]) R := ⟨hρ, hsq, hsF, hsR, hsM, Or.inr hsp'⟩
         have hRS : R ≠ succM m := fun e => by
           have h1 : Le R q := le_of_mem_summands hqF hRq
@@ -1056,7 +1016,7 @@ theorem floor_gap {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hRinv : ∀ R, R ∈
         obtain ⟨A₀, hA₀, -, hPA, -⟩ :=
           app_first_xi G (hRinv R hRq) (not_succ_of_gt hsF hsp' hRW.2 hsR) hRS
         rw [hA₀]; exact hPA
-    have hyfst : Lt (.Xi m (predT q)) (mahloVK m q (info q).sums (.Xi m q) P0).first :=
+    have hyfst : Lt (.Xi m (predT q)) (mahloVK m q (info q).2 (.Xi m q) P0).first :=
       lt_of_le_of_ltY hyF hsF hfF hys' hsf
     by_cases hq1 : predT q = .zero
     · have hq1' : q = one := by rw [← hqe, hq1]; rfl
@@ -1177,14 +1137,12 @@ theorem floor_gap {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hRinv : ∀ R, R ∈
     have hpm := hPe p rfl
     have hfp : ∀ f, f ∈ fr (.M m) q → Le f p := fun f hf => by
       obtain ⟨p', hp', hfp'⟩ := hfrP f hf; cases hp'; exact hfp'
-    by_cases h1 : ltB p (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-        (lastS (info q).sums) .zero .zero).first = true
+    by_cases h1 : ltB p (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = true
     · rw [ite_eq_left h1, hfirst]
       rw [hfirst] at h1
       exact hGY (fun f hf => lt_of_le_of_ltY (fr_elem hqF hf).1 hpF hY0F (hfp f hf) (ltB_iff.mp h1))
     rw [ite_eq_right h1]
-    by_cases h2 : (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-        (lastS (info q).sums) .zero .zero).first = p
+    by_cases h2 : (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = p
     · exact (floor_first_ne hρ hq0 hs hRinv hpm h2).elim
     rw [ite_eq_right h2]
     rw [hfirst] at h1 h2
@@ -1194,11 +1152,11 @@ theorem floor_gap {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hRinv : ∀ R, R ∈
       · exact absurd e h2
       · exact absurd (ltB_iff.mpr h) h1
     obtain ⟨-, hpleR, hpre⟩ := floor_tail hρ hsq hpm hx0 hx0R hY0F hlt
-    cases hsg : splitGtD p (info q).sums with
+    cases hsg : splitD (ltB p) (info q).2 with
     | none =>
       -- `q = p`、列は `p` の上の塔
       simp only
-      have hall := splitGtD_none hqF hpF hsg
+      have hall := splitD_gt_none hqF hpF hsg
       have hRp : R = p := le_antisymmY hRW.1 hpF (hall R hRq) hpleR
       have hpre0 : (summands q).dropLast = [] := by
         cases hdl : (summands q).dropLast with
@@ -1221,9 +1179,9 @@ theorem floor_gap {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hRinv : ∀ R, R ∈
     | some val =>
       -- `R₂ > p` で分ける
       obtain ⟨pre₂, R₂, r₂⟩ := val
-      obtain ⟨rest₂, hsq₂, hr₂, hpR₂, hrest₂⟩ := splitGtD_spec hqF hpF hsg
+      obtain ⟨rest₂, hsq₂, hr₂, hpR₂, hrest₂⟩ := splitD_gt_spec hqF hpF hsg
       subst hr₂
-      simp only [mkApp_xi (ltB_iff.mpr hpR₂)]
+      simp only [mk_xi (ltB_iff.mpr hpR₂)]
       have hR₂q : R₂ ∈ summands q := by rw [hsq₂]; simp
       have hR₂W := summands_WNF q hqF R₂ hR₂q
       have G₂ : XG m q p pre₂ rest₂ R₂ :=
@@ -1319,7 +1277,7 @@ theorem floor_succ_eq {m : Nat} {q X : Tm} (ht : WNF (.Psi (.Xi m q) X)) (hs : i
 
 theorem cs_succ_xi_floor {m : Nat} {q X : Tm} (hX : WNF X) (hs : isSucc X = true)
     (hv : validR (.Xi m q) (pred X) = false) :
-    cs (.Xi m q) X = mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q))) := by
+    cs (.Xi m q) X = mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q))) := by
   have hX0 : X ≠ .zero := by intro e; rw [e] at hs; cases hs
   unfold cs cseq
   rw [ite_eq_right hX0, (lastS_dom_one_iff hX hX0).mpr hs]
@@ -1328,9 +1286,9 @@ theorem cs_succ_xi_floor {m : Nat} {q X : Tm} (hX : WNF X) (hs : isSucc X = true
 
 /-- 底の族の閉包（`ω` 型） -/
 theorem famNat_floor {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hRinv : ∀ R, R ∈ summands q → Inv R)
-    (hdom : (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).dom = .omega) :
+    (hdom : (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).dom = .omega) :
     FamNat m q (maxL (frB (.Xi m q) (.Xi m q)))
-      (fun n => (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).nat n) := by
+      (fun n => (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).nat n) := by
   have hpm : ∀ p, maxL (frB (.Xi m q) (.Xi m q)) = some p → p ∈ fr (.Xi m q) (.Xi m q) :=
     fun p hp => by rw [← frB_eq_fr]; exact maxL_mem hp
   have hP : ∀ p, maxL (frB (.Xi m q) (.Xi m q)) = some p →
@@ -1346,9 +1304,9 @@ theorem famNat_floor {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hRinv : ∀ R, R 
 
 /-- 底の族の閉包（共終数が正則項） -/
 theorem famBig_floor {m : Nat} {q σ : Tm} (hρ : WNF (.Xi m q)) (hRinv : ∀ R, R ∈ summands q → Inv R)
-    (hdom : (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).dom = .big σ) :
+    (hdom : (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).dom = .big σ) :
     FamBig m q (maxL (frB (.Xi m q) (.Xi m q))) σ
-      (fun ξ => (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).bigRaw ξ) := by
+      (fun ξ => (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).bigRaw ξ) := by
   have hpm : ∀ p, maxL (frB (.Xi m q) (.Xi m q)) = some p → p ∈ fr (.Xi m q) (.Xi m q) :=
     fun p hp => by rw [← frB_eq_fr]; exact maxL_mem hp
   have hP : ∀ p, maxL (frB (.Xi m q) (.Xi m q)) = some p →
@@ -1430,9 +1388,9 @@ theorem natInv_psi_succ_xi_floor {m : Nat} {q : Tm} (ht : WNF (.Psi (.Xi m q) (s
       exact Lt.irrefl _ h1
   have hcs := cs_succ_xi_floor hXF hs hv
   have hfN : ∀ n, fundNat (.Psi (.Xi m q) (succT q)) n =
-      (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).nat n := by
+      (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).nat n := by
     intro n; rw [fundNat_psi, hcs]
-  have hdom' : (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).dom = .omega := by
+  have hdom' : (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).dom = .omega := by
     rw [← hcs, ← dom_psi]; exact hdom
   have hRinv : ∀ R, R ∈ summands q → Inv R := by
     intro R hR
@@ -1453,17 +1411,17 @@ theorem natInv_psi_succ_xi_floor {m : Nat} {q : Tm} (ht : WNF (.Psi (.Xi m q) (s
     inC_xi_iff.mpr (Or.inr ⟨hqCt, hqXlt⟩)
   have hρt : ¬ Lt (.Xi m q) (.Psi (.Xi m q) (succT q)) := Lt.asymmY ht hρ (lt_psi_targetY ht)
   have hcutt := Cut.of_wnf ht
-  have hyt : ∀ n, Lt ((mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).nat n)
+  have hyt : ∀ n, Lt ((mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).nat n)
       (.Psi (.Xi m q) (succT q)) := by
     intro n
     have hyC := F.ub (succT q) _ n hXF hX0 hcutt hρCt hρt (fun p hp =>
       inC_of_lt_cut hcutt _ (hpF p hp) (k2tY ht p (hpm p hp)))
     exact coll_psiY ht (F.F n) hyC (F.ltρ n)
   -- 隙間：列の 0 番目
-  have hfirst : (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).first =
-      (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).nat 0 := by
-    unfold SeqD.first; rw [hdom']
-  have hy0F : WNF (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).first := by
+  have hfirst : (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).first =
+      (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).nat 0 := by
+    unfold Sq.first; rw [hdom']
+  have hy0F : WNF (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).first := by
     rw [hfirst]; exact F.F 0
   obtain ⟨h1f, hOf, h0f, hpf⟩ := mahloVK_first_big hy0F
   have hgq := floor_gap hρ hRinv hy0F
@@ -1474,7 +1432,7 @@ theorem natInv_psi_succ_xi_floor {m : Nat} {q : Tm} (ht : WNF (.Psi (.Xi m q) (s
     · exact hgq v hv' hvF hvρ)
   -- 共終性
   have hcof : ∀ x, WNF x → Lt x (.Psi (.Xi m q) (succT q)) →
-      ∃ n, Lt x ((mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).nat n) := by
+      ∃ n, Lt x ((mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).nat n) := by
     refine cof_nat (t := .Psi (.Xi m q) (succT q)) F.F F.mono (fun x hx hxt N hN => ?_)
     obtain ⟨hstX, hstP⟩ := floor_step ht hx hxt
     have hlev : lev x ≤ m := by have := lev_le_of_lt_gen hxt; simpa [lev] using this
@@ -1566,9 +1524,9 @@ theorem bigInv_psi_succ_xi_floor {m : Nat} {q σ : Tm} (ht : WNF (.Psi (.Xi m q)
       exact Lt.irrefl _ h1
   have hcs := cs_succ_xi_floor hXF hs hv
   have hfB0 : ∀ ξ, fundBig (.Psi (.Xi m q) (succT q)) ξ =
-      (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).big ξ := by
+      (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).big ξ := by
     intro ξ; rw [fundBig_psi, hcs]
-  have hdom' : (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).dom = .big σ := by
+  have hdom' : (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).dom = .big σ := by
     rw [← hcs, ← dom_psi]; exact hdom
   have hRinv : ∀ R, R ∈ summands q → Inv R := by
     intro R hR
@@ -1597,7 +1555,7 @@ theorem bigInv_psi_succ_xi_floor {m : Nat} {q σ : Tm} (ht : WNF (.Psi (.Xi m q)
   have hbF := wnf_base hσF F.σreg
   have hbσ := base_lt hσF F.σreg
   have hy0F := F.F .zero WNF.zero hσ0
-  have hyt : ∀ ξ, WNF ξ → Lt ξ σ → Lt ((mahloVK m q (info q).sums (.Xi m q)
+  have hyt : ∀ ξ, WNF ξ → Lt ξ σ → Lt ((mahloVK m q (info q).2 (.Xi m q)
       (maxL (frB (.Xi m q) (.Xi m q)))).bigRaw ξ) (.Psi (.Xi m q) (succT q)) := by
     intro ξ hξ hξσ
     have hyC := F.ub (succT q) _ ξ hXF hX0 hcutt hξ hξσ
@@ -1606,7 +1564,7 @@ theorem bigInv_psi_succ_xi_floor {m : Nat} {q σ : Tm} (ht : WNF (.Psi (.Xi m q)
       (inC_of_lt_cut hcutt _ hξ (lt_transY hξ hσF ht hξσ hσt))
     exact coll_psiY ht (F.F ξ hξ hξσ) hyC (F.ltρ ξ hξ hξσ)
   -- `M_k`（`σ = M_k`）は列の下
-  have hMy : ∀ k, σ = .M k → ∀ ξ, WNF ξ → Lt ξ σ → Lt (.M k) ((mahloVK m q (info q).sums (.Xi m q)
+  have hMy : ∀ k, σ = .M k → ∀ ξ, WNF ξ → Lt ξ σ → Lt (.M k) ((mahloVK m q (info q).2 (.Xi m q)
       (maxL (frB (.Xi m q) (.Xi m q)))).bigRaw ξ) := by
     intro k e ξ hξ hξσ
     have hkF : WNF (.M k) := by rw [← e]; exact hσF
@@ -1622,10 +1580,10 @@ theorem bigInv_psi_succ_xi_floor {m : Nat} {q σ : Tm} (ht : WNF (.Psi (.Xi m q)
     exact lt_of_lt_of_leY hkF hy0F (F.F ξ hξ hξσ)
       (lt_of_le_of_ltY hkF (wnf_kTerm _) hy0F hle F.bot) (F.le0 hξ hξσ)
   -- 隙間：列の 0 番目
-  have hfirst : (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).first =
-      (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).bigRaw .zero := by
-    unfold SeqD.first; rw [hdom', mahloVK_big hdom', limX_zero]
-  have hfF : WNF (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).first := by
+  have hfirst : (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).first =
+      (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).bigRaw .zero := by
+    unfold Sq.first; rw [hdom', mahloVK_big hdom', limX_zero]
+  have hfF : WNF (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).first := by
     rw [hfirst]; exact hy0F
   obtain ⟨h1f, hOf, h0f, hpf⟩ := mahloVK_first_big hfF
   have hgq := floor_gap hρ hRinv hfF
@@ -1636,14 +1594,14 @@ theorem bigInv_psi_succ_xi_floor {m : Nat} {q σ : Tm} (ht : WNF (.Psi (.Xi m q)
     · exact hgq v hv' hvF hvρ)
   have hgapS : ∀ ξ, WNF ξ → Lt ξ σ → ∀ v, v ∈ subs (Tm.Psi (.Xi m q) (succT q)) →
       v ≠ .Psi (.Xi m q) (succT q) → Lt v (.Psi (.Xi m q) (succT q)) →
-      Lt v ((mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).bigRaw ξ) := by
+      Lt v ((mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).bigRaw ξ) := by
     intro ξ hξ hξσ v hv hne hvt
     have h1 := hgapt v hv hne hvt
     rw [hfirst] at h1
     exact lt_of_lt_of_leY (ht.of_mem_subs hv) hy0F (F.F ξ hξ hξσ) h1 (F.le0 hξ hξσ)
   -- 添字での共終性
   have hcloS : ∀ ξ, WNF ξ → Lt .zero ξ → Lt ξ σ → ∀ x, WNF x → Lt x (.Psi (.Xi m q) (succT q)) →
-      (∀ f, f ∈ lfr σ x → Lt f ξ) → Lt x ((mahloVK m q (info q).sums (.Xi m q)
+      (∀ f, f ∈ lfr σ x → Lt f ξ) → Lt x ((mahloVK m q (info q).2 (.Xi m q)
         (maxL (frB (.Xi m q) (.Xi m q)))).bigRaw ξ) := by
     intro ξ hξ hξ0 hξσ x
     induction x using size_induction with
@@ -1655,7 +1613,7 @@ theorem bigInv_psi_succ_xi_floor {m : Nat} {q σ : Tm} (ht : WNF (.Psi (.Xi m q)
     by_cases hxσ : Lt x σ
     · have h1 := hfr x (by rw [lfr_of_lt hxσ]; exact List.mem_singleton.mpr rfl)
       exact lt_transY hx hξ hyξ h1 (F.ge ξ hξ hξσ)
-    have hpart : ∀ w, w ∈ parF x → Lt w ((mahloVK m q (info q).sums (.Xi m q)
+    have hpart : ∀ w, w ∈ parF x → Lt w ((mahloVK m q (info q).2 (.Xi m q)
         (maxL (frB (.Xi m q) (.Xi m q)))).bigRaw ξ) := fun w hw => by
       have hwx := parF_lt hx hw
       have hwF := hx.of_mem_subs (parF_mem_subs hw)
@@ -1701,8 +1659,8 @@ theorem bigInv_psi_succ_xi_floor {m : Nat} {q σ : Tm} (ht : WNF (.Psi (.Xi m q)
         · exact lt_of_lt_of_leY hx hy0F hyξ (lt_of_le_of_ltY hx (hpF p hp) hy0F hxp (F.seed p hp))
             hy0ξ
         · exact lt_of_lt_of_leY hx hy0F hyξ (lt_of_le_of_ltY hx (wnf_kTerm _) hy0F h F.bot) hy0ξ
-  suffices Hraw : BigInvF (.Psi (.Xi m q) (succT q)) σ (fun ξ => (mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).bigRaw ξ) by
-    have he : fundBig (.Psi (.Xi m q) (succT q)) = fun ξ => limX ξ ((mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).bigRaw ξ) :=
+  suffices Hraw : BigInvF (.Psi (.Xi m q) (succT q)) σ (fun ξ => (mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).bigRaw ξ) by
+    have he : fundBig (.Psi (.Xi m q) (succT q)) = fun ξ => limX ξ ((mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))).bigRaw ξ) :=
       funext fun ξ => by rw [hfB0, mahloVK_big hdom']
     show BigInvF _ _ _
     rw [he]; exact BigInvF.limX_fam ht Hraw F

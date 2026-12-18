@@ -17,7 +17,7 @@ open Tm
 /-- 族の閉包の添字の梯子 -/
 theorem seqLad_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 π X R pre k e p c)
     (ih : ∀ u, u.size < (Tm.Psi π X).size → WNF u → BInv u) :
-    SeqLad (mahloVK k e (info e).sums (.Xi k e) (some p)) := by
+    SeqLad (mahloVK k e (info e).2 (.Xi k e) (some p)) := by
   have heF := H.hσ.xi.2.1
   obtain ⟨β, hpβ, hβF⟩ := H.hpform
   -- 大きさの評価：`σ` は `R` の部分項
@@ -50,26 +50,26 @@ theorem binv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 π 
   have hRP := hRi.props
   have hRd := H.hRd
   have hadj := H.hadj
-  have hcS := mkApp_shape hπ H.hmk
+  have hcS := adj_shape H.hmk
   have hBF := H.hBF
   have hpF := H.hpF
   have L := seqLad_a2 H ih
-  have hdt : dom (.Psi π X) = (SeqD.iapp (.psi π) pre (info R).seq .zero c
-      (mahloVK k e (info e).sums (.Xi k e) (some p))).dom := by rw [dom_psi, H.hcs]
-  obtain ⟨hne0, hne1⟩ := mahloVK_dom_ne k e (info e).sums (.Xi k e) (some p)
+  have hdt : dom (.Psi π X) = (app π none pre R (info R).1 c
+      (some (mahloVK k e (info e).2 (.Xi k e) (some p)))).dom := by rw [dom_psi, H.hcs]
+  obtain ⟨hne0, hne1⟩ := mahloVK_dom_ne k e (info e).2 (.Xi k e) (some p)
   refine ⟨fun hd n => ?_, fun τ hd ξ η hξ hη hξη hητ hadm hL => ?_⟩
   · -- `ω` 型
     have hd0 := hd
     rw [hdt] at hd
-    have hs : (mahloVK k e (info e).sums (.Xi k e) (some p)).dom = .omega := by
-      cases hs : (mahloVK k e (info e).sums (.Xi k e) (some p)).dom with
+    have hs : (mahloVK k e (info e).2 (.Xi k e) (some p)).dom = .omega := by
+      cases hs : (mahloVK k e (info e).2 (.Xi k e) (some p)).dom with
       | omega => rfl
-      | big τ' => simp [SeqD.dom, hs] at hd
+      | big τ' => simp [app, hs] at hd
       | zero => exact absurd hs hne0
       | one => exact absurd hs hne1
     obtain ⟨y, hydef⟩ : ∃ y : Nat → Tm,
-        y = fun n => (mahloVK k e (info e).sums (.Xi k e) (some p)).nat n := ⟨_, rfl⟩
-    have hyn : ∀ n, (mahloVK k e (info e).sums (.Xi k e) (some p)).nat n = y n := fun n => by
+        y = fun n => (mahloVK k e (info e).2 (.Xi k e) (some p)).nat n := ⟨_, rfl⟩
+    have hyn : ∀ n, (mahloVK k e (info e).2 (.Xi k e) (some p)).nat n = y n := fun n => by
       rw [hydef]
     have F := famNat_a2 H hs
     rw [← hydef] at F
@@ -82,9 +82,9 @@ theorem binv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 π 
     have hf : ∀ n, fundNat (.Psi π X) n = .Psi π (apx pre c (fundBig R (y n))) := by
       intro n
       rw [fundNat_psi, H.hcs]
-      show Tm.Psi π (combine (.psi π) pre c .zero (fundBig R
-        ((mahloVK k e (info e).sums (.Xi k e) (some p)).nat n))) = _
-      rw [hyn n, combine_psi_zero pre hadj.cF (hxF n)]
+      show Tm.Psi π (arg none pre c (fundBig R
+        ((mahloVK k e (info e).2 (.Xi k e) (some p)).nat n))) = _
+      rw [hyn n, arg_none pre hadj.cF (hxF n)]
     have hLy : LBI (y n) (y (n + 1)) := by
       have h := L.1 hs n
       rw [hyn, hyn] at h
@@ -102,16 +102,16 @@ theorem binv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 π 
   · -- 正則項型
     have hd0 := hd
     rw [hdt] at hd
-    cases hs : (mahloVK k e (info e).sums (.Xi k e) (some p)).dom with
-    | omega => simp [SeqD.dom, hs] at hd
+    cases hs : (mahloVK k e (info e).2 (.Xi k e) (some p)).dom with
+    | omega => simp [app, hs] at hd
     | zero => exact absurd hs hne0
     | one => exact absurd hs hne1
     | big τ' =>
-      simp only [SeqD.dom, hs, Cof.big.injEq] at hd
+      simp only [app, hs, Cof.big.injEq] at hd
       subst hd
       obtain ⟨y, hydef⟩ : ∃ y : Tm → Tm,
-          y = fun ξ => (mahloVK k e (info e).sums (.Xi k e) (some p)).big ξ := ⟨_, rfl⟩
-      have hyξ : ∀ ξ, (mahloVK k e (info e).sums (.Xi k e) (some p)).big ξ = y ξ := fun ξ => by
+          y = fun ξ => (mahloVK k e (info e).2 (.Xi k e) (some p)).big ξ := ⟨_, rfl⟩
+      have hyξ : ∀ ξ, (mahloVK k e (info e).2 (.Xi k e) (some p)).big ξ = y ξ := fun ξ => by
         rw [hydef]
       have F := famL_a2 H hs
       rw [← hydef] at F
@@ -132,9 +132,9 @@ theorem binv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 π 
           fundBig (.Psi π X) ζ = .Psi π (apx pre c (fundBig R (y ζ))) := by
         intro ζ hζ hζτ
         rw [fundBig_psi, H.hcs]
-        show Tm.Psi π (combine (.psi π) pre c .zero (fundBig R
-          ((mahloVK k e (info e).sums (.Xi k e) (some p)).big ζ))) = _
-        rw [hyξ ζ, combine_psi_zero pre hadj.cF (hxF ζ hζ hζτ)]
+        show Tm.Psi π (arg none pre c (fundBig R
+          ((mahloVK k e (info e).2 (.Xi k e) (some p)).big ζ))) = _
+        rw [hyξ ζ, arg_none pre hadj.cF (hxF ζ hζ hζτ)]
       have hLy : LBI (y ξ) (y η) := by
         have h := L.2 τ' hs ξ η hξ hη hξη hητ hadm hL
         rw [hyξ, hyξ] at h

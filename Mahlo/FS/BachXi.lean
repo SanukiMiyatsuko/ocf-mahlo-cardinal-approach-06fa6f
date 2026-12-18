@@ -196,7 +196,7 @@ theorem front_witness {d D g G : Tm} (hd : WNF d) (hgG : ∀ a, WNF a → Lt a G
 
 /-- 底 `base(Ξ_m(E)) = Ψ_{Ξ_m(E)}(E+1)` の列は前線の最大の元を種とする族の閉包 -/
 theorem cs_base_xi {m : Nat} {E : Tm} (hE : WNF (.Xi m E)) :
-    cs (.Xi m E) (succT E) = mahloVK m E (info E).sums (.Xi m E) (maxL (frB (.Xi m E) (.Xi m E))) := by
+    cs (.Xi m E) (succT E) = mahloVK m E (info E).2 (.Xi m E) (maxL (frB (.Xi m E) (.Xi m E))) := by
   have hEF := hE.xi.2.1
   have hs : isSucc (succT E) = true := isSucc_succT E
   have hv : validR (.Xi m E) (pred (succT E)) = false := by
@@ -212,7 +212,7 @@ theorem cs_base_xi {m : Nat} {E : Tm} (hE : WNF (.Xi m E)) :
 /-- 底の 0 番目は底の族の閉包の 0 番目 -/
 theorem base_f0_eq {m : Nat} {E : Tm} (hE : WNF (.Xi m E)) :
     fund (base (.Xi m E)) .zero =
-      (mahloVK m E (info E).sums (.Xi m E) (maxL (frB (.Xi m E) (.Xi m E)))).first := by
+      (mahloVK m E (info E).2 (.Xi m E) (maxL (frB (.Xi m E) (.Xi m E)))).first := by
   have hbF : WNF (base (.Xi m E)) := wnf_base hE (Or.inr (Or.inr (Or.inr ⟨m, E, rfl⟩)))
   obtain ⟨hd0, hd1⟩ := dom_psi_ne (π := .Xi m E) (X := sc E) hbF (fun h => by cases h.1)
   show fund (.Psi (.Xi m E) (sc E)) .zero = _
@@ -226,15 +226,15 @@ theorem seed_lt_base_f0 {m : Nat} {E p : Tm} (hE : WNF (.Xi m E))
   have hEF := hE.xi.2.1
   have hRinv : ∀ R, R ∈ summands E → Inv R := fun R hR => inv_of R (summands_WNF E hEF R hR).1
   rw [base_f0_eq hE]
-  cases hd : (mahloVK m E (info E).sums (.Xi m E) (maxL (frB (.Xi m E) (.Xi m E)))).dom with
+  cases hd : (mahloVK m E (info E).2 (.Xi m E) (maxL (frB (.Xi m E) (.Xi m E)))).dom with
   | zero => exact absurd hd (mahloVK_dom_ne _ _ _ _ _).1
   | one => exact absurd hd (mahloVK_dom_ne _ _ _ _ _).2
   | omega =>
     have F := famNat_floor hE hRinv hd
-    unfold SeqD.first; rw [hd]; exact F.seed p hp
+    unfold Sq.first; rw [hd]; exact F.seed p hp
   | big σ =>
     have F := famBig_floor hE hRinv hd
-    unfold SeqD.first; rw [hd]; simp only [mahloVK_big hd .zero, limX_zero]; exact F.seed p hp
+    unfold Sq.first; rw [hd]; simp only [mahloVK_big hd .zero, limX_zero]; exact F.seed p hp
 
 /-- 底の 0 番目は前線の元より大きい -/
 theorem front_lt_base_f0 {m : Nat} {E u : Tm} (hE : WNF (.Xi m E)) (hu : u ∈ fr (.Xi m E) (.Xi m E)) :
@@ -312,37 +312,33 @@ theorem xi_pred_lt_base_f0 {m : Nat} {E : Tm} (hE : WNF (.Xi m E)) (hs : isSucc 
   have hP' : ∀ p, some (maxO (maxL (frB (.Xi m E) (.Xi m E))) (.Xi m (predT E))) = some p →
       WNF p ∧ Lt p (.Xi m E) ∧ isPrincipal p = true := fun p hp => by
     cases hp; exact ⟨hsF, hsρ, hsp⟩
-  have heq := mahloVK_succ_seed (m := m) (info E).sums (.Xi m E) (maxL (frB (.Xi m E) (.Xi m E))) hs hE0
+  have heq := mahloVK_succ_seed (m := m) (info E).2 (.Xi m E) (maxL (frB (.Xi m E) (.Xi m E))) hs hE0
   rw [base_f0_eq hE, heq]
-  show Lt _ (mahloVK m E (info E).sums (.Xi m E)
+  show Lt _ (mahloVK m E (info E).2 (.Xi m E)
     (some (maxO (maxL (frB (.Xi m E) (.Xi m E))) (.Xi m (predT E))))).first
-  cases hd : (mahloVK m E (info E).sums (.Xi m E)
+  cases hd : (mahloVK m E (info E).2 (.Xi m E)
       (some (maxO (maxL (frB (.Xi m E) (.Xi m E))) (.Xi m (predT E))))).dom with
   | zero => exact absurd hd (mahloVK_dom_ne _ _ _ _ _).1
   | one => exact absurd hd (mahloVK_dom_ne _ _ _ _ _).2
   | omega =>
     have F := famNat_vk_succ hE hs hRinv hP' hd
-    unfold SeqD.first; rw [hd]
+    unfold Sq.first; rw [hd]
     exact lt_of_le_of_ltY hyF hsF (F.F 0) hys (F.seed _ rfl)
   | big σ =>
     have F := famBig_vk_succ hE hs hRinv hP' hd
-    unfold SeqD.first; rw [hd]; simp only [mahloVK_big hd .zero, limX_zero]
+    unfold Sq.first; rw [hd]; simp only [mahloVK_big hd .zero, limX_zero]
     exact lt_of_le_of_ltY hyF hsF (F.F .zero WNF.zero F.pos) hys (F.seed _ rfl)
 
 /-- 極限 `E` の底の 0 番目は素の近似の 0 番目 `s0` 以上 -/
 theorem s0_le_base_f0 {m : Nat} {E : Tm} (hE : WNF (.Xi m E)) (hE0 : E ≠ .zero)
     (hs : ¬ isSucc E = true)
-    (hS0F : WNF (SeqD.app (.Xi m E) (.xi m) (preT (info E).sums) (lastT (info E).sums)
-      (lastS (info E).sums) .zero .zero).first) :
-    Le (SeqD.app (.Xi m E) (.xi m) (preT (info E).sums) (lastT (info E).sums) (lastS (info E).sums)
-      .zero .zero).first (fund (base (.Xi m E)) .zero) := by
+    (hS0F : WNF (app (.Xi m E) (some m) (preT (info E).2) (lastT (info E).2) (lastS (info E).2) .zero).first) :
+    Le (app (.Xi m E) (some m) (preT (info E).2) (lastT (info E).2) (lastS (info E).2) .zero).first (fund (base (.Xi m E)) .zero) := by
   have hEF := hE.xi.2.1
   have hRinv : ∀ R, R ∈ summands E → Inv R := fun R hR => inv_of R (summands_WNF E hEF R hR).1
   have hbF : WNF (base (.Xi m E)) := wnf_base hE (Or.inr (Or.inr (Or.inr ⟨m, E, rfl⟩)))
-  have key : fund (base (.Xi m E)) .zero = (SeqD.app (.Xi m E) (.xi m) (preT (info E).sums)
-      (lastT (info E).sums) (lastS (info E).sums) .zero .zero).first ∨
-      ∃ p, maxL (frB (.Xi m E) (.Xi m E)) = some p ∧ Lt (SeqD.app (.Xi m E) (.xi m)
-        (preT (info E).sums) (lastT (info E).sums) (lastS (info E).sums) .zero .zero).first p := by
+  have key : fund (base (.Xi m E)) .zero = (app (.Xi m E) (some m) (preT (info E).2) (lastT (info E).2) (lastS (info E).2) .zero).first ∨
+      ∃ p, maxL (frB (.Xi m E) (.Xi m E)) = some p ∧ Lt (app (.Xi m E) (some m) (preT (info E).2) (lastT (info E).2) (lastS (info E).2) .zero).first p := by
     rw [base_f0_eq hE]
     unfold mahloVK
     rw [ite_eq_right hE0, ite_eq_right hs]
@@ -351,8 +347,7 @@ theorem s0_le_base_f0 {m : Nat} {E : Tm} (hE : WNF (.Xi m E)) (hE0 : E ≠ .zero
     | none => exact Or.inl rfl
     | some p =>
       dsimp only
-      by_cases h1 : ltB p (SeqD.app (.Xi m E) (.xi m) (preT (info E).sums) (lastT (info E).sums)
-          (lastS (info E).sums) .zero .zero).first = true
+      by_cases h1 : ltB p (app (.Xi m E) (some m) (preT (info E).2) (lastT (info E).2) (lastS (info E).2) .zero).first = true
       · left; rw [ite_eq_left h1]
       · right
         refine ⟨p, rfl, ?_⟩

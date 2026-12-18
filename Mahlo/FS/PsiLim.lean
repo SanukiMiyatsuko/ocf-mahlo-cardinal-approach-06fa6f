@@ -30,10 +30,14 @@ theorem validR_iff {π A : Tm} : validR π A = true ↔ ∀ δ, argR? π = some 
   | none => simp
   | some δ => simp [ltB_iff]
 
-theorem combine_psi_zero {π c x : Tm} (pre : List Tm) (hc : WNF c) (hx : WNF x) :
-    combine (.psi π) pre c .zero x = oadd (ofSummands pre) (oadd c x) := by
+theorem arg_none {c x : Tm} (pre : List Tm) (hc : WNF c) (hx : WNF x) :
+    arg none pre c x = oadd (ofSummands pre) (oadd c x) := by
   show oadd (ofSummands pre) (nsum (oadd c x) .zero) = _
   rw [nsum_zero _ (wnf_oadd hc hx)]
+
+theorem ap_none {π c x : Tm} (pre : List Tm) (hc : WNF c) (hx : WNF x) :
+    ap π none pre c x = .Psi π (oadd (ofSummands pre) (oadd c x)) :=
+  congrArg (Tm.Psi π) (arg_none pre hc hx)
 
 theorem isSucc_of_last {X R : Tm} {pre : List Tm} (hsX : summands X = pre ++ [R])
     (hRp : isPrincipal R = true) : isSucc X = isSucc R := by
@@ -100,11 +104,10 @@ theorem lt_pre_of_tail_none {X δ R : Tm} {pre : List Tm} (hX : WNF X)
     rw [hs]
     exact ⟨by simp, by simp⟩
 
-/-- 素の近似（対角化の調整なし）の `mkApp` と、調整 `c` の性質 -/
-theorem mkApp_plain {π X R : Tm} {pre : List Tm} {r : SeqD} (ht : WNF (.Psi π X))
+/-- 近似の調整 `c = adjOf π pre` の性質 -/
+theorem adjOf_ok {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
     (hsX : summands X = pre ++ [R]) (hns : ¬ isSucc X = true) (x0 : Tm) :
-    ∃ c, mkApp π (.psi π) pre R r zero zero = some (.app π (.psi π) pre R r zero c) ∧
-      AdjOK π pre R x0 c := by
+    ∃ c, c = adjOf π pre ∧ AdjOK π pre R x0 c := by
   have hP := ht.psi
   have hX := hP.aF
   have hπ := hP.piF
@@ -118,11 +121,11 @@ theorem mkApp_plain {π X R : Tm} {pre : List Tm} {r : SeqD} (ht : WNF (.Psi π 
   have adj0 : (∀ x, WNF x → Le x0 x →
       validR π (oadd (ofSummands pre) (oadd .zero x)) = true) → AdjOK π pre R x0 .zero :=
     fun hv => ⟨WNF.zero, zero_lt hR0, fun _ _ _ _ _ _ _ => inC_zero _ _, hv⟩
-  unfold mkApp
-  simp only [ne_eq, not_true_eq_false, false_and, ↓reduceIte, Gen.tgt?]
-  split
-  · -- `pre` は下限の先頭部分でない
-    rename_i hrt
+  unfold adjOf
+  cases hrt0 : tailRaw (argR? π) pre with
+  | none =>
+    -- `pre` は下限の先頭部分でない
+    have hrt := hrt0
     refine ⟨.zero, rfl, adj0 (fun x hx _ => validR_iff.mpr (fun δ hδ => ?_))⟩
     obtain ⟨m, rfl⟩ := argR_some hδ
     rw [hδ] at hrt
@@ -130,7 +133,8 @@ theorem mkApp_plain {π X R : Tm} {pre : List Tm} {r : SeqD} (ht : WNF (.Psi π 
     have h1 := lt_pre_of_tail_none hX hsX hδF (hP.act m δ rfl) hrt
     exact lt_of_lt_of_leY hδF hPF (wnf_oadd hPF (wnf_oadd WNF.zero hx)) h1
       (le_oadd_leftW hPF (wnf_oadd WNF.zero hx))
-  · rename_i rt hrt
+  | some rt =>
+    have hrt := hrt0
     cases hδ : argR? π with
     | none => rw [hδ] at hrt; simp [tailRaw] at hrt
     | some δ =>
@@ -144,12 +148,6 @@ theorem mkApp_plain {π X R : Tm} {pre : List Tm} {r : SeqD} (ht : WNF (.Psi π 
         have := lt_tailRaw hX hX0 hP (by rw [e1, hδ]; exact hrt)
         rw [e2] at this
         exact this
-      have hleB : leB R rt = false := by
-        cases e : leB R rt with
-        | false => rfl
-        | true =>
-          exact absurd hlt (not_lt_of_leY hR.1 hrtF (le_of_ne_gtY hR.1 hrtF (leB_iff.mp e)))
-      simp only [hleB, Bool.false_eq_true, ↓reduceIte]
       -- `δ` の加数は `C(g, d)` に入る
       have hδsum : ∀ g d, inC δ g d = true → ∀ s, s ∈ summands rt → inC s g d = true :=
         fun g d hC s hs => inC_of_mem_summands hδF hC (by rw [hsδ]; exact List.mem_append_right _ hs)
@@ -171,54 +169,57 @@ theorem mkApp_plain {π X R : Tm} {pre : List Tm} {r : SeqD} (ht : WNF (.Psi π 
       rw [← hδe] at h1
       exact h1
 
-/-! ### 列の記述の形 -/
+/-! ### 列の形 -/
 
-theorem cs_lim {π X : Tm} (hX : WNF X) (hX0 : X ≠ .zero) (hs : ¬ isSucc X = true) :
-    cs π X = limitSeq π π (info X).sums := by
-  have hd : (lastS (info X).sums).dom ≠ .one := fun h => hs ((lastS_dom_one_iff hX hX0).mp h)
-  unfold cs cseq
-  rw [ite_eq_right hX0]
-  cases h : (lastS (info X).sums).dom with
-  | one => exact absurd h hd
-  | _ => rfl
-
-theorem cs_lim_eq {π X R : Tm} {pre : List Tm} (hX : WNF X) (hsX : summands X = pre ++ [R])
-    (hns : ¬ isSucc X = true) :
-    cs π X = ((mkApp π (.psi π) pre R (info R).seq zero zero).map outFix).getD .none := by
+/-- 標準形の極限 `X = pre + R` の崩壊の列：外に足す型で族の閉包を添字にする場合でなければ、素の近似 -/
+theorem cs_lim_app {π X R : Tm} {pre : List Tm} {c : Tm} (ht : WNF (.Psi π X))
+    (hsX : summands X = pre ++ [R]) (hns : ¬ isSucc X = true) (hc : c = adjOf π pre)
+    (h : ∀ m e, (info R).1.dom = .big (Xi m e) → ltB (Xi m e) π = true ∨ Xi m e = π ∨
+      ltB (Psi (Xi m e) (oadd (ofSummands pre) R)) (Psi π (oadd (ofSummands pre) R)) = false) :
+    cs π X = app π none pre R (info R).1 c none := by
+  have hX := ht.psi.aF
   have hX0 : X ≠ .zero := by intro e; rw [e] at hsX; simp [summands] at hsX
-  have e1 : preT (info X).sums = pre := by rw [preT_info, hsX, List.dropLast_concat]
-  have e2 : lastT (info X).sums = R := by rw [lastT_info, hsX]; simp
-  have e3 : lastS (info X).sums = (info R).seq := by rw [lastS_coh (coh_sums X), e2]
-  rw [cs_lim hX hX0 hns]
-  unfold limitSeq
-  rw [e1, e2, e3]
+  have e1 : preT (info X).2 = pre := by rw [preT_info, hsX, List.dropLast_concat]
+  have e2 : lastT (info X).2 = R := by rw [lastT_info, hsX]; simp
+  have e3 : lastS (info X).2 = (info R).1 := by rw [lastS_coh (coh_sums X), e2]
+  have hd : (lastS (info X).2).dom ≠ .one := fun h => hns ((lastS_dom_one_iff hX hX0).mp h)
+  have hb := not_blocked ht.psi hX0
+  subst hc
+  unfold cs cseq
+  dsimp only
+  rw [if_neg hX0]
+  split
+  · exact absurd ‹_› hd
+  · exact absurd ‹_› hd
+  · rename_i d π' hd'
+    rw [if_neg (by rw [hb]; simp), e1, e2, e3]
+    rw [e3] at hd'
+    split
+    · rename_i σ m e' hσ
+      rw [if_neg]
+      rcases h _ _ hσ with h' | h' | h' <;> simp [h']
+    · rfl
 
-/-- 塔の始点の置き換え（`outFix`）が働かない `app` -/
-theorem outFix_app_eq {τ : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} {P c : Tm}
-    (h : ∀ σ, r.dom = .big σ → ltB σ τ = true ∨ outsideMode τ σ g pre R = false ∨
-      ltB (Psi σ (oadd (ofSummands pre) R)) (Psi τ (oadd (ofSummands pre) R)) = false) :
-    outFix (.app τ g pre R r P c) = .app τ g pre R r P c := by
-  simp only [outFix]
-  cases hd : r.dom with
-  | big σ =>
-    cases σ with
-    | Xi m e =>
-      dsimp only
-      have hc : (!ltB (Xi m e) τ && outsideMode τ (Xi m e) g pre R &&
-          ltB (Psi (Xi m e) (oadd (ofSummands pre) R)) (Psi τ (oadd (ofSummands pre) R))) = false := by
-        rcases h _ hd with h' | h' | h' <;> simp [h']
-      rw [ite_eq_right (by rw [hc]; decide)]
-    | _ => rfl
-  | _ => rfl
-
-/-- 塔の始点の置き換えが働かない `mkApp` の結果 -/
-theorem cs_lim_app {π X R : Tm} {pre : List Tm} {c : Tm} (hX : WNF X) (hsX : summands X = pre ++ [R])
-    (hns : ¬ isSucc X = true)
-    (hmk : mkApp π (.psi π) pre R (info R).seq zero zero = some (.app π (.psi π) pre R (info R).seq zero c))
-    (h : ∀ σ, (info R).seq.dom = .big σ → ltB σ π = true ∨ outsideMode π σ (.psi π) pre R = false ∨
-      ltB (Psi σ (oadd (ofSummands pre) R)) (Psi π (oadd (ofSummands pre) R)) = false) :
-    cs π X = .app π (.psi π) pre R (info R).seq zero c := by
-  rw [cs_lim_eq hX hsX hns, hmk, Option.map_some, Option.getD_some, outFix_app_eq h]
+/-- 外に足す型で族の閉包を添字にする場合の列 -/
+theorem cs_lim_out {π X R : Tm} {pre : List Tm} {m : Nat} {e : Tm} (ht : WNF (.Psi π X))
+    (hsX : summands X = pre ++ [R]) (hns : ¬ isSucc X = true) (hd : (info R).1.dom = .big (.Xi m e))
+    (h1 : ltB (.Xi m e) π = false) (h2 : Xi m e ≠ π)
+    (h3 : ltB (Psi (Xi m e) (oadd (ofSummands pre) R)) (Psi π (oadd (ofSummands pre) R)) = true) :
+    cs π X = app π none pre R (info R).1 (adjOf π pre)
+      (some (famSeq (info R).1.fam (Xi m e) (some (maxO (frMax π (fun e' => maxColl (Xi m e) e' e')) (base (Xi m e)))))) := by
+  have hX := ht.psi.aF
+  have hX0 : X ≠ .zero := by intro e; rw [e] at hsX; simp [summands] at hsX
+  have e1 : preT (info X).2 = pre := by rw [preT_info, hsX, List.dropLast_concat]
+  have e2 : lastT (info X).2 = R := by rw [lastT_info, hsX]; simp
+  have e3 : lastS (info X).2 = (info R).1 := by rw [lastS_coh (coh_sums X), e2]
+  have hb := not_blocked ht.psi hX0
+  unfold cs cseq
+  dsimp only
+  rw [if_neg hX0, e3, hd]
+  dsimp only
+  rw [e1, e2] at hb ⊢
+  rw [if_neg (by rw [hb]; simp)]
+  simp [h1, h2, h3]
 
 /-! ### 近似 `Ψ_π(pre ⊕ (c ⊕ x))` -/
 
@@ -447,22 +448,22 @@ theorem inv_psi_lim_nat {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
   have hXn : NFL (pre ++ [R]) := by rw [← hsX]; exact nfl_summands hX
   have hPF := wnf_ofSummands (nfl_append_left hXn)
   have hRX : R ∈ summands X := by rw [hsX]; simp
-  have hr : (info R).seq.dom = .omega := hRd
-  have hfirst : (info R).seq.first = fundNat R 0 := by
-    unfold SeqD.first; rw [hr]; rfl
-  obtain ⟨c, hmk, hadj⟩ := mkApp_plain ht hsX hns ((info R).seq.first)
+  have hr : (info R).1.dom = .omega := hRd
+  have hfirst : (info R).1.first = fundNat R 0 := by
+    unfold Sq.first; rw [hr]; rfl
+  obtain ⟨c, hmk, hadj⟩ := adjOf_ok ht hsX hns ((info R).1.first)
   rw [hfirst] at hadj
-  have hcs : cs π X = .app π (.psi π) pre R (info R).seq zero c :=
-    cs_lim_app hX hsX hns hmk (fun σ hd => by rw [hr] at hd; cases hd)
+  have hcs : cs π X = app π none pre R (info R).1 c none :=
+    cs_lim_app ht hsX hns hmk (fun _ _ hd => by rw [hr] at hd; cases hd)
   have hdom : dom (.Psi π X) = .omega := by
     rw [dom_psi, hcs]
-    simp only [SeqD.dom, hr]
+    simp only [app, hr]
   have hxF : ∀ n, WNF (fundNat R n) := hRi.props.nf
   have hf : ∀ n, fundNat (.Psi π X) n = .Psi π (apx pre c (fundNat R n)) := by
     intro n
     rw [fundNat_psi, hcs]
-    simp only [SeqD.nat, hr]
-    exact congrArg (Tm.Psi π) (combine_psi_zero pre hadj.cF (hxF n))
+    simp only [app, hr]
+    exact ap_none pre hadj.cF (hxF n)
   have hmono0 : ∀ n, Le (fundNat R 0) (fundNat R n) := by
     intro n
     induction n with
@@ -544,22 +545,22 @@ theorem inv_psi_lim_big {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
   have hσF := hRP.σF
   have hσ0 := hRP.pos
   have hσns := not_isSucc_reg hRi.σreg
-  have hr : (info R).seq.dom = .big σ := hRd
-  have hfirst : (info R).seq.first = fundBig R .zero := by
-    unfold SeqD.first; rw [hr]; rfl
-  obtain ⟨c, hmk, hadj⟩ := mkApp_plain ht hsX hns ((info R).seq.first)
+  have hr : (info R).1.dom = .big σ := hRd
+  have hfirst : (info R).1.first = fundBig R .zero := by
+    unfold Sq.first; rw [hr]; rfl
+  obtain ⟨c, hmk, hadj⟩ := adjOf_ok ht hsX hns ((info R).1.first)
   rw [hfirst] at hadj
-  have hcs : cs π X = .app π (.psi π) pre R (info R).seq zero c :=
-    cs_lim_app hX hsX hns hmk (fun σ' hd => by rw [hr] at hd; cases hd; exact Or.inl (ltB_iff.mpr hσπ))
+  have hcs : cs π X = app π none pre R (info R).1 c none :=
+    cs_lim_app ht hsX hns hmk (fun _ _ hd => by rw [hr] at hd; cases hd; exact Or.inl (ltB_iff.mpr hσπ))
   have hdom : dom (.Psi π X) = .big σ := by
     rw [dom_psi, hcs]
-    simp only [SeqD.dom, hr, ltB_iff.mpr hσπ, ↓reduceIte]
+    simp only [app, hr, ltB_iff.mpr hσπ, ↓reduceIte]
   have hxF : ∀ ξ, WNF ξ → Lt ξ σ → WNF (fundBig R ξ) := hRP.nf
   have hf : ∀ ξ, WNF ξ → Lt ξ σ →
       fundBig (.Psi π X) ξ = .Psi π (apx pre c (fundBig R ξ)) := by
     intro ξ hξ hξσ
     rw [fundBig_psi, hcs]
-    exact congrArg (Tm.Psi π) (combine_psi_zero pre hadj.cF (hxF ξ hξ hξσ))
+    exact ap_none pre hadj.cF (hxF ξ hξ hξσ)
   have hmono0 : ∀ ξ, WNF ξ → Lt ξ σ → Le (fundBig R .zero) (fundBig R ξ) := by
     intro ξ hξ hξσ
     by_cases h0 : ξ = .zero

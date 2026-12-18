@@ -174,9 +174,9 @@ theorem natInv_psi_succ_xi_valid {m : Nat} {q X : Tm} (ht : WNF (.Psi (.Xi m q) 
   have hpred : pred X = predT X := rfl
   rw [hpred] at hcs
   have hfN : ∀ n, fundNat (.Psi (.Xi m q) X) n =
-      (mahloVK m q (info q).sums (.Xi m q) (some (.Psi (.Xi m q) (predT X)))).nat n := by
+      (mahloVK m q (info q).2 (.Xi m q) (some (.Psi (.Xi m q) (predT X)))).nat n := by
     intro n; rw [fundNat_psi, hcs]
-  have hdom' : (mahloVK m q (info q).sums (.Xi m q) (some (.Psi (.Xi m q) (predT X)))).dom = .omega := by
+  have hdom' : (mahloVK m q (info q).2 (.Xi m q) (some (.Psi (.Xi m q) (predT X)))).dom = .omega := by
     rw [← hcs, ← dom_psi]; exact hdom
   have hRinv : ∀ R, R ∈ summands q → Inv R := by
     intro R hR
@@ -188,8 +188,8 @@ theorem natInv_psi_succ_xi_valid {m : Nat} {q X : Tm} (ht : WNF (.Psi (.Xi m q) 
     (fun p' hp' _ _ => by cases hp'; exact seedHyp_valid hpF)
     (fun p' hp' he => by
       cases hp'
-      obtain ⟨A, hA⟩ := app_xi_first (τ := .Xi m q) (m := m) (pre := preT (info q).sums)
-        (R := lastT (info q).sums) (r := lastS (info q).sums) (P := .zero) (c := .zero)
+      obtain ⟨A, hA⟩ := app_xi_first (τ := .Xi m q) (m := m) (pre := preT (info q).2)
+        (R := lastT (info q).2) (r := lastS (info q).2) (P := .zero)
       rw [hA] at he; cases he)
     hdom'
   obtain ⟨hk, hqC⟩ := (baseOf_xi_iff m q _).mp (base_selfY hpF)
@@ -202,7 +202,7 @@ theorem natInv_psi_succ_xi_valid {m : Nat} {q X : Tm} (ht : WNF (.Psi (.Xi m q) 
   have hqXlt : Lt q X := lt_transY hqF (predT_WNF hXF hs) hXF hqX (lt_predT hXF hs)
   have hρCt : inC (.Xi m q) X (.Psi (.Xi m q) X) = true := inC_xi_iff.mpr (Or.inr ⟨hqCt, hqXlt⟩)
   have hρt : ¬ Lt (.Xi m q) (.Psi (.Xi m q) X) := Lt.asymmY ht hρ (lt_psi_targetY ht)
-  have hyt : ∀ n, Lt ((mahloVK m q (info q).sums (.Xi m q) (some (.Psi (.Xi m q) (predT X)))).nat n)
+  have hyt : ∀ n, Lt ((mahloVK m q (info q).2 (.Xi m q) (some (.Psi (.Xi m q) (predT X)))).nat n)
       (.Psi (.Xi m q) X) := by
     intro n
     have hyC := F.ub X _ n hXF hX0 (Cut.of_wnf ht) hρCt hρt (fun p' hp' => by
@@ -210,7 +210,7 @@ theorem natInv_psi_succ_xi_valid {m : Nat} {q X : Tm} (ht : WNF (.Psi (.Xi m q) 
     exact coll_psiY ht (F.F n) hyC (F.ltρ n)
   -- 共終性
   have hcof : ∀ x, WNF x → Lt x (.Psi (.Xi m q) X) →
-      ∃ n, Lt x ((mahloVK m q (info q).sums (.Xi m q) (some (.Psi (.Xi m q) (predT X)))).nat n) := by
+      ∃ n, Lt x ((mahloVK m q (info q).2 (.Xi m q) (some (.Psi (.Xi m q) (predT X)))).nat n) := by
     refine cof_nat (t := .Psi (.Xi m q) X) F.F F.mono (fun x hx hxt N hN => ?_)
     have hy0 := F.seed _ rfl
     have hlev : lev x ≤ m := by have := lev_le_of_lt_gen hxt; simpa [lev] using this
@@ -353,9 +353,9 @@ theorem bigInv_psi_succ_xi_valid {m : Nat} {q X σ : Tm} (ht : WNF (.Psi (.Xi m 
   have hpred : pred X = predT X := rfl
   rw [hpred] at hcs
   have hfB0 : ∀ ξ, fundBig (.Psi (.Xi m q) X) ξ =
-      (mahloVK m q (info q).sums (.Xi m q) (some (.Psi (.Xi m q) (predT X)))).big ξ := by
+      (mahloVK m q (info q).2 (.Xi m q) (some (.Psi (.Xi m q) (predT X)))).big ξ := by
     intro ξ; rw [fundBig_psi, hcs]
-  have hdom' : (mahloVK m q (info q).sums (.Xi m q) (some (.Psi (.Xi m q) (predT X)))).dom = .big σ := by
+  have hdom' : (mahloVK m q (info q).2 (.Xi m q) (some (.Psi (.Xi m q) (predT X)))).dom = .big σ := by
     rw [← hcs, ← dom_psi]; exact hdom
   have hRinv : ∀ R, R ∈ summands q → Inv R := by
     intro R hR
@@ -376,8 +376,8 @@ theorem bigInv_psi_succ_xi_valid {m : Nat} {q X σ : Tm} (ht : WNF (.Psi (.Xi m 
     (fun p' hp' _ _ => by cases hp'; exact seedHyp_valid hpF)
     (fun p' hp' he => by
       cases hp'
-      obtain ⟨A, hA⟩ := app_xi_first (τ := .Xi m q) (m := m) (pre := preT (info q).sums)
-        (R := lastT (info q).sums) (r := lastS (info q).sums) (P := .zero) (c := .zero)
+      obtain ⟨A, hA⟩ := app_xi_first (τ := .Xi m q) (m := m) (pre := preT (info q).2)
+        (R := lastT (info q).2) (r := lastS (info q).2) (P := .zero)
       rw [hA] at he; cases he)
     hdom'
   -- `σ` の位置
@@ -390,10 +390,10 @@ theorem bigInv_psi_succ_xi_valid {m : Nat} {q X σ : Tm} (ht : WNF (.Psi (.Xi m 
   have hbσ := base_lt hσF F.σreg
   have hy0F := F.F .zero WNF.zero hσ0
   have hyp : ∀ ξ, WNF ξ → Lt ξ σ →
-      Lt (.Psi (.Xi m q) (predT X)) ((mahloVK m q (info q).sums (.Xi m q)
+      Lt (.Psi (.Xi m q) (predT X)) ((mahloVK m q (info q).2 (.Xi m q)
         (some (.Psi (.Xi m q) (predT X)))).bigRaw ξ) := fun ξ hξ hξσ =>
     lt_of_lt_of_leY hpF hy0F (F.F ξ hξ hξσ) (F.seed _ rfl) (F.le0 hξ hξσ)
-  have hσy : ∀ ξ, WNF ξ → Lt ξ σ → Lt σ ((mahloVK m q (info q).sums (.Xi m q)
+  have hσy : ∀ ξ, WNF ξ → Lt ξ σ → Lt σ ((mahloVK m q (info q).2 (.Xi m q)
       (some (.Psi (.Xi m q) (predT X)))).bigRaw ξ) := fun ξ hξ hξσ =>
     lt_transY hσF hpF (F.F ξ hξ hξσ) hσp (hyp ξ hξ hξσ)
   -- 列の項は `t` 未満
@@ -406,7 +406,7 @@ theorem bigInv_psi_succ_xi_valid {m : Nat} {q X σ : Tm} (ht : WNF (.Psi (.Xi m 
   have hρCt : inC (.Xi m q) X (.Psi (.Xi m q) X) = true := inC_xi_iff.mpr (Or.inr ⟨hqCt, hqXlt⟩)
   have hρt : ¬ Lt (.Xi m q) (.Psi (.Xi m q) X) := Lt.asymmY ht hρ (lt_psi_targetY ht)
   have hcutt := Cut.of_wnf ht
-  have hyt : ∀ ξ, WNF ξ → Lt ξ σ → Lt ((mahloVK m q (info q).sums (.Xi m q)
+  have hyt : ∀ ξ, WNF ξ → Lt ξ σ → Lt ((mahloVK m q (info q).2 (.Xi m q)
       (some (.Psi (.Xi m q) (predT X)))).bigRaw ξ) (.Psi (.Xi m q) X) := by
     intro ξ hξ hξσ
     have hyC := F.ub X _ ξ hXF hX0 hcutt hξ hξσ
@@ -416,7 +416,7 @@ theorem bigInv_psi_succ_xi_valid {m : Nat} {q X σ : Tm} (ht : WNF (.Psi (.Xi m 
     exact coll_psiY ht (F.F ξ hξ hξσ) hyC (F.ltρ ξ hξ hξσ)
   -- 添字での共終性
   have hcloS : ∀ ξ, WNF ξ → Lt .zero ξ → Lt ξ σ → ∀ x, WNF x → Lt x (.Psi (.Xi m q) X) →
-      (∀ f, f ∈ lfr σ x → Lt f ξ) → Lt x ((mahloVK m q (info q).sums (.Xi m q)
+      (∀ f, f ∈ lfr σ x → Lt f ξ) → Lt x ((mahloVK m q (info q).2 (.Xi m q)
         (some (.Psi (.Xi m q) (predT X)))).bigRaw ξ) := by
     intro ξ hξ hξ0 hξσ x
     induction x using size_induction with
@@ -427,7 +427,7 @@ theorem bigInv_psi_succ_xi_valid {m : Nat} {q X σ : Tm} (ht : WNF (.Psi (.Xi m 
     by_cases hxσ : Lt x σ
     · have h1 := hfr x (by rw [lfr_of_lt hxσ]; exact List.mem_singleton.mpr rfl)
       exact lt_transY hx hξ hyξ h1 (F.ge ξ hξ hξσ)
-    have hpart : ∀ w, w ∈ parF x → Lt w ((mahloVK m q (info q).sums (.Xi m q)
+    have hpart : ∀ w, w ∈ parF x → Lt w ((mahloVK m q (info q).2 (.Xi m q)
         (some (.Psi (.Xi m q) (predT X)))).bigRaw ξ) := fun w hw => by
       have hwx := parF_lt hx hw
       have hwF := hx.of_mem_subs (parF_mem_subs hw)
@@ -480,14 +480,14 @@ theorem bigInv_psi_succ_xi_valid {m : Nat} {q X σ : Tm} (ht : WNF (.Psi (.Xi m 
         · exact lt_of_lt_of_leY hx hy0F hyξ (lt_of_le_of_ltY hx (wnf_kTerm _) hy0F h F.bot) hy0ξ
   -- 隙間
   have hgapS : ∀ ξ, WNF ξ → Lt ξ σ → ∀ v, v ∈ subs (Tm.Psi (.Xi m q) X) → v ≠ .Psi (.Xi m q) X →
-      Lt v (.Psi (.Xi m q) X) → Lt v ((mahloVK m q (info q).sums (.Xi m q)
+      Lt v (.Psi (.Xi m q) X) → Lt v ((mahloVK m q (info q).2 (.Xi m q)
         (some (.Psi (.Xi m q) (predT X)))).bigRaw ξ) := by
     intro ξ hξ hξσ v hv hne hvt
     have h1 := gap_psi_pred ht hs (fun e => by cases e) v hv hne hvt
     exact lt_transY (ht.of_mem_subs hv) hpF (F.F ξ hξ hξσ) h1 (hyp ξ hξ hξσ)
-  suffices Hraw : BigInvF (.Psi (.Xi m q) X) σ (fun ξ => (mahloVK m q (info q).sums (.Xi m q)
+  suffices Hraw : BigInvF (.Psi (.Xi m q) X) σ (fun ξ => (mahloVK m q (info q).2 (.Xi m q)
       (some (.Psi (.Xi m q) (predT X)))).bigRaw ξ) by
-    have he : fundBig (.Psi (.Xi m q) X) = fun ξ => limX ξ ((mahloVK m q (info q).sums (.Xi m q)
+    have he : fundBig (.Psi (.Xi m q) X) = fun ξ => limX ξ ((mahloVK m q (info q).2 (.Xi m q)
         (some (.Psi (.Xi m q) (predT X)))).bigRaw ξ) := funext fun ξ => by
       rw [hfB0, mahloVK_big hdom']
     show BigInvF _ _ _

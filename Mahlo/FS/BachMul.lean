@@ -50,7 +50,7 @@ theorem binv_psi_zero {c : Tm} (h : WNF (.Psi (.Om c) .zero)) : BInv (.Psi (.Om 
   · cases e
     have hc0 : c ≠ .zero := by
       intro e; rw [e] at hs; cases hs
-    have hcs : cs (Om c) zero = .mul (omOf (pred c)) 2 := by rw [cs_zero_om, ite_eq_right hc0]
+    have hcs : cs (Om c) zero = mulS (omOf (pred c)) := by rw [cs_zero_om, ite_eq_right hc0]
     have hdom : dom (.Psi (.Om c) .zero) = .omega := by rw [dom_psi, hcs]; rfl
     have hf : ∀ n, fundNat (.Psi (.Om c) .zero) n = mulNat (omOf (predT c)) (n + 2) := by
       intro n; rw [fundNat_psi, hcs]; rfl

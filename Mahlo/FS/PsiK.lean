@@ -37,26 +37,23 @@ theorem fr_inC_of_tgt {π g d : Tm} (hπ : WNF π) (hT : IsTgt π) (hg : WNF g) 
 
 /-! ### 列の記述の評価（`canonK`） -/
 
-theorem gam_K_zero {π : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : SeqD} {c P : Tm}
-    (hcan : canonK (.M m) (.psi π) pre R = true) :
-    gam π (.M m) (.psi π) pre R r c P 0 = kTop π m pre R r := by
-  simp only [gam, hcan, ↓reduceIte]
+/-- `M_m` の対角化で、近似が `M_m⁺` を越えうる（`diag` の中の条件） -/
+abbrev kOld (m : Nat) (pre : List Tm) (R : Tm) : Bool := leB (succM m) (oadd (ofSummands pre) R)
 
-theorem gam_K_succ {π : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : SeqD} {c P : Tm}
-    (hcan : canonK (.M m) (.psi π) pre R = true) (k : Nat) :
-    gam π (.M m) (.psi π) pre R r c P (k + 1) =
-      col (.M m) (oadd (ofSummands pre) (r.big (gam π (.M m) (.psi π) pre R r c P k))) k := by
-  simp only [gam, hcan, ↓reduceIte]
+/-- 正準な塔：`γ_0 = kTop`、`γ_{k+1} = col M_m (pre ⊕ r[γ_k]) k` -/
+def gK (π : Tm) (m : Nat) (pre : List Tm) (R : Tm) (r : Sq) : Nat → Tm :=
+  itr (fun k γ => col (.M m) (oadd (ofSummands pre) (r.big γ)) k) (kTop π m pre R r)
 
 theorem col_M_le {m k : Nat} {δ : Tm} (h : leB δ (succM m) = true) : col (.M m) δ k = .Xi m δ := by
   simp only [col, h, ↓reduceIte]
 
-theorem nat_app_K {π : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : SeqD} {c : Tm}
-    (hd : r.dom = .big (.M m)) (hlt : ltB (.M m) π = false) (hcan : canonK (.M m) (.psi π) pre R = true)
-    (n : Nat) :
-    (SeqD.app π (.psi π) pre R r .zero c).nat n =
-      .Psi π (combine (.psi π) pre c .zero (r.big (gam π (.M m) (.psi π) pre R r c .zero n))) := by
-  simp only [SeqD.nat, hd, hlt, Bool.false_eq_true, ↓reduceIte, argOf, hcan, Gen.ap]
+theorem nat_app_K {π : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : Sq} {c : Tm}
+    (hd : r.dom = .big (.M m)) (hlt : ltB (.M m) π = false) (hold : kOld m pre R = false) (n : Nat) :
+    (app π none pre R r c).nat n = .Psi π (arg none pre c (r.big (gK π m pre R r n))) := by
+  simp only [app, hd, hlt, Bool.false_eq_true, ↓reduceIte, diag]
+  simp only [kOld] at hold
+  simp only [hold, Bool.false_eq_true, ↓reduceIte]
+  rfl
 
 /-! ### 補題 -/
 
@@ -121,33 +118,29 @@ theorem inv_psi_diag_K {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi �
     · exact absurd h hMπ
   have htM : Lt (.Psi π X) (.M m) := lt_transY ht hπ hMF (lt_psi_targetY ht) hπM
   have hMR : Le (.M m) R := hRi.σle
-  have hr : (info R).seq.dom = .big (.M m) := hRd
+  have hr : (info R).1.dom = .big (.M m) := hRd
   have hlt : ltB (.M m) π = false := by
     cases e : ltB (.M m) π with
     | false => rfl
     | true => exact absurd (ltB_iff.mp e) hMπ
-  have hcan : canonK (.M m) (.psi π) pre R = true := by
-    show (!kOld m pre R) = true
-    rw [hold]; rfl
   have hXe : X = oadd (ofSummands pre) R := eq_oadd_of_summands hX hsX
   have hXS : Lt X (succM m) := by
     have h1 : leB (succM m) X = false := by rw [hXe]; exact hold
     exact lt_of_leB_false (WNF.succM hm) hX h1
   -- 始点と調整 `c`
-  obtain ⟨hG0F, hG0M, hG0C⟩ := kTop_spec (pre := pre) (R := R) (r := (info R).seq) hm hπ hπM
-  obtain ⟨c, hmk, hadj⟩ := mkApp_plain ht hsX hns (fundBig R (kTop π m pre R (info R).seq))
-  have hcs : cs π X = .app π (.psi π) pre R (info R).seq zero c :=
-    cs_lim_app hX hsX hns hmk (fun σ hd => by
-      rw [hr] at hd; cases hd; exact Or.inr (Or.inl hold))
+  obtain ⟨hG0F, hG0M, hG0C⟩ := kTop_spec (pre := pre) (R := R) (r := (info R).1) hm hπ hπM
+  obtain ⟨c, hmk, hadj⟩ := adjOf_ok ht hsX hns (fundBig R (kTop π m pre R (info R).1))
+  have hcs : cs π X = app π none pre R (info R).1 c none :=
+    cs_lim_app ht hsX hns hmk (fun _ _ hd => by rw [hr] at hd; cases hd)
   have hdom : dom (.Psi π X) = .omega := by
-    rw [dom_psi, hcs]; simp only [SeqD.dom, hr, hlt, Bool.false_eq_true, ↓reduceIte]
+    rw [dom_psi, hcs]; simp only [app, hr, hlt, Bool.false_eq_true, ↓reduceIte]
   -- 塔
-  obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gam π (.M m) (.psi π) pre R (info R).seq c .zero := ⟨_, rfl⟩
-  have hγ0 : γ 0 = kTop π m pre R (info R).seq := by rw [hγdef]; exact gam_K_zero hcan
+  obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gK π m pre R (info R).1 := ⟨_, rfl⟩
+  have hγ0 : γ 0 = kTop π m pre R (info R).1 := by rw [hγdef]; rfl
   have hγS' : ∀ n, γ (n + 1) = col (.M m) (oadd (ofSummands pre) (fundBig R (γ n))) n := by
-    intro n; rw [hγdef]; exact gam_K_succ hcan n
-  have hfN : ∀ n, fundNat (.Psi π X) n = .Psi π (combine (.psi π) pre c .zero (fundBig R (γ n))) := by
-    intro n; rw [fundNat_psi, hcs, hγdef]; exact nat_app_K hr hlt hcan n
+    intro n; rw [hγdef]; rfl
+  have hfN : ∀ n, fundNat (.Psi π X) n = .Psi π (arg none pre c (fundBig R (γ n))) := by
+    intro n; rw [fundNat_psi, hcs, hγdef]; exact nat_app_K hr hlt hold n
   have hadj' : AdjOK π pre R (fundBig R (γ 0)) c := by rw [hγ0]; exact hadj
   -- `B ξ = pre ⊕ R[ξ]`
   have hxF : ∀ ξ, WNF ξ → Lt ξ (.M m) → WNF (fundBig R ξ) := fun ξ hξ hξM => hRP.nf ξ hξ hξM
@@ -202,7 +195,7 @@ theorem inv_psi_diag_K {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi �
     · exact Or.inr (hRP.mono _ _ (hγF 0) (hγF n) h (hγM n))
   -- `t` の近似
   have hf : ∀ n, fundNat (.Psi π X) n = .Psi π (apx pre c (fundBig R (γ n))) := fun n => by
-    rw [hfN n, combine_psi_zero pre hadj.cF (hxF _ (hγF n) (hγM n))]
+    rw [hfN n, arg_none pre hadj.cF (hxF _ (hγF n) (hγM n))]
   have hcore := fun (n : Nat) => approx_core (π := π) ht hsX hadj.cF hadj.cR (hxF _ (hγF n) (hγM n))
     (hRP.lt _ (hγF n) (hγM n))
     (fun v hv hne hlt' => hRi.gapP hR.2 (γ n) v (hγF n) (hγM n) hv hne hlt')
@@ -289,7 +282,7 @@ theorem inv_psi_diag_K {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi �
   -- 目標の前線の元は塔の下：障害は塔の 1 段目未満
   have hs1 : ∀ s, kNeed m π (oadd (ofSummands pre) R) = some s → Lt s (γ 1) := by
     intro s hs
-    rcases kTop_cases π m pre R (info R).seq with ⟨hN, -⟩ | ⟨s', hs', h⟩
+    rcases kTop_cases π m pre R (info R).1 with ⟨hN, -⟩ | ⟨s', hs', h⟩
     · rw [hs] at hN; cases hN
     · rw [hs] at hs'
       cases hs'

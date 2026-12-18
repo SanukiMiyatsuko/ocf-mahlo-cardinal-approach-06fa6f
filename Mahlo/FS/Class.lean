@@ -62,6 +62,7 @@ inductive Cof (A : Type) where
   | one
   | omega
   | big (σ : A)
+  deriving DecidableEq
 
 /-- 基本列が満たす性質 -/
 class FS (A : Type) [DecidableEq A] [LT A] [DecidableLT A] [Well_Order A] where

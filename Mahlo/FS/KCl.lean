@@ -1,9 +1,9 @@
 import Mahlo.FS.XiIter
 
-/-! 閉じた点の探索（`maxCl`・`frCl`）の仕様と、見える閉じた点が全て与えられた点以下の項（`CF`）。
+/-! 閉じた点の探索（`maxColl`・`frMax`）の仕様と、見える閉じた点が全て与えられた点以下の項（`CF`）。
 
 閉じた点は `x` 以上の節点だけを通って見えるもの（`selfVis`）に限るので、成分の所属（`inC_of_selfVis`）が
-受け継がれる。外に足す型の対角化の種（`a2Seed`：目標の前線の中で見える `Ψ_σ(·)` の最大のもの）に使う。 -/
+受け継がれる。外に足す型の対角化の種（目標の前線の中で見える `Ψ_σ(·)` の最大のもの）に使う。 -/
 
 namespace MahloOCF.FS
 
@@ -182,7 +182,7 @@ theorem selfVis_of_fr {w u R : Tm} (hR : WNF R) (hwF : WNF w) (hv : selfVis w u 
       · exact Or.inr ⟨hup hP.piF h, Or.inl (selfVis_of_fr hR hwF hv hle hP.piF h)⟩
       · exact Or.inr ⟨hup hP.aF h, Or.inr (selfVis_of_fr hR hwF hv hle hP.aF h)⟩
 
-/-! ### `maxOpt`・`maxCl` -/
+/-! ### `maxOpt`・`maxColl` -/
 
 theorem maxOpt_cases {P Q : Option Tm} {x : Tm} (h : maxOpt P Q = some x) : P = some x ∨ Q = some x := by
   unfold maxOpt at h
@@ -214,30 +214,31 @@ theorem maxOpt_ge_r {P Q : Option Tm} {q : Tm} (hQ : Q = some q) (hq : WNF q)
     · exact ⟨q, by simp [maxOpt, h], Or.inl rfl⟩
     · exact ⟨p, by simp [maxOpt, h], le_of_not_ltY (hP p rfl) hq fun h' => h (ltB_iff.mpr h')⟩
 
+/-- `σ` への崩壊の節点 -/
+def collOf (σ : Tm) : Tm → Bool
+  | Psi ρ _ => ρ == σ
+  | _ => false
+
+/-- 外に足す型の対角化の族の閉包の種：目標 `τ` の前線の中で見える `Ψ_σ(·)` の最大のもの（無ければ始点） -/
+abbrev a2Seed (σ τ : Tm) : Tm := maxO (frMax τ (fun e => maxColl σ e e)) (base σ)
+
 /-- 閉じた点の探索の仕様 -/
-theorem maxCl_spec {cl : Tm → Bool} {ub G : Tm} : ∀ {e : Tm}, maxCl cl ub e = some G →
-    G ∈ subs e ∧ cl G = true ∧ leB G ub = true ∧ selfVis G ub = true ∧
+theorem maxColl_spec {σ ub G : Tm} : ∀ {e : Tm}, maxColl σ ub e = some G →
+    G ∈ subs e ∧ collOf σ G = true ∧ leB G ub = true ∧ selfVis G ub = true ∧
       ((∃ m a, G = .Xi m a) ∨ ∃ p a, G = .Psi p a)
-  | .zero, h | .M _, h => by simp [maxCl] at h
+  | .zero, h | .M _, h => by simp [maxColl] at h
   | .plus a b, h => by
     rcases maxOpt_cases h with h | h
-    · obtain ⟨h1, h2⟩ := maxCl_spec h
+    · obtain ⟨h1, h2⟩ := maxColl_spec h
       exact ⟨subs_plus_l h1, h2⟩
-    · obtain ⟨h1, h2⟩ := maxCl_spec h
+    · obtain ⟨h1, h2⟩ := maxColl_spec h
       exact ⟨subs_plus_r h1, h2⟩
   | .Om a, h => by
-    obtain ⟨h1, h2⟩ := maxCl_spec (e := a) h
+    obtain ⟨h1, h2⟩ := maxColl_spec (e := a) h
     exact ⟨subs_om h1, h2⟩
   | .Xi m' a, h => by
-    rcases maxOpt_cases h with h | h
-    · split at h
-      · rename_i hc
-        simp only [Bool.and_eq_true, Option.some.injEq] at hc h
-        subst h
-        exact ⟨self_mem_subs _, hc.1.1, hc.1.2, hc.2, Or.inl ⟨m', a, rfl⟩⟩
-      · cases h
-    · obtain ⟨h1, h2⟩ := maxCl_spec h
-      exact ⟨subs_xi h1, h2⟩
+    obtain ⟨h1, h2⟩ := maxColl_spec (e := a) h
+    exact ⟨subs_xi h1, h2⟩
   | .Psi p a, h => by
     rcases maxOpt_cases h with h | h
     · split at h
@@ -247,93 +248,80 @@ theorem maxCl_spec {cl : Tm → Bool} {ub G : Tm} : ∀ {e : Tm}, maxCl cl ub e 
         exact ⟨self_mem_subs _, hc.1.1, hc.1.2, hc.2, Or.inr ⟨p, a, rfl⟩⟩
       · cases h
     · rcases maxOpt_cases h with h | h
-      · obtain ⟨h1, h2⟩ := maxCl_spec h
+      · obtain ⟨h1, h2⟩ := maxColl_spec h
         exact ⟨subs_psi_p h1, h2⟩
-      · obtain ⟨h1, h2⟩ := maxCl_spec h
+      · obtain ⟨h1, h2⟩ := maxColl_spec h
         exact ⟨subs_psi_a h1, h2⟩
 
-theorem maxCl_wnf {cl : Tm → Bool} {ub e : Tm} (he : WNF e) (G : Tm) (h : maxCl cl ub e = some G) :
-    WNF G :=
-  he.of_mem_subs (maxCl_spec h).1
+theorem maxColl_wnf {σ ub e : Tm} (he : WNF e) (G : Tm) (h : maxColl σ ub e = some G) : WNF G :=
+  he.of_mem_subs (maxColl_spec h).1
 
-/-- `maxCl` は見える閉じた点以上 -/
-theorem maxCl_ge {cl : Tm → Bool} {ub w : Tm} (hn : (∃ m a, w = .Xi m a) ∨ ∃ p a, w = .Psi p a)
-    (hwF : WNF w) (hwc : cl w = true) (hle : leB w ub = true) (hv : selfVis w ub = true) :
-    ∀ {e : Tm}, WNF e → w ∈ subs e → ∃ G, maxCl cl ub e = some G ∧ Le w G
+/-- `maxColl` は見える閉じた点以上 -/
+theorem maxColl_ge {σ ub w : Tm} (hwF : WNF w) (hwc : collOf σ w = true) (hle : leB w ub = true)
+    (hv : selfVis w ub = true) : ∀ {e : Tm}, WNF e → w ∈ subs e → ∃ G, maxColl σ ub e = some G ∧ Le w G
   | .zero, _, h | .M _, _, h => by
     simp only [subs, List.mem_singleton] at h
-    rcases hn with ⟨m, a, e⟩ | ⟨p, a, e⟩ <;> rw [e] at h <;> cases h
+    rw [h] at hwc; cases hwc
   | .plus a b, he, h => by
     obtain ⟨ha, hb, -, -⟩ := he.plus
     simp only [subs, List.mem_cons, List.mem_append] at h
     rcases h with rfl | h | h
-    · rcases hn with ⟨m, a', e⟩ | ⟨p, a', e⟩ <;> cases e
-    · obtain ⟨G, hG, hl⟩ := maxCl_ge hn hwF hwc hle hv ha h
-      obtain ⟨x, hx, hl'⟩ := maxOpt_ge_l hG (maxCl_wnf ha G hG) (maxCl_wnf hb)
-      refine ⟨x, hx, le_transY hwF (maxCl_wnf ha G hG) (he.of_mem_subs ?_) hl hl'⟩
+    · cases hwc
+    · obtain ⟨G, hG, hl⟩ := maxColl_ge hwF hwc hle hv ha h
+      obtain ⟨x, hx, hl'⟩ := maxOpt_ge_l hG (maxColl_wnf ha G hG) (maxColl_wnf hb)
+      refine ⟨x, hx, le_transY hwF (maxColl_wnf ha G hG) (he.of_mem_subs ?_) hl hl'⟩
       rcases maxOpt_cases hx with h' | h'
-      · exact subs_plus_l (maxCl_spec h').1
-      · exact subs_plus_r (maxCl_spec h').1
-    · obtain ⟨G, hG, hl⟩ := maxCl_ge hn hwF hwc hle hv hb h
-      obtain ⟨x, hx, hl'⟩ := maxOpt_ge_r hG (maxCl_wnf hb G hG) (maxCl_wnf ha)
-      refine ⟨x, hx, le_transY hwF (maxCl_wnf hb G hG) (he.of_mem_subs ?_) hl hl'⟩
+      · exact subs_plus_l (maxColl_spec h').1
+      · exact subs_plus_r (maxColl_spec h').1
+    · obtain ⟨G, hG, hl⟩ := maxColl_ge hwF hwc hle hv hb h
+      obtain ⟨x, hx, hl'⟩ := maxOpt_ge_r hG (maxColl_wnf hb G hG) (maxColl_wnf ha)
+      refine ⟨x, hx, le_transY hwF (maxColl_wnf hb G hG) (he.of_mem_subs ?_) hl hl'⟩
       rcases maxOpt_cases hx with h' | h'
-      · exact subs_plus_l (maxCl_spec h').1
-      · exact subs_plus_r (maxCl_spec h').1
+      · exact subs_plus_l (maxColl_spec h').1
+      · exact subs_plus_r (maxColl_spec h').1
   | .Om a, he, h => by
     simp only [subs, List.mem_cons] at h
     rcases h with rfl | h
-    · rcases hn with ⟨m, a', e⟩ | ⟨p, a', e⟩ <;> cases e
-    · show ∃ G, maxCl cl ub a = some G ∧ Le w G
-      exact maxCl_ge hn hwF hwc hle hv he.om.1 h
+    · cases hwc
+    · show ∃ G, maxColl σ ub a = some G ∧ Le w G
+      exact maxColl_ge hwF hwc hle hv he.om.1 h
   | .Xi m a, he, h => by
-    have haF := he.xi.2.1
-    have hr : ∀ x, maxCl cl ub (.Xi m a) = some x → x ∈ subs (.Xi m a) :=
-      fun x hx => (maxCl_spec hx).1
     simp only [subs, List.mem_cons] at h
     rcases h with rfl | h
-    · have e1 : (if cl (.Xi m a) && leB (.Xi m a) ub && selfVis (.Xi m a) ub then some (.Xi m a)
-          else none) = some (Tm.Xi m a) := by simp [hwc, hle, hv]
-      obtain ⟨x, hx, hl'⟩ := maxOpt_ge_l e1 he (maxCl_wnf haF)
-      exact ⟨x, hx, hl'⟩
-    · obtain ⟨G, hG, hl⟩ := maxCl_ge hn hwF hwc hle hv haF h
-      have hw0 : ∀ q, (if cl (.Xi m a) && leB (.Xi m a) ub && selfVis (.Xi m a) ub
-          then some (.Xi m a) else none) = some q → WNF q := fun q hp => by
-        split at hp
-        · cases hp; exact he
-        · cases hp
-      obtain ⟨x, hx, hl'⟩ := maxOpt_ge_r hG (maxCl_wnf haF G hG) hw0
-      exact ⟨x, hx, le_transY hwF (maxCl_wnf haF G hG) (he.of_mem_subs (hr x hx)) hl hl'⟩
+    · cases hwc
+    · show ∃ G, maxColl σ ub a = some G ∧ Le w G
+      exact maxColl_ge hwF hwc hle hv he.xi.2.1 h
   | .Psi p a, he, h => by
     have hP := he.psi
-    have hr : ∀ x, maxCl cl ub (.Psi p a) = some x → x ∈ subs (.Psi p a) :=
-      fun x hx => (maxCl_spec hx).1
-    have hw3 : ∀ q, maxOpt (maxCl cl ub p) (maxCl cl ub a) = some q → WNF q := by
+    have hr : ∀ x, maxColl σ ub (.Psi p a) = some x → x ∈ subs (.Psi p a) :=
+      fun x hx => (maxColl_spec hx).1
+    have hw3 : ∀ q, maxOpt (maxColl σ ub p) (maxColl σ ub a) = some q → WNF q := by
       intro q h'
       rcases maxOpt_cases h' with h'' | h''
-      · exact maxCl_wnf hP.piF q h''
-      · exact maxCl_wnf hP.aF q h''
-    have hw0 : ∀ q, (if cl (.Psi p a) && leB (.Psi p a) ub && selfVis (.Psi p a) ub
+      · exact maxColl_wnf hP.piF q h''
+      · exact maxColl_wnf hP.aF q h''
+    have hw0 : ∀ q, (if (p == σ) && leB (.Psi p a) ub && selfVis (.Psi p a) ub
         then some (.Psi p a) else none) = some q → WNF q := fun q hp => by
       split at hp
       · cases hp; exact he
       · cases hp
     simp only [subs, List.mem_cons, List.mem_append] at h
-    have hlast : ∀ {G : Tm}, WNF G → Le w G → maxOpt (maxCl cl ub p) (maxCl cl ub a) = some G →
-        ∃ G', maxCl cl ub (.Psi p a) = some G' ∧ Le w G' := fun hGF hl hG => by
+    have hlast : ∀ {G : Tm}, WNF G → Le w G → maxOpt (maxColl σ ub p) (maxColl σ ub a) = some G →
+        ∃ G', maxColl σ ub (.Psi p a) = some G' ∧ Le w G' := fun hGF hl hG => by
       obtain ⟨x, hx, hl'⟩ := maxOpt_ge_r hG hGF hw0
       exact ⟨x, hx, le_transY hwF hGF (he.of_mem_subs (hr x hx)) hl hl'⟩
     rcases h with rfl | h | h
-    · have e1 : (if cl (.Psi p a) && leB (.Psi p a) ub && selfVis (.Psi p a) ub then some (.Psi p a)
-          else none) = some (Tm.Psi p a) := by simp [hwc, hle, hv]
-      obtain ⟨x, hx, hl'⟩ := maxOpt_ge_l e1 he hw3
-      exact ⟨x, hx, hl'⟩
-    · obtain ⟨G, hG, hl⟩ := maxCl_ge hn hwF hwc hle hv hP.piF h
-      obtain ⟨x, hx, hl'⟩ := maxOpt_ge_l hG (maxCl_wnf hP.piF G hG) (maxCl_wnf hP.aF)
-      exact hlast (hw3 x hx) (le_transY hwF (maxCl_wnf hP.piF G hG) (hw3 x hx) hl hl') hx
-    · obtain ⟨G, hG, hl⟩ := maxCl_ge hn hwF hwc hle hv hP.aF h
-      obtain ⟨x, hx, hl'⟩ := maxOpt_ge_r hG (maxCl_wnf hP.aF G hG) (maxCl_wnf hP.piF)
-      exact hlast (hw3 x hx) (le_transY hwF (maxCl_wnf hP.aF G hG) (hw3 x hx) hl hl') hx
+    · have e1 : (if (p == σ) && leB (.Psi p a) ub && selfVis (.Psi p a) ub then some (.Psi p a)
+          else none) = some (Tm.Psi p a) := by
+        have hwc' : (p == σ) = true := hwc
+        simp [hwc', hle, hv]
+      exact maxOpt_ge_l e1 he hw3
+    · obtain ⟨G, hG, hl⟩ := maxColl_ge hwF hwc hle hv hP.piF h
+      obtain ⟨x, hx, hl'⟩ := maxOpt_ge_l hG (maxColl_wnf hP.piF G hG) (maxColl_wnf hP.aF)
+      exact hlast (hw3 x hx) (le_transY hwF (maxColl_wnf hP.piF G hG) (hw3 x hx) hl hl') hx
+    · obtain ⟨G, hG, hl⟩ := maxColl_ge hwF hwc hle hv hP.aF h
+      obtain ⟨x, hx, hl'⟩ := maxOpt_ge_r hG (maxColl_wnf hP.aF G hG) (maxColl_wnf hP.piF)
+      exact hlast (hw3 x hx) (le_transY hwF (maxColl_wnf hP.aF G hG) (hw3 x hx) hl hl') hx
 
 theorem foldr_maxOpt_spec {f : Tm → Option Tm} {x : Tm} : ∀ {l : List Tm},
     (l.map f).foldr maxOpt none = some x → ∃ e, e ∈ l ∧ f e = some x
@@ -364,32 +352,23 @@ theorem foldr_maxOpt_ge {f : Tm → Option Tm} {G : Tm} : ∀ {l : List Tm} {e :
       exact ⟨x', hx', le_transY (hf e (List.mem_cons_of_mem _ he') G h) (hw x hx) hF' hl hl'⟩
 
 /-- 目標の前線の中の閉じた点の最大性 -/
-theorem frCl_ge {cl : Tm → Bool} {τ e G' : Tm} (hτ : WNF τ) (he : e ∈ fr τ τ)
-    (h : maxCl cl e e = some G') :
-    ∃ e', e' ∈ fr τ τ ∧ maxCl cl e' e' = some (frCl cl τ) ∧ Le G' (frCl cl τ) := by
-  have hwf : ∀ e', e' ∈ frB τ τ → ∀ q, (fun e => maxCl cl e e) e' = some q → WNF q := fun e' he' q hq => by
+theorem frMax_ge {σ τ e G' : Tm} (hτ : WNF τ) (he : e ∈ fr τ τ) (h : maxColl σ e e = some G') :
+    ∃ x e', frMax τ (fun e => maxColl σ e e) = some x ∧ e' ∈ fr τ τ ∧ maxColl σ e' e' = some x ∧
+      Le G' x := by
+  have hwf : ∀ e', e' ∈ frB τ τ → ∀ q, (fun e => maxColl σ e e) e' = some q → WNF q := fun e' he' q hq => by
     rw [frB_eq_fr] at he'
-    exact maxCl_wnf (hτ.of_mem_subs (fr_spec he').1) q hq
-  obtain ⟨x, hx, hl⟩ := foldr_maxOpt_ge (f := fun e => maxCl cl e e) hwf (by rw [frB_eq_fr]; exact he) h
+    exact maxColl_wnf (hτ.of_mem_subs (fr_spec he').1) q hq
+  obtain ⟨x, hx, hl⟩ := foldr_maxOpt_ge (f := fun e => maxColl σ e e) hwf (by rw [frB_eq_fr]; exact he) h
   obtain ⟨e', he', hf⟩ := foldr_maxOpt_spec hx
   rw [frB_eq_fr] at he'
-  have e1 : frCl cl τ = x := by
-    unfold frCl
-    rw [hx]
-    rfl
-  rw [e1]
-  exact ⟨e', he', hf, hl⟩
+  exact ⟨x, e', hx, he', hf, hl⟩
 
-/-- `frCl` は目標の前線の中の閉じた点（なければ `0`） -/
-theorem frCl_spec {cl : Tm → Bool} {τ : Tm} :
-    frCl cl τ = .zero ∨ ∃ e, e ∈ fr τ τ ∧ maxCl cl e e = some (frCl cl τ) := by
-  unfold frCl
-  cases h : ((frB τ τ).map (fun e => maxCl cl e e)).foldr maxOpt none with
-  | none => exact Or.inl rfl
-  | some x =>
-    obtain ⟨e, he, hf⟩ := foldr_maxOpt_spec h
-    rw [frB_eq_fr] at he
-    exact Or.inr ⟨e, he, hf⟩
+/-- `frMax` の値は目標の前線の中の閉じた点 -/
+theorem frMax_spec {σ τ x : Tm} (h : frMax τ (fun e => maxColl σ e e) = some x) :
+    ∃ e, e ∈ fr τ τ ∧ maxColl σ e e = some x := by
+  obtain ⟨e, he, hf⟩ := foldr_maxOpt_spec h
+  rw [frB_eq_fr] at he
+  exact ⟨e, he, hf⟩
 
 /-! ### 閉じた点が始点以下の項 -/
 

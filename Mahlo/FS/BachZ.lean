@@ -22,76 +22,40 @@ theorem bigProps_mono_le {t σ : Tm} (h : BigProps t σ) {ξ η : Tm} (hξ : WNF
 def AdjShape (π : Tm) (pre : List Tm) (c : Tm) : Prop :=
   (c = .zero ∧ tailRaw (argR? π) pre = none) ∨ ∃ rt, tailRaw (argR? π) pre = some rt ∧ c = sc rt
 
-/-- `mkApp` の作る `app` の調整は標準形で、`0` か `rt + 1` -/
-theorem mkApp_psi_wnf {π : Tm} {pre : List Tm} {R : Tm} {r s : SeqD} (hπ : WNF π)
-    (h : mkApp π (.psi π) pre R r .zero .zero = some s) :
-    ∃ c, s = .app π (.psi π) pre R r .zero c ∧ WNF c ∧ AdjShape π pre c := by
-  unfold mkApp at h
-  simp only [ne_eq, not_true_eq_false, false_and, ↓reduceIte, Gen.tgt?] at h
-  split at h
-  · rename_i hrt
-    cases h; exact ⟨_, rfl, WNF.zero, Or.inl ⟨rfl, hrt⟩⟩
-  · rename_i rt hrt
-    split at h
-    · cases h
-    · cases h
-      refine ⟨_, rfl, succT_WNF ?_, Or.inr ⟨rt, hrt, rfl⟩⟩
-      cases hδ : argR? π with
-      | none => rw [hδ] at hrt; simp [tailRaw] at hrt
-      | some δ => rw [hδ] at hrt; exact wnf_tailRaw (wnf_argR hπ hδ) hrt
+/-- 調整 `adjOf` は `0` か `rt + 1` -/
+theorem adjOf_shape (π : Tm) (pre : List Tm) : AdjShape π pre (adjOf π pre) := by
+  unfold adjOf
+  cases h : tailRaw (argR? π) pre with
+  | none => exact Or.inl ⟨by simp [h], h⟩
+  | some rt => exact Or.inr ⟨rt, h, by simp [h]⟩
 
-/-- 対角化の添字の 0 番目（ψ への崩壊、種 `0`）：`0`・外に足す型（`σ` が `M` でない、`σ ≠ τ`）・`kTop` -/
-theorem gam0_psi_cases (τ σ : Tm) (pre : List Tm) (R : Tm) (r : SeqD) (c : Tm) :
-    gam τ σ (.psi τ) pre R r c .zero 0 = .zero ∨ ((∀ m, σ ≠ .M m) ∧ σ ≠ τ) ∨
-      ∃ m, σ = .M m ∧ gam τ σ (.psi τ) pre R r c .zero 0 = kTop τ m pre R r := by
-  simp only [gam]
+theorem adj_shape {π c : Tm} {pre : List Tm} (h : c = adjOf π pre) : AdjShape π pre c :=
+  h ▸ adjOf_shape π pre
+
+/-- 対角化（ψ への崩壊）の 0 番目は添字 `0` か `kTop` での近似 -/
+theorem diag_zero (π σ : Tm) (pre : List Tm) (R : Tm) (r : Sq) (c : Tm) :
+    ∃ γ, diag π σ none pre R r c 0 = ap π none pre c (r.big γ) ∧
+      (γ = .zero ∨ ∃ m, σ = .M m ∧ γ = kTop π m pre R r) := by
+  unfold diag
+  dsimp only
   split
-  · cases σ with
-    | M m => exact Or.inr (Or.inr ⟨m, rfl, rfl⟩)
-    | _ => exact Or.inl rfl
   · split
-    · rename_i hout
-      cases σ with
-      | M m => exact Or.inl rfl
-      | _ =>
-        refine Or.inr (Or.inl ⟨(fun m e => by cases e), fun e => ?_⟩)
-        subst e
-        simp [outsideMode, Gen.tgt?] at hout
-    · cases σ with
-      | M m => exact Or.inl rfl
-      | _ => exact Or.inl rfl
+    · exact ⟨_, rfl, Or.inl rfl⟩
+    · exact ⟨_, rfl, Or.inr ⟨_, rfl, rfl⟩⟩
+  · contradiction
+  · split
+    · exact ⟨_, rfl, Or.inl rfl⟩
+    · exact ⟨_, rfl, Or.inl rfl⟩
 
-theorem argOf_zeroP (τ σ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (c γ : Tm) :
-    argOf τ σ g pre R r c .zero γ = combine g pre c .zero (r.big γ) := by
-  unfold argOf
+/-- 対角化（ψ への崩壊）の項は近似の値 -/
+theorem diag_nat_psi (π σ : Tm) (pre : List Tm) (R : Tm) (r : Sq) (c : Tm) (n : Nat) :
+    ∃ γ, diag π σ none pre R r c n = ap π none pre c (r.big γ) := by
+  unfold diag
+  dsimp only
   split
-  · rfl
-  · split
-    · rfl
-    · simp only [ite_self]
-
-/-- `outFix` が `iapp` を作る条件 -/
-theorem outFix_iapp_cond {τ : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} {P c : Tm}
-    {g' : Gen} {pre' : List Tm} {r' : SeqD} {P' c' : Tm} {s : SeqD}
-    (h : outFix (.app τ g pre R r P c) = .iapp g' pre' r' P' c' s) :
-    ∃ m e, r.dom = .big (.Xi m e) ∧ ltB (.Xi m e) τ = false ∧ outsideMode τ (.Xi m e) g pre R = true ∧
-      ltB (.Psi (.Xi m e) (oadd (ofSummands pre) R)) (.Psi τ (oadd (ofSummands pre) R)) = true ∧
-      g' = g ∧ pre' = pre ∧ r' = r ∧ P' = P ∧ c' = c := by
-  simp only [outFix] at h
-  cases hd : r.dom with
-  | big σ =>
-    rw [hd] at h
-    cases σ with
-    | Xi m e =>
-      dsimp only at h
-      split at h
-      · rename_i hc
-        simp only [Bool.and_eq_true, Bool.not_eq_true'] at hc
-        cases h
-        exact ⟨m, e, rfl, hc.1.1, hc.1.2, hc.2, rfl, rfl, rfl, rfl, rfl⟩
-      · cases h
-    | _ => cases h
-  | _ => rw [hd] at h; cases h
+  · split <;> exact ⟨_, rfl⟩
+  · contradiction
+  · split <;> exact ⟨_, rfl⟩
 
 /-- `Ψ_σ(X) < Ψ_π(X)`（`π < σ`）なら `Ψ_π(X) < Ψ_σ(X)` でない -/
 theorem not_lt_psi_of_ltB {π σ X : Tm} (hπ : WNF π) (hσ : WNF σ) (hπσ : Lt π σ)
@@ -113,6 +77,19 @@ theorem not_lt_psi_of_ltB {π σ X : Tm} (hπ : WNF π) (hσ : WNF σ) (hπσ : 
 
 /-! ### 極限の引数の崩壊の 0 番目 -/
 
+/-- 外に足す型かどうかは決まる -/
+theorem out_or_not (σ π Y : Tm) :
+    (∃ k e, σ = .Xi k e ∧ σ ≠ π ∧ ltB (.Psi σ Y) (.Psi π Y) = true) ∨
+      ¬ ∃ k e, σ = .Xi k e ∧ σ ≠ π ∧ ltB (.Psi σ Y) (.Psi π Y) = true := by
+  cases σ with
+  | Xi k e =>
+    if h1 : Tm.Xi k e = π then exact Or.inr fun ⟨_, _, _, h, _⟩ => h h1
+    else
+      by_cases h2 : ltB (.Psi (.Xi k e) Y) (.Psi π Y) = true
+      · exact Or.inl ⟨k, e, rfl, h1, h2⟩
+      · exact Or.inr fun ⟨_, _, e', _, h⟩ => by cases e'; exact h2 h
+  | _ => exact Or.inr fun ⟨_, _, h, _⟩ => by cases h
+
 /-- 極限の引数の崩壊の 0 番目は `Ψ_π(pre ⊕ (c ⊕ x))`（`x ≥ R[0]`） -/
 theorem psi_lim_f0 {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X)) (hsX : summands X = pre ++ [R])
     (hns : ¬ isSucc X = true) :
@@ -126,146 +103,108 @@ theorem psi_lim_f0 {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X)) (hsX : s
   have hR0 : R ≠ .zero := by intro e; rw [e] at hR; cases hR.2
   have hRns : ¬ isSucc R = true := by rw [← isSucc_of_last hsX hR.2]; exact hns
   have hRi := inv_of R hR.1
-  have hcs := cs_lim_eq (π := π) hX hsX hns
-  cases hm : mkApp π (.psi π) pre R (info R).seq .zero .zero with
-  | none => exact absurd (by rw [hcs, hm]; rfl) (cs_ne_none ht)
-  | some s =>
-    obtain ⟨c, rfl, hcF, hcS⟩ := mkApp_psi_wnf hπ hm
-    rw [hm, Option.map_some, Option.getD_some] at hcs
-    cases hd : dom R with
-    | zero => exact absurd ((dom_eq_zero_iff hR.1).mp hd) hR0
-    | one => exact absurd ((dom_eq_one_iff hR.1).mp hd) hRns
-    | omega =>
-      have hr : (info R).seq.dom = .omega := hd
-      rw [outFix_app_eq (fun σ h => by rw [hr] at h; cases h)] at hcs
-      have hdt : dom (.Psi π X) = .omega := by rw [dom_psi, hcs]; simp only [SeqD.dom, hr]
-      have hxF : WNF (fundNat R 0) := (hRi.1 hd).props.nf 0
-      refine ⟨c, fundNat R 0, ?_, hcF, hxF, by rw [fund_zero_omega hd]; exact Or.inl rfl, hcS⟩
-      rw [fund_zero_omega hdt, fundNat_psi, hcs]
-      simp only [SeqD.nat, hr, Gen.ap]
-      exact congrArg (Tm.Psi π) (combine_psi_zero pre hcF hxF)
-    | big σ =>
-      have hr : (info R).seq.dom = .big σ := hd
-      have hB := hRi.2 σ hd
-      have hBP := hB.props
-      have hR0F : WNF (fundBig R .zero) := hBP.nf _ WNF.zero hBP.pos
-      have hfR : fund R .zero = fundBig R .zero := fund_zero_big hd
-      by_cases hσπ : Lt σ π
-      · have hlt : ltB σ π = true := ltB_iff.mpr hσπ
-        rw [outFix_app_eq (fun σ' h => by rw [hr] at h; cases h; exact Or.inl hlt)] at hcs
-        have hdt : dom (.Psi π X) = .big σ := by
-          rw [dom_psi, hcs]; simp only [SeqD.dom, hr, hlt, ↓reduceIte]
-        refine ⟨c, fundBig R .zero, ?_, hcF, hR0F, by rw [hfR]; exact Or.inl rfl, hcS⟩
+  obtain ⟨c, hc, hadj⟩ := adjOf_ok ht hsX hns (fund R .zero)
+  have hcF := hadj.cF
+  have hcS : AdjShape π pre c := hc ▸ adjOf_shape π pre
+  -- 0 番目が近似 `Ψ_π(pre ⊕ (c ⊕ x))` なら結論
+  have fin : ∀ x, WNF x → Le (fund R .zero) x → fund (.Psi π X) .zero = ap π none pre c x →
+      ∃ c x, fund (.Psi π X) .zero = .Psi π (apx pre c x) ∧ WNF c ∧ WNF x ∧ Le (fund R .zero) x ∧
+        AdjShape π pre c := fun x hx hle h => ⟨c, x, by rw [h, ap_none pre hcF hx], hcF, hx, hle, hcS⟩
+  cases hd : dom R with
+  | zero => exact absurd ((dom_eq_zero_iff hR.1).mp hd) hR0
+  | one => exact absurd ((dom_eq_one_iff hR.1).mp hd) hRns
+  | omega =>
+    have hr : (info R).1.dom = .omega := hd
+    have hcs := cs_lim_app ht hsX hns hc (fun _ _ h => by rw [hr] at h; cases h)
+    have hdt : dom (.Psi π X) = .omega := by rw [dom_psi, hcs]; simp only [app, hr]
+    refine fin _ ((hRi.1 hd).props.nf 0) (by rw [fund_zero_omega hd]; exact Or.inl rfl) ?_
+    rw [fund_zero_omega hdt, fundNat_psi, hcs]
+    simp only [app, hr]; rfl
+  | big σ =>
+    have hr : (info R).1.dom = .big σ := hd
+    have hB := hRi.2 σ hd
+    have hBP := hB.props
+    have hR0F : WNF (fundBig R .zero) := hBP.nf _ WNF.zero hBP.pos
+    have hfR : fund R .zero = fundBig R .zero := fund_zero_big hd
+    by_cases hσπ' : ltB σ π = true
+    · have hlt : ltB σ π = true := hσπ'
+      have hcs := cs_lim_app ht hsX hns hc (fun _ _ h => by rw [hr] at h; cases h; exact Or.inl hlt)
+      have hdt : dom (.Psi π X) = .big σ := by
+        rw [dom_psi, hcs]; simp only [app, hr, hlt, ↓reduceIte]
+      refine fin _ hR0F (by rw [hfR]; exact Or.inl rfl) ?_
+      rw [fund_zero_big hdt, fundBig_psi, hcs]
+      simp only [app, limX_psi]; rfl
+    have hσπ : ¬ Lt σ π := fun h => hσπ' (ltB_iff.mpr h)
+    have hlt : ltB σ π = false := by simpa using hσπ'
+    have hσF := hBP.σF
+    have hXe : X = oadd (ofSummands pre) R := eq_oadd_of_summands hX hsX
+    rcases out_or_not σ π (oadd (ofSummands pre) R) with hout | hout
+    · -- 族の閉包を添字にする場合（`A2`）
+      obtain ⟨k, e', rfl, hne, hTt⟩ := hout
+      have hπσ : Lt π (.Xi k e') := by
+        rcases triY hπ hσF with h1 | h1 | h1
+        · exact h1
+        · exact absurd h1.symm hne
+        · exact absurd h1 hσπ
+      have hT : ¬ Lt (.Psi π X) (.Psi (.Xi k e') X) := by
+        rw [hXe]; exact not_lt_psi_of_ltB hπ hσF hπσ hTt
+      obtain ⟨k', e'', p, c', heq, H⟩ := a2_mk ht hsX hns hd hB hπσ
+        (fun m h0 => by cases h0) hT (fun u _ hu => inv_of u hu)
+      cases heq
+      have hcc : c' = c := H.hmk.trans hc.symm
+      subst hcc
+      have hcs := H.hcs
+      cases hs : (mahloVK k e' (info e').2 (.Xi k e') (some p)).dom with
+      | zero => exact absurd hs (mahloVK_dom_ne _ _ _ _ _).1
+      | one => exact absurd hs (mahloVK_dom_ne _ _ _ _ _).2
+      | omega =>
+        have F := famNat_a2 H hs
+        have hdt : dom (.Psi π X) = .omega := by rw [dom_psi, hcs]; simp only [app, hs]
+        refine fin _ (hBP.nf _ (F.F 0) (F.ltρ 0))
+          (by rw [hfR]; exact bigProps_mono_le hBP WNF.zero (F.F 0) (zero_le _) (F.ltρ 0)) ?_
+        rw [fund_zero_omega hdt, fundNat_psi, hcs]; rfl
+      | big τ =>
+        have F := famL_a2 H hs
+        have hdt : dom (.Psi π X) = .big τ := by rw [dom_psi, hcs]; simp only [app, hs]
+        have hy0F := F.F .zero WNF.zero F.pos
+        have hy0σ := F.ltρ H.hσ WNF.zero F.pos
+        refine fin _ (hBP.nf _ hy0F hy0σ)
+          (by rw [hfR]; exact bigProps_mono_le hBP WNF.zero hy0F (zero_le _) hy0σ) ?_
         rw [fund_zero_big hdt, fundBig_psi, hcs]
-        simp only [SeqD.big, Gen.ap]
-        exact congrArg (Tm.Psi π) (combine_psi_zero pre hcF hR0F)
-      · have hlt : ltB σ π = false := by
-          cases e : ltB σ π with
-          | false => rfl
-          | true => exact absurd (ltB_iff.mp e) hσπ
-        rcases outFix_app π (.psi π) pre R (info R).seq .zero c with e | ⟨s', e⟩
-        · -- 対角化（`app`）
-          rw [e] at hcs
-          have hdt : dom (.Psi π X) = .omega := by
-            rw [dom_psi, hcs]; simp only [SeqD.dom, hr, hlt, Bool.false_eq_true, ↓reduceIte]
-          have fin : ∀ γ, γ = gam π σ (.psi π) pre R (info R).seq c .zero 0 → WNF γ →
-              (γ = .zero ∨ Lt γ σ) → ∃ c x, fund (.Psi π X) .zero = .Psi π (apx pre c x) ∧ WNF c ∧
-                WNF x ∧ Le (fund R .zero) x ∧ AdjShape π pre c := by
-            intro γ hγ hγF0 hγF1
-            have hxF : WNF (fundBig R γ) := by
-              rcases hγF1 with h0 | h0
-              · rw [h0]; exact hR0F
-              · exact hBP.nf γ hγF0 h0
-            refine ⟨c, fundBig R γ, ?_, hcF, hxF, ?_, hcS⟩
-            · rw [fund_zero_omega hdt, fundNat_psi, hcs]
-              simp only [SeqD.nat, hr, hlt, Bool.false_eq_true, ↓reduceIte, Gen.ap]
-              rw [← hγ, argOf_zeroP]
-              exact congrArg (Tm.Psi π) (combine_psi_zero pre hcF hxF)
-            · rw [hfR]
-              rcases hγF1 with h0 | h0
-              · rw [h0]; exact Or.inl rfl
-              · exact bigProps_mono_le hBP WNF.zero hγF0 (zero_le γ) h0
-          rcases gam0_psi_cases π σ pre R (info R).seq c with h0 | ⟨hσM, hne⟩ | ⟨m, rfl, h0⟩
-          · exact fin _ rfl (by rw [h0]; exact WNF.zero) (Or.inl h0)
-          · -- 外に足す型：塔の性質から
-            have hπσ : Lt π σ := by
-              rcases triY hπ hBP.σF with h' | e' | h'
-              · exact h'
-              · exact absurd e'.symm hne
-              · exact absurd h' hσπ
-            by_cases hT : Lt (.Psi π X) (.Psi σ X)
-            · obtain ⟨-, c', γ', T⟩ := inv_psi_diag_out_full ht hsX hns hd hB hπσ hσM hT
-              have hxF := hBP.nf _ (T.γF 0) (T.γσ 0)
-              obtain ⟨c'', hce, -, hcS'⟩ := mkApp_psi_wnf hπ T.hmk
-              simp only [SeqD.app.injEq, true_and] at hce
-              rw [← hce] at hcS'
-              refine ⟨c', fundBig R (γ' 0), ?_, T.adj.cF, hxF, ?_, hcS'⟩
-              · rw [fund_zero_omega hdt, T.f 0]
-              · rw [hfR]; exact bigProps_mono_le hBP WNF.zero (T.γF 0) (zero_le _) (T.γσ 0)
-            · exfalso
-              obtain ⟨k', e'', p, c', heq, H⟩ := a2_mk ht hsX hns hd hB hπσ hσM hT (fun u _ hu => inv_of u hu)
-              have h1 := H.hcs
-              rw [hcs] at h1
-              cases h1
-          · have hπM : Lt π (.M m) := by
-              rcases triY hπ hBP.σF with h' | e' | h'
-              · exact h'
-              · exact absurd e' (hP.tgt.notM m)
-              · exact absurd h' hσπ
-            obtain ⟨h1, h2, -⟩ := kTop_spec (pre := pre) (R := R) (r := (info R).seq) hBP.σF.M hπ hπM
-            exact fin _ rfl (by rw [h0]; exact h1) (Or.inr (by rw [h0]; exact h2))
-        · -- 族の閉包を添字にする場合（`A2`）
-          obtain ⟨k, e', hrd, hlt', hout, hTt, -, -, -, -, -⟩ := outFix_iapp_cond e
-          rw [hr] at hrd
-          cases hrd
-          have hσF := hBP.σF
-          have hne : Tm.Xi k e' ≠ π := by
-            intro h0
-            simp [outsideMode, Gen.tgt?, h0] at hout
-          have hπσ : Lt π (.Xi k e') := by
-            rcases triY hπ hσF with h1 | h1 | h1
-            · exact h1
-            · exact absurd h1.symm hne
-            · exact absurd h1 hσπ
-          have hXe : X = oadd (ofSummands pre) R := eq_oadd_of_summands hX hsX
-          have hT : ¬ Lt (.Psi π X) (.Psi (.Xi k e') X) := by
-            rw [hXe]; exact not_lt_psi_of_ltB hπ hσF hπσ hTt
-          obtain ⟨k', e'', p, c', heq, H⟩ := a2_mk ht hsX hns hd hB hπσ
-            (fun m h0 => by cases h0) hT (fun u _ hu => inv_of u hu)
-          cases heq
-          rw [e] at hcs
-          have hcs' := H.hcs
-          rw [hcs] at hcs'
-          simp only [SeqD.iapp.injEq, true_and] at hcs'
-          obtain ⟨rfl, rfl⟩ := hcs'
-          cases hs : (mahloVK k e' (info e').sums (.Xi k e') (some p)).dom with
-          | zero => exact absurd hs (mahloVK_dom_ne _ _ _ _ _).1
-          | one => exact absurd hs (mahloVK_dom_ne _ _ _ _ _).2
-          | omega =>
-            have F := famNat_a2 H hs
-            have hdt : dom (.Psi π X) = .omega := by
-              rw [dom_psi, hcs]; simp only [SeqD.dom, hs]
-            have hxF : WNF (fundBig R ((mahloVK k e' (info e').sums (.Xi k e') (some p)).nat 0)) :=
-              hBP.nf _ (F.F 0) (F.ltρ 0)
-            refine ⟨c, _, ?_, hcF, hxF, ?_, hcS⟩
-            · rw [fund_zero_omega hdt, fundNat_psi, hcs]
-              simp only [SeqD.nat, Gen.ap]
-              exact congrArg (Tm.Psi π) (combine_psi_zero pre hcF hxF)
-            · rw [hfR]
-              exact bigProps_mono_le hBP WNF.zero (F.F 0) (zero_le _) (F.ltρ 0)
-          | big τ =>
-            have F := famL_a2 H hs
-            have hdt : dom (.Psi π X) = .big τ := by
-              rw [dom_psi, hcs]; simp only [SeqD.dom, hs]
-            have hy0F := F.F .zero WNF.zero F.pos
-            have hy0σ := F.ltρ H.hσ WNF.zero F.pos
-            have hxF : WNF (fundBig R ((mahloVK k e' (info e').sums (.Xi k e') (some p)).big .zero)) :=
-              hBP.nf _ hy0F hy0σ
-            refine ⟨c, _, ?_, hcF, hxF, ?_, hcS⟩
-            · rw [fund_zero_big hdt, fundBig_psi, hcs]
-              simp only [SeqD.big, Gen.ap]
-              exact congrArg (Tm.Psi π) (combine_psi_zero pre hcF hxF)
-            · rw [hfR]
-              exact bigProps_mono_le hBP WNF.zero hy0F (zero_le _) hy0σ
+        simp only [app, limX_psi]; rfl
+    · -- 対角化
+      have hcs := cs_lim_app ht hsX hns hc (fun m e h => by
+        rw [hr] at h; cases h
+        by_cases he : Tm.Xi m e = π
+        · exact Or.inr (Or.inl he)
+        · refine Or.inr (Or.inr ?_)
+          cases h3 : ltB (.Psi (.Xi m e) (oadd (ofSummands pre) R)) (.Psi π (oadd (ofSummands pre) R))
+          · rfl
+          · exact absurd ⟨m, e, rfl, he, h3⟩ hout)
+      have hdt : dom (.Psi π X) = .omega := by
+        rw [dom_psi, hcs]; simp only [app, hr, hlt, Bool.false_eq_true, ↓reduceIte]
+      obtain ⟨γ, hγ, hγc⟩ := diag_zero π σ pre R (info R).1 c
+      have hγF : WNF γ ∧ (γ = .zero ∨ Lt γ σ) := by
+        rcases hγc with rfl | ⟨m, rfl, rfl⟩
+        · exact ⟨WNF.zero, Or.inl rfl⟩
+        · have hπM : Lt π (.M m) := by
+            rcases triY hπ hσF with h' | e' | h'
+            · exact h'
+            · exact absurd e' (hP.tgt.notM m)
+            · exact absurd h' hσπ
+          obtain ⟨h1, h2, -⟩ := kTop_spec (pre := pre) (R := R) (r := (info R).1) hσF.M hπ hπM
+          exact ⟨h1, Or.inr h2⟩
+      have hxF : WNF (fundBig R γ) := by
+        rcases hγF.2 with h0 | h0
+        · rw [h0]; exact hR0F
+        · exact hBP.nf γ hγF.1 h0
+      refine fin _ hxF ?_ ?_
+      · rw [hfR]
+        rcases hγF.2 with h0 | h0
+        · rw [h0]; exact Or.inl rfl
+        · exact bigProps_mono_le hBP WNF.zero hγF.1 (zero_le γ) h0
+      · rw [fund_zero_omega hdt, fundNat_psi, hcs]
+        simp only [app, hr, hlt, Bool.false_eq_true, ↓reduceIte]
+        exact hγ
 
 end MahloOCF.FS

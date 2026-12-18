@@ -13,11 +13,11 @@ theorem cont_app_seeded {m : Nat} {q P' B0 R σ : Tm} {pre rest : List Tm} {P : 
     (G : XG m q P' pre rest R)
     (SP : SeedPack m q P' B0) (SF : SplitFr m q P' pre R) (hTB : Le (ofSummands (pre ++ [R])) B0)
     (hRi : Inv R) (hRS : R ≠ succM m)
-    (hdom : (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).dom = .big σ)
-    (F : FamBig m q P σ (fun ξ => (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).bigRaw ξ))
+    (hdom : (app (.Xi m q) (some m) pre R (info R).1 P').dom = .big σ)
+    (F : FamBig m q P σ (fun ξ => (app (.Xi m q) (some m) pre R (info R).1 P').bigRaw ξ))
     {ξ : Tm} (hξ : WNF ξ) (hlim : isLimIdx ξ = true) (hξσ : Lt ξ σ) (hRc : ContAt (fundBig R) ξ) :
-    ∀ x, WNF x → Lt x (base ((SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).bigRaw ξ)) →
-      ∃ η, WNF η ∧ Lt η ξ ∧ Lt x ((SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).bigRaw η) := by
+    ∀ x, WNF x → Lt x (base ((app (.Xi m q) (some m) pre R (info R).1 P').bigRaw ξ)) →
+      ∃ η, WNF η ∧ Lt η ξ ∧ Lt x ((app (.Xi m q) (some m) pre R (info R).1 P').bigRaw η) := by
   have hm := G.hm
   have hMF := G.hMF
   have hρ := G.ht
@@ -71,10 +71,10 @@ theorem cont_app_seeded {m : Nat} {q P' B0 R σ : Tm} {pre rest : List Tm} {P : 
       xa pre P' (fundBig R ζ) = oadd (oadd (ofSummands pre) (fundBig R ζ)) P' :=
     fun ζ hζ hζσ => xa_eq_high G.hNT (hxF ζ hζ hζσ) (hRP.lt ζ hζ hζσ) hPF hPp hPM hMF (hHhi ζ hζ hζσ)
   have hbig : ∀ ζ, WNF ζ → Lt ζ σ →
-      (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).bigRaw ζ =
+      (app (.Xi m q) (some m) pre R (info R).1 P').bigRaw ζ =
         .Xi m (xa pre P' (fundBig R ζ)) := fun ζ hζ hζσ => app_xi_big hPF (hxF ζ hζ hζσ)
   have hy : ∀ η, WNF η → Lt η σ →
-      (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).bigRaw η =
+      (app (.Xi m q) (some m) pre R (info R).1 P').bigRaw η =
         .Xi m (oadd (oadd (ofSummands pre) (fundBig R η)) P') := fun η hη hησ => by
     rw [hbig η hη hησ, hxaE η hη hησ]
   have h0σ : Lt .zero σ := F.pos
@@ -88,16 +88,16 @@ theorem cont_app_seeded {m : Nat} {q P' B0 R σ : Tm} {pre rest : List Tm} {P : 
     coll_xi0 hW0 P' hPF
       ((G.parts (hxF .zero WNF.zero h0σ) (hRP.lt .zero WNF.zero h0σ) (xi_selfY hW0)).2.1) hPM
   have hy0e := hbig .zero WNF.zero h0σ
-  have hy0F : WNF ((SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).bigRaw .zero) := by
+  have hy0F : WNF ((app (.Xi m q) (some m) pre R (info R).1 P').bigRaw .zero) := by
     rw [hy0e]; exact hW0
-  have hPy0 : Lt P' ((SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).bigRaw .zero) := by
+  have hPy0 : Lt P' ((app (.Xi m q) (some m) pre R (info R).1 P').bigRaw .zero) := by
     rw [hy0e]; exact hPy0'
   obtain ⟨hσP, hfrH⟩ := SF.big σ hRd hσρ
   have hcut := Cut.of_wnf hy0F
   -- `A_ξ ∈ C(A_ξ, y_0)`
   have hAC : inC (oadd (oadd (ofSummands pre) (fundBig R ξ)) P')
       (oadd (oadd (ofSummands pre) (fundBig R ξ)) P')
-      ((SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).bigRaw .zero) = true := by
+      ((app (.Xi m q) (some m) pre R (info R).1 P').bigRaw .zero) = true := by
     rw [← hxaE ξ hξ hξσ]
     have hbF : WNF (base σ) := wnf_base hσF hB.σreg
     have hσy0 := lt_of_le_of_ltY hσF hPF hy0F hσP hPy0
@@ -119,7 +119,7 @@ theorem cont_app_seeded {m : Nat} {q P' B0 R σ : Tm} {pre rest : List Tm} {P : 
       (G.hAT (hxF ξ hξ hξσ) (hRP.lt ξ hξ hξσ)) hTB
   have hseed : ∀ D, WNF (.Xi m D) → Le (oadd (ofSummands pre) (fundBig R ξ)) D →
       Lt D (oadd (oadd (ofSummands pre) (fundBig R ξ)) P') →
-      Lt (.Xi m D) ((SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).bigRaw .zero) := by
+      Lt (.Xi m D) ((app (.Xi m q) (some m) pre R (info R).1 P').bigRaw .zero) := by
     intro D hD hLD hDA
     have hDF := hD.xi.2.1
     have hN : NFL (summands (oadd (ofSummands pre) (fundBig R ξ)) ++ summands P') :=
@@ -153,18 +153,18 @@ theorem cont_app_seeded {m : Nat} {q P' B0 R σ : Tm} {pre rest : List Tm} {P : 
   · exact Or.inr (hseed D hXD (Or.inr h) hDA)
 
 /-- 族の閉包の項の連続性の結論の形 -/
-def ContFam (S : SeqD) (ξ : Tm) : Prop :=
+def ContFam (S : Sq) (ξ : Tm) : Prop :=
   ∀ x, WNF x → Lt x (base (S.bigRaw ξ)) → ∃ η, WNF η ∧ Lt η ξ ∧ Lt x (S.bigRaw η)
 
 /-- 種なしの近似 `Ξ_m(pre ⊕ R[·])` は、極限添字 `ξ` で連続 -/
 theorem cont_app_seedless {m : Nat} {q R σ : Tm} {pre rest : List Tm} {P : Option Tm}
     (G : XG m q .zero pre rest R) (hRi : Inv R)
-    (hdom : (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq .zero .zero).dom = .big σ)
-    (F : FamBig m q P σ (fun ξ => (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq .zero .zero).bigRaw ξ))
+    (hdom : (app (.Xi m q) (some m) pre R (info R).1 .zero).dom = .big σ)
+    (F : FamBig m q P σ (fun ξ => (app (.Xi m q) (some m) pre R (info R).1 .zero).bigRaw ξ))
     (hfront : ∀ f, f ∈ fr (.M m) q →
-      Lt f ((SeqD.app (.Xi m q) (.xi m) pre R (info R).seq .zero .zero).bigRaw .zero))
+      Lt f ((app (.Xi m q) (some m) pre R (info R).1 .zero).bigRaw .zero))
     {ξ : Tm} (hξ : WNF ξ) (hlim : isLimIdx ξ = true) (hξσ : Lt ξ σ) (hRc : ContAt (fundBig R) ξ) :
-    ContFam (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq .zero .zero) ξ := by
+    ContFam (app (.Xi m q) (some m) pre R (info R).1 .zero) ξ := by
   obtain ⟨hr, -⟩ := app_xi_dom_big_inv hdom
   have hRd : dom R = .big σ := hr
   have hB := hRi.2 σ hRd
@@ -174,10 +174,10 @@ theorem cont_app_seedless {m : Nat} {q R σ : Tm} {pre rest : List Tm} {P : Opti
     hfront hξ hlim hξσ hRc
 
 /-- 列の 0 番目（正則項型の `app`）は `bigRaw 0` -/
-theorem first_app_big {τ R P c σ : Tm} {g : Gen} {pre : List Tm} {r : SeqD}
-    (hd : (SeqD.app τ g pre R r P c).dom = .big σ) :
-    (SeqD.app τ g pre R r P c).first = (SeqD.app τ g pre R r P c).bigRaw .zero := by
-  unfold SeqD.first; rw [hd]; dsimp only; rw [big_app_eq, limX_zero]
+theorem first_app_big {τ R P σ : Tm} {m : Nat} {pre : List Tm} {r : Sq}
+    (hd : (app τ (some m) pre R r P).dom = .big σ) :
+    (app τ (some m) pre R r P).first = (app τ (some m) pre R r P).bigRaw .zero := by
+  unfold Sq.first; rw [hd]; dsimp only; rw [big_app_eq, limX_zero]
 
 /-- `q` が後者の族の閉包の連続性 -/
 theorem cont_vk_succ {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q)) (hs : isSucc q = true)
@@ -186,10 +186,10 @@ theorem cont_vk_succ {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
       ∃ B, SeedPack m q p B ∧ Le q B ∧ ∀ pre R rest, XG m q p pre rest R → SplitFr m q p pre R)
     (hRc : ∀ R, R ∈ summands q → ∀ σ', dom R = .big σ' → ∀ ξ, WNF ξ → isLimIdx ξ = true → Lt ξ σ' →
       ContAt (fundBig R) ξ)
-    (hdom : (mahloVK m q (info q).sums (.Xi m q) P).dom = .big σ)
-    (F : FamBig m q P σ (fun ξ => (mahloVK m q (info q).sums (.Xi m q) P).bigRaw ξ))
+    (hdom : (mahloVK m q (info q).2 (.Xi m q) P).dom = .big σ)
+    (F : FamBig m q P σ (fun ξ => (mahloVK m q (info q).2 (.Xi m q) P).bigRaw ξ))
     {ξ : Tm} (hξ : WNF ξ) (hlim : isLimIdx ξ = true) (hξσ : Lt ξ σ) :
-    ContFam (mahloVK m q (info q).sums (.Xi m q) P) ξ := by
+    ContFam (mahloVK m q (info q).2 (.Xi m q) P) ξ := by
   obtain ⟨hm, hqF, hle, hqC⟩ := hρ.xi
   have hMF := WNF.M' hm
   have hSF := WNF.succM hm
@@ -218,24 +218,22 @@ theorem cont_vk_succ {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
     · rw [e]; exact (hP p hp).2.2
   have hsM : Lt s (.M m) := lt_transY hsF hρ hMF hsρ hρM
   have hpred : pred q = predT q := rfl
-  generalize hSd : mahloVK m q (info q).sums (.Xi m q) P = S at hdom F ⊢
-  have hSe : S = match splitPosD (.Xi m q) (info q).sums.dropLast with
+  generalize hSd : mahloVK m q (info q).2 (.Xi m q) P = S at hdom F ⊢
+  have hSe : S = match splitD (leB (.Xi m q)) (info q).2.dropLast with
       | some (pre, R, r) =>
-        match mkApp (.Xi m q) (.xi m) pre R r s .zero with
-        | some sq => sq
-        | none => .tower s
-      | none => .tower s := by
+        if s ≠ .zero ∧ ltB s R = false then towerS s else app (.Xi m q) (some m) pre R r s
+      | none => towerS s := by
     rw [← hSd]; unfold mahloVK
     rw [ite_eq_right hq0, ite_eq_left hs]
     simp only [hpred, ← hs_def]
     rfl
-  cases hsplit : splitPosD (.Xi m q) (info q).sums.dropLast with
+  cases hsplit : splitD (leB (.Xi m q)) (info q).2.dropLast with
   | none =>
     rw [hsplit] at hSe; subst hSe
     exact absurd hdom (tower_dom_ne_big _ _)
   | some val =>
     obtain ⟨pre, R, r⟩ := val
-    obtain ⟨rest, hsd, hr, hρR, hrest⟩ := splitPosD_spec hqF hρ hsplit
+    obtain ⟨rest, hsd, hr, hρR, hrest⟩ := splitD_le_spec hqF hρ hsplit
     subst hr
     have hsq : summands q = pre ++ R :: (rest ++ [one]) := by
       rw [hys, ← hdl, hsd]; simp
@@ -243,7 +241,7 @@ theorem cont_vk_succ {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
     have hRW := summands_WNF q hqF R hRq
     have hsR : Lt s R := lt_of_lt_of_leY hsF hρ hRW.1 hsρ hρR
     rw [hsplit] at hSe
-    simp only [mkApp_xi (ltB_iff.mpr hsR)] at hSe
+    simp only [mk_xi (ltB_iff.mpr hsR)] at hSe
     subst hSe
     have G : XG m q s pre (rest ++ [one]) R := ⟨hρ, hsq, hsF, hsR, hsM, Or.inr hsp'⟩
     have hRS : R ≠ succM m := by
@@ -277,20 +275,17 @@ theorem cont_vk_lim {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
     (hq0 : q ≠ .zero) (hs : ¬ isSucc q = true)
     (hP : ∀ p, P = some p → WNF p ∧ Lt p (.Xi m q) ∧ isPrincipal p = true)
     (hfr : ∀ f, f ∈ fr (.M m) q → ∃ p, P = some p ∧ Le f p)
-    (hPeq : ∀ p, P = some p → (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-      (lastS (info q).sums) .zero .zero).first = p → dom (lastT (info q).sums) = .omega)
-    (hPgt : ∀ p, P = some p → ¬ ltB p (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-      (lastS (info q).sums) .zero .zero).first = true →
-      (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums)
-        .zero .zero).first ≠ p → ∃ B, SeedPack m q p B ∧ Le q B ∧
+    (hPeq : ∀ p, P = some p → (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = p → dom (lastT (info q).2) = .omega)
+    (hPgt : ∀ p, P = some p → ¬ ltB p (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = true →
+      (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first ≠ p → ∃ B, SeedPack m q p B ∧ Le q B ∧
           ∀ pre R rest, XG m q p pre rest R → (∀ u, u ∈ rest → Le u p) → R ≠ succM m →
             SplitFr m q p pre R)
     (hRc : ∀ R, R ∈ summands q → ∀ σ', dom R = .big σ' → ∀ ξ, WNF ξ → isLimIdx ξ = true → Lt ξ σ' →
       ContAt (fundBig R) ξ)
-    (hdom : (mahloVK m q (info q).sums (.Xi m q) P).dom = .big σ)
-    (F : FamBig m q P σ (fun ξ => (mahloVK m q (info q).sums (.Xi m q) P).bigRaw ξ))
+    (hdom : (mahloVK m q (info q).2 (.Xi m q) P).dom = .big σ)
+    (F : FamBig m q P σ (fun ξ => (mahloVK m q (info q).2 (.Xi m q) P).bigRaw ξ))
     {ξ : Tm} (hξ : WNF ξ) (hlim : isLimIdx ξ = true) (hξσ : Lt ξ σ) :
-    ContFam (mahloVK m q (info q).sums (.Xi m q) P) ξ := by
+    ContFam (mahloVK m q (info q).2 (.Xi m q) P) ξ := by
   obtain ⟨hm, hqF, hle, hqC⟩ := hρ.xi
   have hMF := WNF.M' hm
   have hSF := WNF.succM hm
@@ -298,10 +293,10 @@ theorem cont_vk_lim {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
   have hqS : Le q (succM m) := le_of_ne_gtY hqF hSF hle
   have hne := summands_ne_nil hq0
   obtain ⟨R, hRdef⟩ : ∃ R, (summands q).getLast hne = R := ⟨_, rfl⟩
-  have hpre : preT (info q).sums = (summands q).dropLast := preT_info q
-  have hlast : lastT (info q).sums = R := by
+  have hpre : preT (info q).2 = (summands q).dropLast := preT_info q
+  have hlast : lastT (info q).2 = R := by
     rw [lastT_info, List.getLast?_eq_some_getLast hne, hRdef]; rfl
-  have hlastS : lastS (info q).sums = (info R).seq := by rw [lastS_coh (coh_sums q), hlast]
+  have hlastS : lastS (info q).2 = (info R).1 := by rw [lastS_coh (coh_sums q), hlast]
   have hsq : summands q = (summands q).dropLast ++ [R] := by
     rw [← hRdef]; exact (List.dropLast_concat_getLast hne).symm
   have hRq : R ∈ summands q := by rw [← hRdef]; exact List.getLast_mem hne
@@ -315,15 +310,15 @@ theorem cont_vk_lim {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
     rw [e] at hRle
     exact le_antisymmY hqF hSF hqS hRle
   simp only [hpre, hlast, hlastS] at hPeq hPgt
-  generalize hSd : mahloVK m q (info q).sums (.Xi m q) P = S at hdom F ⊢
+  generalize hSd : mahloVK m q (info q).2 (.Xi m q) P = S at hdom F ⊢
   have hS0 := hSd.symm
   unfold mahloVK at hS0
   rw [ite_eq_right hq0, ite_eq_right hs] at hS0
   simp only [hpre, hlast, hlastS] at hS0
   -- 種なしの近似
   have seedless : (∀ f, f ∈ fr (.M m) q →
-      Lt f (SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (info R).seq .zero .zero).first) →
-      S = SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (info R).seq .zero .zero →
+      Lt f (app (.Xi m q) (some m) (summands q).dropLast R (info R).1 .zero).first) →
+      S = app (.Xi m q) (some m) (summands q).dropLast R (info R).1 .zero →
       ContFam S ξ := by
     intro hfront hSe
     subst hSe
@@ -338,36 +333,36 @@ theorem cont_vk_lim {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
     dsimp only at hS0
     have hfront : ∀ f, f ∈ fr (.M m) q → Le f p := fun f hf => by
       obtain ⟨p', hp', hfp⟩ := hfr f hf; cases hp'; exact hfp
-    by_cases h1 : ltB p (SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (info R).seq .zero .zero).first
+    by_cases h1 : ltB p (app (.Xi m q) (some m) (summands q).dropLast R (info R).1 .zero).first
       = true
     · rw [ite_eq_left h1] at hS0
       have hSe := hS0
       subst hS0
-      have hfW : WNF (SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (info R).seq .zero .zero).first := by
+      have hfW : WNF (app (.Xi m q) (some m) (summands q).dropLast R (info R).1 .zero).first := by
         rw [first_app_big hdom]; exact F.F .zero WNF.zero F.pos
       exact seedless (fun f hf => lt_of_le_of_ltY (fr_elem hqF hf).1 hpF hfW (hfront f hf) (ltB_iff.mp h1))
         hSe
     rw [ite_eq_right h1] at hS0
-    by_cases h2 : (SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (info R).seq .zero .zero).first = p
+    by_cases h2 : (app (.Xi m q) (some m) (summands q).dropLast R (info R).1 .zero).first = p
     · exfalso
       rw [ite_eq_left h2] at hS0
       subst hS0
-      have hr : (info R).seq.dom = .omega := hPeq p rfl h2
+      have hr : (info R).1.dom = .omega := hPeq p rfl h2
       rw [app_shift_dom hr] at hdom; cases hdom
     rw [ite_eq_right h2] at hS0
     obtain ⟨B, SP, hqB, hSF⟩ := hPgt p rfl h1 h2
-    cases hsg : splitGtD p (info q).sums with
+    cases hsg : splitD (ltB p) (info q).2 with
     | none =>
       rw [hsg] at hS0; subst hS0
       exact absurd hdom (tower_dom_ne_big _ _)
     | some val =>
       obtain ⟨pre', R', r'⟩ := val
-      obtain ⟨rest, hsq', hr', hpR', hrest'⟩ := splitGtD_spec hqF hpF hsg
+      obtain ⟨rest, hsq', hr', hpR', hrest'⟩ := splitD_gt_spec hqF hpF hsg
       subst hr'
       have hR'q : R' ∈ summands q := by rw [hsq']; simp
       have hR'W := summands_WNF q hqF R' hR'q
       rw [hsg] at hS0
-      simp only [mkApp_xi (ltB_iff.mpr hpR')] at hS0
+      simp only [mk_xi (ltB_iff.mpr hpR')] at hS0
       subst hS0
       have G : XG m q p pre' rest R' :=
         ⟨hρ, hsq', hpF, hpR', lt_transY hpF hρ hMF hpρ hρM, Or.inr hpp⟩
@@ -395,22 +390,19 @@ theorem cont_mahloVK {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
     (hfr : ∀ f, f ∈ fr (.M m) q → ∃ p, P = some p ∧ Le f p)
     (hPs : isSucc q = true → ∀ p, P = some p → ¬ ltB p (.Xi m (predT q)) = true →
       ∃ B, SeedPack m q p B ∧ Le q B ∧ ∀ pre R rest, XG m q p pre rest R → SplitFr m q p pre R)
-    (hPeq : q ≠ .zero → ¬ isSucc q = true → ∀ p, P = some p → (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-      (lastS (info q).sums) .zero .zero).first = p → dom (lastT (info q).sums) = .omega)
+    (hPeq : q ≠ .zero → ¬ isSucc q = true → ∀ p, P = some p → (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = p → dom (lastT (info q).2) = .omega)
     (hPgt : q ≠ .zero → ¬ isSucc q = true → ∀ p, P = some p →
-      ¬ ltB p (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-        (lastS (info q).sums) .zero .zero).first = true →
-      (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums)
-        .zero .zero).first ≠ p → ∃ B, SeedPack m q p B ∧ Le q B ∧
+      ¬ ltB p (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = true →
+      (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first ≠ p → ∃ B, SeedPack m q p B ∧ Le q B ∧
           ∀ pre R rest, XG m q p pre rest R → (∀ u, u ∈ rest → Le u p) → R ≠ succM m →
             SplitFr m q p pre R)
     (hRc : ∀ R, R ∈ summands q → ∀ σ', dom R = .big σ' → ∀ ξ, WNF ξ → isLimIdx ξ = true → Lt ξ σ' →
       ContAt (fundBig R) ξ)
-    (hdom : (mahloVK m q (info q).sums (.Xi m q) P).dom = .big σ)
-    (F : FamBig m q P σ (fun ξ => (mahloVK m q (info q).sums (.Xi m q) P).bigRaw ξ))
+    (hdom : (mahloVK m q (info q).2 (.Xi m q) P).dom = .big σ)
+    (F : FamBig m q P σ (fun ξ => (mahloVK m q (info q).2 (.Xi m q) P).bigRaw ξ))
     {ξ : Tm} (hξ : WNF ξ) (hlim : isLimIdx ξ = true) (hξσ : Lt ξ σ) :
-    ContAt (mahloVK m q (info q).sums (.Xi m q) P).big ξ := by
-  have hc : ContFam (mahloVK m q (info q).sums (.Xi m q) P) ξ := by
+    ContAt (mahloVK m q (info q).2 (.Xi m q) P).big ξ := by
+  have hc : ContFam (mahloVK m q (info q).2 (.Xi m q) P) ξ := by
     by_cases hq0 : q = .zero
     · subst hq0
       unfold mahloVK at hdom
@@ -423,7 +415,7 @@ theorem cont_mahloVK {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
   have hl := (isLimIdx_iff ξ).mp hlim
   intro x hx hlt
   obtain ⟨A, hA⟩ := F.xi ξ
-  have hA' : (mahloVK m q (info q).sums (.Xi m q) P).bigRaw ξ = .Xi m A := hA
+  have hA' : (mahloVK m q (info q).2 (.Xi m q) P).bigRaw ξ = .Xi m A := hA
   rw [mahloVK_big hdom ξ, hA', limX_xi_lim hlim, ← hA'] at hlt
   obtain ⟨η, hη, hηξ, hxη⟩ := hc x hx hlt
   have hsF := succT_WNF hη

@@ -343,24 +343,24 @@ theorem takeWhile_eq_nil {α : Type} {p : α → Bool} :
   | [], _ => rfl
   | a :: _, h => by simp [List.takeWhile, h a List.mem_cons_self]
 
-theorem first_app_xi_nat {τ : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : SeqD}
+theorem first_app_xi_nat {τ : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : Sq}
     (hr : r.dom = .omega) (hx : WNF (r.nat 0)) :
-    (SeqD.app τ (.xi m) pre R r .zero .zero).first = .Xi m (oadd (ofSummands pre) (r.nat 0)) := by
-  have hd : (SeqD.app τ (.xi m) pre R r .zero .zero).dom = .omega := by
-    simp only [SeqD.dom, hr]
-  unfold SeqD.first
+    (app τ (some m) pre R r .zero).first = .Xi m (oadd (ofSummands pre) (r.nat 0)) := by
+  have hd : (app τ (some m) pre R r .zero).dom = .omega := by
+    simp only [app, hr]
+  unfold Sq.first
   rw [hd]
-  simp only [SeqD.nat, hr, Gen.ap, combine]
+  simp only [app, hr, ap, arg]
   rw [zero_nsum _ hx, zero_nsum _ hx]
 
-theorem first_app_xi_big {τ σ : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : SeqD}
+theorem first_app_xi_big {τ σ : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : Sq}
     (hr : r.dom = .big σ) (hστ : ltB σ τ = true) (hx : WNF (r.big .zero)) :
-    (SeqD.app τ (.xi m) pre R r .zero .zero).first = .Xi m (oadd (ofSummands pre) (r.big .zero)) := by
-  have hd : (SeqD.app τ (.xi m) pre R r .zero .zero).dom = .big σ := by
-    simp only [SeqD.dom, hr, hστ, ↓reduceIte]
-  unfold SeqD.first
+    (app τ (some m) pre R r .zero).first = .Xi m (oadd (ofSummands pre) (r.big .zero)) := by
+  have hd : (app τ (some m) pre R r .zero).dom = .big σ := by
+    simp only [app, hr, hστ, ↓reduceIte]
+  unfold Sq.first
   rw [hd]
-  simp only [SeqD.big, limAp_zero, Gen.ap, combine]
+  simp only [app, limX_zero, ap, arg]
   rw [zero_nsum _ hx, zero_nsum _ hx]
 
 /-- `q < M_m` なら、`Ξ_m(q)` の族の種 `p`（`q < p`、`Ξ_m(q)` 未満の `Ξ_m(f)` は `p` 未満）の上の閉包は
@@ -369,12 +369,12 @@ theorem mahloVK_small {m : Nat} {q p : Tm} (hπ : WNF (.Xi m q)) (hq : Lt q (.M 
     (hpl : Lt (kTerm (m - 1)) p) (hqp : Lt q p) (hpX : ∀ a, Tm.Xi m a ≠ p)
     (Hxi : ∀ f, WNF (.Xi m f) → Lt (.Xi m f) (.Xi m q) → Lt (.Xi m f) p)
     (hRinv : ∀ R, R ∈ summands q → Inv R) :
-    mahloVK m q (info q).sums (.Xi m q) (some p) = .tower p := by
+    mahloVK m q (info q).2 (.Xi m q) (some p) = towerS p := by
   obtain ⟨hm, hqF, -, -⟩ := hπ.xi
   have hqπ : Lt q (.Xi m q) := lt_xi_self hπ hq
   have hsumF : ∀ s, s ∈ summands q → WNF s := fun s hs => (summands_WNF q hqF s hs).1
   have hsum_le : ∀ s, s ∈ summands q → Le s q := fun s hs => le_of_mem_summands hqF hs
-  have hmem : ∀ x, x ∈ (info q).sums → x.1 ∈ summands q := fun x hx => by
+  have hmem : ∀ x, x ∈ (info q).2 → x.1 ∈ summands q := fun x hx => by
     rw [← info_sums_fst q]; exact List.mem_map.mpr ⟨x, hx, rfl⟩
   -- `Ξ_m(a)`（`a < q`）は `p` 未満
   have hxa : ∀ a, WNF a → Lt a q → ltB p (.Xi m a) = false := by
@@ -387,16 +387,16 @@ theorem mahloVK_small {m : Nat} {q p : Tm} (hπ : WNF (.Xi m q)) (hq : Lt q (.M 
   unfold mahloVK
   by_cases hq0 : q = .zero
   · rw [ite_eq_left hq0]
-    have h0 : ltB p (floorLev m) = false := by
-      cases e : ltB p (floorLev m) with
+    have h0 : ltB p (base (.M m)) = false := by
+      cases e : ltB p (base (.M m)) with
       | false => rfl
       | true => exact absurd (ltB_iff.mp e) (Lt.asymmY (wnf_kTerm _) hp hpl)
     simp only [maxO, h0, Bool.false_eq_true, ↓reduceIte]
   · rw [ite_eq_right hq0]
     by_cases hqs : isSucc q = true
     · rw [ite_eq_left hqs]
-      have hsp : splitPosD (.Xi m q) (info q).sums.dropLast = none := by
-        have hTW : (info q).sums.dropLast.takeWhile (fun s => leB (.Xi m q) s.1) = [] := by
+      have hsp : splitD (leB (.Xi m q)) (info q).2.dropLast = none := by
+        have hTW : (info q).2.dropLast.takeWhile (fun s => leB (.Xi m q) s.1) = [] := by
           refine takeWhile_eq_nil (fun x hx => ?_)
           have hx' := hmem x ((List.dropLast_sublist _).subset hx)
           have hxF := hsumF _ hx'
@@ -406,7 +406,7 @@ theorem mahloVK_small {m : Nat} {q p : Tm} (hπ : WNF (.Xi m q)) (hq : Lt q (.M 
             exfalso
             exact not_lt_of_leY hπ hxF (le_of_ne_gtY hπ hxF (leB_iff.mp e))
               (lt_of_le_of_ltY hxF hqF hπ (hsum_le _ hx') hqπ)
-        unfold splitPosD
+        unfold splitD
         rw [hTW]
         rfl
       have h' : ltB p (.Xi m (pred q)) = false :=
@@ -415,10 +415,10 @@ theorem mahloVK_small {m : Nat} {q p : Tm} (hπ : WNF (.Xi m q)) (hq : Lt q (.M 
     · rw [ite_eq_right hqs]
       have hne := summands_ne_nil hq0
       obtain ⟨R, hRdef⟩ : ∃ R, (summands q).getLast hne = R := ⟨_, rfl⟩
-      have hpre : preT (info q).sums = (summands q).dropLast := preT_info q
-      have hlast : lastT (info q).sums = R := by
+      have hpre : preT (info q).2 = (summands q).dropLast := preT_info q
+      have hlast : lastT (info q).2 = R := by
         rw [lastT_info, List.getLast?_eq_some_getLast hne, hRdef]; rfl
-      have hlastS : lastS (info q).sums = (info R).seq := by
+      have hlastS : lastS (info q).2 = (info R).1 := by
         rw [lastS_coh (coh_sums q), hlast]
       have hsq : summands q = (summands q).dropLast ++ [R] := by
         rw [← hRdef]; exact (List.dropLast_concat_getLast hne).symm
@@ -437,10 +437,10 @@ theorem mahloVK_small {m : Nat} {q p : Tm} (hπ : WNF (.Xi m q)) (hq : Lt q (.M 
         rw [← heq] at this
         exact this
       -- 0 番目の項 `Ξ_m(pre ⊕ R[0])` は `p` 未満
-      have hfirst : ltB p (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-            (lastS (info q).sums) .zero .zero).first = false ∧
-          (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-            (lastS (info q).sums) .zero .zero).first ≠ p := by
+      have hfirst : ltB p (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2)
+            (lastS (info q).2) .zero).first = false ∧
+          (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2)
+            (lastS (info q).2) .zero).first ≠ p := by
         rw [hpre, hlast, hlastS]
         have hRi := hRinv R hRq
         cases hd : dom R with
@@ -451,13 +451,13 @@ theorem mahloVK_small {m : Nat} {q p : Tm} (hπ : WNF (.Xi m q)) (hq : Lt q (.M 
         | one => exact absurd ((dom_eq_one_iff hR.1).mp hd) hRns
         | omega =>
           have hN := hRi.1 hd
-          have hr : (info R).seq.dom = .omega := hd
+          have hr : (info R).1.dom = .omega := hd
           rw [first_app_xi_nat hr (hN.props.nf 0)]
           obtain ⟨haF, haq⟩ := hlt _ (hN.props.nf 0) (hN.props.lt 0)
           exact ⟨hxa _ haF haq, hpX _⟩
         | big σ =>
           have hB := hRi.2 σ hd
-          have hr : (info R).seq.dom = .big σ := hd
+          have hr : (info R).1.dom = .big σ := hd
           have hσF := hB.props.σF
           have hστ : ltB σ (.Xi m q) = true := ltB_iff.mpr
             (lt_of_le_of_ltY hσF hR.1 hπ hB.σle (lt_of_le_of_ltY hR.1 hqF hπ (hsum_le _ hRq) hqπ))
@@ -465,8 +465,8 @@ theorem mahloVK_small {m : Nat} {q p : Tm} (hπ : WNF (.Xi m q)) (hq : Lt q (.M 
           rw [first_app_xi_big hr hστ hx0]
           obtain ⟨haF, haq⟩ := hlt _ hx0 (hB.props.lt .zero WNF.zero hB.props.pos)
           exact ⟨hxa _ haF haq, hpX _⟩
-      have hsg : splitGtD p (info q).sums = none := by
-        have hTW : (info q).sums.takeWhile (fun s => ltB p s.1) = [] := by
+      have hsg : splitD (ltB p) (info q).2 = none := by
+        have hTW : (info q).2.takeWhile (fun s => ltB p s.1) = [] := by
           refine takeWhile_eq_nil (fun x hx => ?_)
           have hx' := hmem x hx
           have hxF := hsumF _ hx'
@@ -476,7 +476,7 @@ theorem mahloVK_small {m : Nat} {q p : Tm} (hπ : WNF (.Xi m q)) (hq : Lt q (.M 
             exfalso
             exact Lt.asymmY hp hqF
               (lt_of_lt_of_leY hp hxF hqF (ltB_iff.mp e) (hsum_le _ hx')) hqp
-        unfold splitGtD
+        unfold splitD
         rw [hTW]
         rfl
       simp only [hfirst.1, Bool.false_eq_true, ↓reduceIte, hfirst.2, hsg]
@@ -485,7 +485,7 @@ theorem mahloVK_small {m : Nat} {q p : Tm} (hπ : WNF (.Xi m q)) (hq : Lt q (.M 
 
 theorem cs_succ_xi {m : Nat} {q X : Tm} (hX : WNF X) (hs : isSucc X = true)
     (hv : validR (.Xi m q) (pred X) = true) :
-    cs (.Xi m q) X = mahloVK m q (info q).sums (.Xi m q) (some (.Psi (.Xi m q) (pred X))) := by
+    cs (.Xi m q) X = mahloVK m q (info q).2 (.Xi m q) (some (.Psi (.Xi m q) (pred X))) := by
   have hX0 : X ≠ .zero := by
     intro e; rw [e] at hs; cases hs
   unfold cs cseq
@@ -514,7 +514,7 @@ theorem inv_psi_succ_xi_small {m : Nat} {q X : Tm} (ht : WNF (.Psi (.Xi m q) X))
     refine ih R ?_ (summands_WNF q hqF R hR).1
     have := size_le_of_mem_subs (mem_subs_of_mem_summands hR)
     simp only [Tm.size]; omega
-  have hcs : cs (.Xi m q) X = .tower (.Psi (.Xi m q) (predT X)) := by
+  have hcs : cs (.Xi m q) X = towerS (.Psi (.Xi m q) (predT X)) := by
     rw [cs_succ_xi hXF hs hv]
     exact mahloVK_small hπF hq hpF hpl hqp (fun a e => by cases e) hXi hRinv
   have hdom : dom (.Psi (.Xi m q) X) = .omega := by rw [dom_psi, hcs]; rfl

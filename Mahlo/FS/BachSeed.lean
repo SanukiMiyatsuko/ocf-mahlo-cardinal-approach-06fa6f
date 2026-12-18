@@ -267,7 +267,7 @@ theorem prefix_ge_of_ge {m : Nat} {H E p R : Tm} {pre rest : List Tm} (hMF : WNF
 /-- 加数 `R` での近似（種 `P'`）の 0 番目は `Ξ_m(pre ⊕ x)`（`R[0] ≤ x < R`） -/
 theorem app_first_form {m : Nat} {q P' R : Tm} {pre rest : List Tm} (G : XG m q P' pre rest R)
     (hRi : Inv R) (hR1 : ¬ isSucc R = true) (hRS : R ≠ succM m) :
-    ∃ x, (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).first = .Xi m (oadd (ofSummands pre) x) ∧
+    ∃ x, (app (.Xi m q) (some m) pre R (info R).1 P').first = .Xi m (oadd (ofSummands pre) x) ∧
       WNF (.Xi m (oadd (ofSummands pre) x)) ∧ Lt P' (.Xi m (oadd (ofSummands pre) x)) ∧
       WNF x ∧ Lt x R ∧ Le (fund R .zero) x := by
   obtain ⟨A₀, hA₀, hW, hPA, -⟩ := app_first_xi G hRi hR1 hRS
@@ -277,9 +277,9 @@ theorem app_first_form {m : Nat} {q P' R : Tm} {pre rest : List Tm} (G : XG m q 
   have hRF := G.hRF
   have hPF := G.hPF
   have hR0 := G.hR0
-  have fin : ∀ x, (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).first =
+  have fin : ∀ x, (app (.Xi m q) (some m) pre R (info R).1 P').first =
       .Xi m (oadd (ofSummands pre) x) → WNF x → Lt x R → Le (fund R .zero) x →
-      ∃ x, (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).first = .Xi m (oadd (ofSummands pre) x) ∧
+      ∃ x, (app (.Xi m q) (some m) pre R (info R).1 P').first = .Xi m (oadd (ofSummands pre) x) ∧
         WNF (.Xi m (oadd (ofSummands pre) x)) ∧ Lt P' (.Xi m (oadd (ofSummands pre) x)) ∧
         WNF x ∧ Lt x R ∧ Le (fund R .zero) x := by
     intro x hfx hx hxR hfx0
@@ -291,14 +291,14 @@ theorem app_first_form {m : Nat} {q P' R : Tm} {pre rest : List Tm} (G : XG m q 
   | zero => exact absurd ((dom_eq_zero_iff hRF).mp hdR) hR0
   | one => exact absurd ((dom_eq_one_iff hRF).mp hdR) hR1
   | omega =>
-    have hr : (info R).seq.dom = .omega := hdR
+    have hr : (info R).1.dom = .omega := hdR
     have hRN := hRi.1 hdR
     have hxF := hRN.props.nf 0
     refine fin (nsum P' (fundNat R 0)) ?_ (G.hyF hxF) (G.hyR hxF (hRN.props.lt 0)) ?_
-    · unfold SeqD.first; rw [app_xi_dom_nat hr]; exact app_xi_nat hr hPF hxF
+    · unfold Sq.first; rw [app_xi_dom_nat hr]; exact app_xi_nat hr hPF hxF
     · rw [fund_zero_omega hdR]; exact le_nsum_right hPF hxF
   | big σ =>
-    have hr : (info R).seq.dom = .big σ := hdR
+    have hr : (info R).1.dom = .big σ := hdR
     have hB := hRi.2 σ hdR
     have hσF := hB.props.σF
     have hσ0 := hB.props.pos
@@ -306,7 +306,7 @@ theorem app_first_form {m : Nat} {q P' R : Tm} {pre rest : List Tm} (G : XG m q 
     · have hxF := hB.props.nf .zero WNF.zero hσ0
       refine fin (nsum P' (fundBig R .zero)) ?_ (G.hyF hxF)
         (G.hyR hxF (hB.props.lt .zero WNF.zero hσ0)) ?_
-      · unfold SeqD.first; rw [app_xi_big_dom hr hσρ]; exact app_xi_big_zero hPF hxF
+      · unfold Sq.first; rw [app_xi_big_dom hr hσρ]; exact app_xi_big_zero hPF hxF
       · rw [fund_zero_big hdR]; exact le_nsum_right hPF hxF
     · rcases cof_split hρ G.hRq hB hσρ with e | ⟨-, eR, -⟩
       · subst e
@@ -317,10 +317,10 @@ theorem app_first_form {m : Nat} {q P' R : Tm} {pre rest : List Tm} (G : XG m q 
         have hPM := G.hPM
         have hxF := hB.props.nf P' hPF hPM
         refine fin (fundBig R P') ?_ hxF (hB.props.lt P' hPF hPM) ?_
-        · unfold SeqD.first
-          rw [app_xi_M_dom hr hτ, app_xi_M_nat hr hτ, gam_xi_M_succ, gam_xi_M_zero]
-          show Tm.Xi m (combine (.xi m) pre .zero .zero (fundBig R P')) = _
-          rw [combine_xi m pre WNF.zero hxF]
+        · unfold Sq.first
+          rw [app_xi_M_dom hr hτ, app_xi_M_nat hr hτ]
+          show Tm.Xi m (arg (some m) pre .zero (fundBig R P')) = _
+          rw [arg_xi m pre WNF.zero hxF]
           show Tm.Xi m (oadd (ofSummands pre) (nsum .zero (fundBig R P'))) = _
           rw [zero_nsum _ hxF]
         · rw [fund_zero_big hdR]
@@ -328,14 +328,12 @@ theorem app_first_form {m : Nat} {q P' R : Tm} {pre rest : List Tm} (G : XG m q 
       · exact absurd eR hRS
 
 /-- 底の閉包が種 `p`（前線の最大元）の近似になる場合の 0 番目 -/
-theorem base_f0_seeded {m : Nat} {E p R : Tm} {pre : List Tm} {r : SeqD} (hE : WNF (.Xi m E))
+theorem base_f0_seeded {m : Nat} {E p R : Tm} {pre : List Tm} {r : Sq} (hE : WNF (.Xi m E))
     (hE0 : E ≠ .zero) (hs : ¬ isSucc E = true) (hp : maxL (frB (.Xi m E) (.Xi m E)) = some p)
-    (h1 : ¬ ltB p (SeqD.app (.Xi m E) (.xi m) (preT (info E).sums) (lastT (info E).sums)
-      (lastS (info E).sums) .zero .zero).first = true)
-    (h2 : (SeqD.app (.Xi m E) (.xi m) (preT (info E).sums) (lastT (info E).sums)
-      (lastS (info E).sums) .zero .zero).first ≠ p)
-    (hsplit : splitGtD p (info E).sums = some (pre, R, r)) (hpR : Lt p R) :
-    fund (base (.Xi m E)) .zero = (SeqD.app (.Xi m E) (.xi m) pre R r p .zero).first := by
+    (h1 : ¬ ltB p (app (.Xi m E) (some m) (preT (info E).2) (lastT (info E).2) (lastS (info E).2) .zero).first = true)
+    (h2 : (app (.Xi m E) (some m) (preT (info E).2) (lastT (info E).2) (lastS (info E).2) .zero).first ≠ p)
+    (hsplit : splitD (ltB p) (info E).2 = some (pre, R, r)) (hpR : Lt p R) :
+    fund (base (.Xi m E)) .zero = (app (.Xi m E) (some m) pre R r p).first := by
   rw [base_f0_eq hE]
   unfold mahloVK
   rw [ite_eq_right hE0, ite_eq_right hs]
@@ -344,7 +342,7 @@ theorem base_f0_seeded {m : Nat} {E p R : Tm} {pre : List Tm} {r : SeqD} (hE : W
   dsimp only
   rw [ite_eq_right h1, ite_eq_right h2, hsplit]
   dsimp only
-  rw [mkApp_xi (ltB_iff.mpr hpR)]
+  rw [mk_xi (ltB_iff.mpr hpR)]
 
 
 /-! ### 種つきの近似の区間の評価 -/
@@ -463,14 +461,11 @@ theorem seeded_cond {m : Nat} {H H' P' B : Tm} (hHF : WNF H) (hH'F : WNF H') (hP
       rw [f0_split _ hEF hsq hR0ns, ← hx0]
       show _ = oadd (ofSummands (summands E).dropLast) (nsum .zero x0)
       rw [zero_nsum x0 hx0F]
-    have hs0 : (SeqD.app (.Xi m E) (.xi m) (preT (info E).sums) (lastT (info E).sums) (lastS (info E).sums)
-        .zero .zero).first = .Xi m (fund E .zero) := by rw [hfirst, he]
-    have h1 : ¬ ltB p (SeqD.app (.Xi m E) (.xi m) (preT (info E).sums) (lastT (info E).sums)
-        (lastS (info E).sums) .zero .zero).first = true := by
+    have hs0 : (app (.Xi m E) (some m) (preT (info E).2) (lastT (info E).2) (lastS (info E).2) .zero).first = .Xi m (fund E .zero) := by rw [hfirst, he]
+    have h1 : ¬ ltB p (app (.Xi m E) (some m) (preT (info E).2) (lastT (info E).2) (lastS (info E).2) .zero).first = true := by
       rw [hs0]; intro h
       exact not_lt_of_leY hE0F hpF (le_transY hE0F hPF hpF hle0 hPp') (ltB_iff.mp h)
-    have h2 : (SeqD.app (.Xi m E) (.xi m) (preT (info E).sums) (lastT (info E).sums)
-        (lastS (info E).sums) .zero .zero).first ≠ p := by
+    have h2 : (app (.Xi m E) (some m) (preT (info E).2) (lastT (info E).2) (lastS (info E).2) .zero).first ≠ p := by
       rw [hs0]; intro e
       have hPe : P' = .Xi m (fund E .zero) := le_antisymmY hPF hE0F (by rw [e]; exact hPp') hle0
       have h3 := hcl (fund E .zero) hE0F (lt_transY hf0F hEF hBF hf0lt hEB)
@@ -479,16 +474,16 @@ theorem seeded_cond {m : Nat} {H H' P' B : Tm} (hHF : WNF H) (hH'F : WNF H') (hP
       exact Lt.irrefl _ h3
     -- 分割
     have hKE : Le (oadd H (.M m)) E := le_of_not_ltY hEF hKF hK
-    cases hsplit : splitGtD p (info E).sums with
+    cases hsplit : splitD (ltB p) (info E).2 with
     | none =>
       exfalso
-      have hall := splitGtD_none hEF hpF hsplit
+      have hall := splitD_gt_none hEF hpF hsplit
       have hEM : Lt E (.M m) := lt_of_summands_lt hEF rfl (fun v hv =>
         lt_of_le_of_ltY (summands_WNF E hEF v hv).1 hpF hMF (hall v hv) hpM)
       exact not_lt_of_leY hMF hEF (le_transY hMF hKF hEF (le_oadd_right hHF hMF) hKE) hEM
     | some val =>
       obtain ⟨pre, R, r⟩ := val
-      obtain ⟨rest, hsum, hr, hpR, hrest⟩ := splitGtD_spec hEF hpF hsplit
+      obtain ⟨rest, hsum, hr, hpR, hrest⟩ := splitD_gt_spec hEF hpF hsplit
       subst hr
       have hbase := base_f0_seeded hE hE0 hs hp h1 h2 hsplit hpR
       have G : XG m E p pre rest R := ⟨hE, hsum, hpF, hpR, hpM, Or.inr hpp⟩
@@ -662,20 +657,21 @@ theorem prin_between_M {m : Nat} {R : Tm} (hm : 1 ≤ m) (hR : WNF R) (hRp : isP
       exact Lt.asymmY hR hSF h2 (coll_psiY hR hSF (hSC a) (succM_lt_xi hm hpF (by omega)))
 
 /-- 崩壊の近似 `app`（`Ψ_π` を作る）の項は `Ψ_π(·)` の形 -/
-theorem app_psi_shape {τ π R P c : Tm} {pre : List Tm} {r : SeqD} (n : Nat) (ξ : Tm) :
-    ((SeqD.app τ (.psi π) pre R r P c).dom = .omega →
-      ∃ a, (SeqD.app τ (.psi π) pre R r P c).nat n = .Psi π a) ∧
-    (∃ a, (SeqD.app τ (.psi π) pre R r P c).big ξ = .Psi π a) := by
+theorem app_psi_shape {π R c : Tm} {pre : List Tm} {r : Sq} (n : Nat) (ξ : Tm) :
+    ((app π none pre R r c).dom = .omega →
+      ∃ a, (app π none pre R r c).nat n = .Psi π a) ∧
+    (∃ a, (app π none pre R r c).big ξ = .Psi π a) := by
   refine ⟨fun hd => ?_, ⟨_, rfl⟩⟩
   cases hr : r.dom with
   | big σ =>
-    have hl : ltB σ τ = false := by
-      cases h : ltB σ τ with
+    have hl : ltB σ π = false := by
+      cases h : ltB σ π with
       | false => rfl
-      | true => simp [SeqD.dom, hr, h] at hd
-    simp only [SeqD.nat, hr, hl, Bool.false_eq_true, ↓reduceIte]
-    exact ⟨_, rfl⟩
-  | _ => simp only [SeqD.nat, hr]; exact ⟨_, rfl⟩
+      | true => simp [app, hr, h] at hd
+    simp only [app, hr, hl, Bool.false_eq_true, ↓reduceIte]
+    obtain ⟨γ, hγ⟩ := diag_nat_psi π σ pre R r c n
+    exact ⟨_, hγ.trans rfl⟩
+  | _ => simp only [app, hr]; exact ⟨_, rfl⟩
 
 /-- `Ψ_{M_m⁺}(Y)` の基本列の項の加数は全て `M_m` 以上 -/
 theorem psiS_fs_high {m : Nat} {Y : Tm} (hm : 1 ≤ m) (hR : WNF (.Psi (succM m) Y)) :
@@ -701,27 +697,24 @@ theorem psiS_fs_high {m : Nat} {Y : Tm} (hm : 1 ≤ m) (hR : WNF (.Psi (succM m)
     have hYF := hR.psi.aF
     by_cases hY0 : Y = .zero
     · subst hY0
-      have e : cs (succM m) .zero = .mul (.M m) 2 := by
+      have e : cs (succM m) .zero = mulS (.M m) := by
         show cs (.Om (.plus (.M m) one)) .zero = _
         rw [cs_zero_om, ite_eq_right (by intro h; cases h)]
         rfl
       rw [e]
       refine ⟨fun n _ => Or.inr ⟨.M m, n + 2, rfl, rfl, Or.inl rfl⟩, fun σ ξ hd => ?_⟩
-      simp [SeqD.dom] at hd
+      simp [mulS] at hd
     by_cases hs : isSucc Y = true
-    · have e : cs (succM m) Y = .mul (.Psi (succM m) (pred Y)) 2 := cs_succ_om hYF hs
+    · have e : cs (succM m) Y = mulS (.Psi (succM m) (pred Y)) := cs_succ_om hYF hs
       rw [e]
       refine ⟨fun n _ => Or.inr ⟨_, n + 2, rfl, rfl, Or.inr ⟨_, rfl⟩⟩, fun σ ξ hd => ?_⟩
-      simp [SeqD.dom] at hd
-    · rw [cs_lim hYF hY0 hs]
-      rcases limitSeq_cases (τ := succM m) (ceil := succM m) (xs := (info Y).sums) with
-        e | ⟨c', e | ⟨s, e⟩⟩
-      · rw [e]
-        exact ⟨fun n hd => by simp [SeqD.dom] at hd, fun σ ξ hd => by simp [SeqD.dom] at hd⟩
-      · rw [e]
-        exact ⟨fun n hd => Or.inl ((app_psi_shape n .zero).1 hd), fun σ ξ _ => (app_psi_shape 0 ξ).2⟩
-      · rw [e]
-        exact ⟨fun n _ => Or.inl ⟨_, rfl⟩, fun σ ξ _ => ⟨_, rfl⟩⟩
+      simp [mulS] at hd
+    · have hd : (lastS (info Y).2).dom ≠ .one := fun h => hs ((lastS_dom_one_iff hYF hY0).mp h)
+      rcases cs_lim (π := succM m) hY0 hd with e | ⟨s, e⟩ <;> rw [e]
+      · exact ⟨fun n hd => by simp [noneS] at hd, fun σ ξ hd => by simp [noneS] at hd⟩
+      · rcases s with _ | s
+        · exact ⟨fun n hd => Or.inl ((app_psi_shape n .zero).1 hd), fun σ ξ _ => (app_psi_shape 0 ξ).2⟩
+        · exact ⟨fun n _ => Or.inl ⟨_, rfl⟩, fun σ ξ _ => ⟨_, rfl⟩⟩
   refine ⟨fun hd n u hu => ?_, fun σ hd ξ hξ hξσ u hu => ?_⟩
   · have hxF := (hP.1 hd).nf n
     have huW := summands_WNF _ hxF u hu

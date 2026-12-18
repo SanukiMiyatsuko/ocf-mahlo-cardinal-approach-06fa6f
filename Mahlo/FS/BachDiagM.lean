@@ -16,8 +16,8 @@ open Tm
 theorem binv_succM {m : Nat} (hm : 1 ≤ m) : BInv (succM m) := by
   have hSF := WNF.succM hm
   refine binv_reg hSF (IsRegY.tgt (succM_tgt m)) ?_ ?_
-  · show (info (succM m)).seq.dom = _; rw [info_seq_succM]; rfl
-  · intro ξ; show (info (succM m)).seq.big ξ = _; rw [info_seq_succM]; rfl
+  · show (info (succM m)).1.dom = _; rw [info_seq_succM]; rfl
+  · intro ξ; show (info (succM m)).1.big ξ = _; rw [info_seq_succM]; rfl
 
 /-- 仮想的な崩壊の引数は `virtE ⊕ Ξ_m(M_m⁺)` -/
 theorem virtA_eq {m : Nat} (hm : 1 ≤ m) (k : Nat) :
@@ -96,26 +96,22 @@ theorem binv_psi_diag_KO {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi
   have hMF : WNF (.M m) := hRP.σF
   have hm : 1 ≤ m := hMF.M
   have hSF := WNF.succM hm
-  have hr : (info R).seq.dom = .big (.M m) := hRd
+  have hr : (info R).1.dom = .big (.M m) := hRd
   have hlt : ltB (.M m) π = false := by
     cases e : ltB (.M m) π with
     | false => rfl
     | true => exact absurd (ltB_iff.mp e) hMπ
-  have hcan : canonK (.M m) (.psi π) pre R = false := by
-    show (!kOld m pre R) = false
-    rw [hold]; rfl
-  have hout : outsideMode π (.M m) (.psi π) pre R = true := hold
   have hXe : X = oadd (ofSummands pre) R := eq_oadd_of_summands hX hsX
   have hSX : Le (succM m) X := by
     have h1 : leB (succM m) X = true := by rw [hXe]; exact hold
     exact le_of_ne_gtY hSF hX (leB_iff.mp h1)
-  have hfirst : (info R).seq.first = fundBig R .zero := by unfold SeqD.first; rw [hr]; rfl
-  obtain ⟨c, hmk, hadj⟩ := mkApp_plain ht hsX hns ((info R).seq.first)
+  have hfirst : (info R).1.first = fundBig R .zero := by unfold Sq.first; rw [hr]; rfl
+  obtain ⟨c, hmk, hadj⟩ := adjOf_ok ht hsX hns ((info R).1.first)
   rw [hfirst] at hadj
-  have hcS := mkApp_shape hπ hmk
-  have hcs : cs π X = .app π (.psi π) pre R (info R).seq zero c := cs_lim_app_M hX hsX hns hmk hr
+  have hcS := adj_shape hmk
+  have hcs : cs π X = app π none pre R (info R).1 c := cs_lim_app ht hsX hns hmk (fun _ _ hd => by rw [hr] at hd; cases hd)
   have hdom : dom (.Psi π X) = .omega := by
-    rw [dom_psi, hcs]; simp only [SeqD.dom, hr, hlt, Bool.false_eq_true, ↓reduceIte]
+    rw [dom_psi, hcs]; simp only [app, hr, hlt, Bool.false_eq_true, ↓reduceIte]
   have hxF : ∀ ξ, WNF ξ → Lt ξ (.M m) → WNF (fundBig R ξ) := fun ξ hξ hξM => hRP.nf ξ hξ hξM
   have hAF' : ∀ ξ, WNF ξ → Lt ξ (.M m) → WNF (apx pre c (fundBig R ξ)) := fun ξ hξ hξM =>
     wnf_oadd hPF (wnf_oadd hadj.cF (hxF ξ hξ hξM))
@@ -154,12 +150,12 @@ theorem binv_psi_diag_KO {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi
       have h2 : Le a (ofSummands (a :: l)) := head_leY hPF hsP
       exact le_transY hSF haN.1 hA h1 (le_transY haN.1 hPF hA h2 (le_oadd_leftW hPF hA'F))
   -- 塔
-  obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gam π (.M m) (.psi π) pre R (info R).seq c .zero := ⟨_, rfl⟩
-  have hγ0 : γ 0 = .zero := by rw [hγdef]; exact gam_O_zero hcan hout
-  have hγS0 : ∀ n, γ (n + 1) = col (.M m) (combine (.psi π) pre c .zero (fundBig R (γ n))) n := by
-    intro n; rw [hγdef]; exact gam_O_succ hcan hout n
-  have hfN : ∀ n, fundNat (.Psi π X) n = .Psi π (combine (.psi π) pre c .zero (fundBig R (γ n))) := by
-    intro n; rw [fundNat_psi, hcs, hγdef]; exact nat_app_O hr hlt hcan hout n
+  obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gO m pre (info R).1 c := ⟨_, rfl⟩
+  have hγ0 : γ 0 = .zero := by rw [hγdef]; rfl
+  have hγS0 : ∀ n, γ (n + 1) = col (.M m) (arg none pre c (fundBig R (γ n))) n := by
+    intro n; rw [hγdef]; rfl
+  have hfN : ∀ n, fundNat (.Psi π X) n = .Psi π (arg none pre c (fundBig R (γ n))) := by
+    intro n; rw [fundNat_psi, hcs, hγdef]; exact nat_app_O hr hlt hold n
   have form : ∀ n, WNF (γ n) → Lt (γ n) (.M m) →
       (γ (n + 1) = .Xi m (succM m) ∧ apx pre c (fundBig R (γ n)) = succM m) ∨
       (γ (n + 1) = virtK m n ∧ Lt (succM m) (apx pre c (fundBig R (γ n)))) := by
@@ -167,7 +163,7 @@ theorem binv_psi_diag_KO {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi
     have hx := hxF _ hγ hγM
     have hA := hAF' _ hγ hγM
     have hcol : γ (n + 1) = col (.M m) (apx pre c (fundBig R (γ n))) n := by
-      rw [hγS0 n, combine_psi_zero pre hadj.cF hx]
+      rw [hγS0 n, arg_none pre hadj.cF hx]
     rw [hcol]
     rcases lbA _ hγ hγM with e | h
     · refine Or.inl ⟨?_, e.symm⟩
@@ -244,7 +240,7 @@ theorem binv_psi_diag_KO {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi
   have hRL : ∀ n, LBI (fundBig R (γ n)) (fundBig R (γ (n + 1))) := fun n =>
     hRb.big (.M m) hRd (γ n) (γ (n + 1)) (hγF n) (hγF _) (Or.inr (hγm n)) (hγM _) (hadm n) (hlad n)
   have hf : ∀ n, fundNat (.Psi π X) n = .Psi π (apx pre c (fundBig R (γ n))) := fun n => by
-    rw [hfN n, combine_psi_zero pre hadj.cF (hxF _ (hγF n) (hγM n))]
+    rw [hfN n, arg_none pre hadj.cF (hxF _ (hγF n) (hγM n))]
   have htP := (props_all _ ht).1 hdom
   refine ⟨fun _ n => ?_, fun σ hd => by rw [hdom] at hd; cases hd⟩
   have hA := htP.nf n
@@ -439,7 +435,7 @@ theorem kNd_form {m : Nat} {X : Tm} (hm : 1 ≤ m) (hX : WNF X) : ∀ (n : Nat) 
               (fun e => by cases e) h'
 
 /-- 塔の始点（`0` でない）は障害の形で、`Ξ_m(pre ⊕ R[0])` 以上 -/
-theorem kTop_form {τ : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : SeqD} (hm : 1 ≤ m) (hτ : WNF τ)
+theorem kTop_form {τ : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : Sq} (hm : 1 ≤ m) (hτ : WNF τ)
     (hτM : Lt τ (.M m)) (hX : WNF (oadd (ofSummands pre) R)) (h0 : kTop τ m pre R r ≠ .zero) :
     KForm m (oadd (ofSummands pre) R) (kTop τ m pre R r) ∧
       ¬ Lt (kTop τ m pre R r) (.Xi m (oadd (ofSummands pre) (r.big .zero))) := by
@@ -450,7 +446,9 @@ theorem kTop_form {τ : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : SeqD} (hm : 
   · have h1 : ¬ ltB s (.Xi m (oadd (ofSummands pre) (r.big .zero))) = true := by
       intro h1
       apply h0
-      unfold kTop; rw [hs]; simp only [h1, ↓reduceIte]
+      unfold kTop
+      change Option.getD (Option.filter _ (kNeed m τ (oadd (ofSummands pre) R))) zero = zero
+      rw [hs]; simp [Option.filter, h1]
     rw [e]
     obtain ⟨e', he', hf⟩ := kNeed_spec hs
     have he'F := hτ.of_mem_subs (fr_spec he').1
@@ -540,13 +538,13 @@ theorem fr_sub_fsM {m : Nat} (hm : 1 ≤ m) : ∀ T : Tm, WNF T → Lt T (succM 
       exact ⟨hTC.1.2, beq_iff_eq.mp hTC.2⟩
     by_cases hY0 : Y = .zero
     · subst hY0
-      have hcs : cs (succM m) .zero = .mul (.M m) 2 := by
+      have hcs : cs (succM m) .zero = mulS (.M m) := by
         show cs (.Om (.plus (.M m) one)) .zero = _
         rw [cs_zero_om, ite_eq_right (by intro h; cases h)]
         rfl
       rw [dom_psi, hcs] at hd; cases hd
     by_cases hYs : isSucc Y = true
-    · have hcs : cs (succM m) Y = .mul (.Psi (succM m) (pred Y)) 2 := cs_succ_om hYF hYs
+    · have hcs : cs (succM m) Y = mulS (.Psi (succM m) (pred Y)) := cs_succ_om hYF hYs
       rw [dom_psi, hcs] at hd; cases hd
     obtain ⟨pa, Ra, hsa⟩ : ∃ pa Ra, summands Y = pa ++ [Ra] :=
       ⟨_, _, (List.dropLast_concat_getLast (summands_ne_nil hY0)).symm⟩
@@ -567,8 +565,8 @@ theorem fr_sub_fsM {m : Nat} (hm : 1 ≤ m) : ∀ T : Tm, WNF T → Lt T (succM 
         exact hd
       | _ =>
         exfalso
-        have e' : (info Ra).seq.dom = dom Ra := rfl
-        simp only [SeqD.dom, e', e] at hd
+        have e' : (info Ra).1.dom = dom Ra := rfl
+        simp only [app, e', e] at hd
         cases hd
     have hBRa := (inv_of Ra hRaF).2 (.M m) hRd
     have hxF := hBRa.props.nf ξ hξ hξM
@@ -621,32 +619,29 @@ theorem binv_psi_diag_K {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi 
     · exact absurd e (hπT.notM m)
     · exact absurd h hMπ
   have htM : Lt (.Psi π X) (.M m) := lt_transY ht hπ hMF (lt_psi_targetY ht) hπM
-  have hr : (info R).seq.dom = .big (.M m) := hRd
+  have hr : (info R).1.dom = .big (.M m) := hRd
   have hlt : ltB (.M m) π = false := by
     cases e : ltB (.M m) π with
     | false => rfl
     | true => exact absurd (ltB_iff.mp e) hMπ
-  have hcan : canonK (.M m) (.psi π) pre R = true := by
-    show (!kOld m pre R) = true
-    rw [hold]; rfl
   have hXe : X = oadd (ofSummands pre) R := eq_oadd_of_summands hX hsX
   have hXS : Lt X (succM m) := by
     have h1 : leB (succM m) X = false := by rw [hXe]; exact hold
     exact lt_of_leB_false (WNF.succM hm) hX h1
-  obtain ⟨c, hmk, hadj⟩ := mkApp_plain ht hsX hns (fundBig R (kTop π m pre R (info R).seq))
-  have hcS := mkApp_shape hπ hmk
-  have hcs : cs π X = .app π (.psi π) pre R (info R).seq zero c :=
-    cs_lim_app hX hsX hns hmk (fun σ hd => by
-      rw [hr] at hd; cases hd; exact Or.inr (Or.inl hold))
+  obtain ⟨c, hmk, hadj⟩ := adjOf_ok ht hsX hns (fundBig R (kTop π m pre R (info R).1))
+  have hcS := adj_shape hmk
+  have hcs : cs π X = app π none pre R (info R).1 c :=
+    cs_lim_app ht hsX hns hmk (fun _ _ hd => by
+      rw [hr] at hd; cases hd)
   have hdom : dom (.Psi π X) = .omega := by
-    rw [dom_psi, hcs]; simp only [SeqD.dom, hr, hlt, Bool.false_eq_true, ↓reduceIte]
+    rw [dom_psi, hcs]; simp only [app, hr, hlt, Bool.false_eq_true, ↓reduceIte]
   -- 塔
-  obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gam π (.M m) (.psi π) pre R (info R).seq c .zero := ⟨_, rfl⟩
-  have hγ0 : γ 0 = kTop π m pre R (info R).seq := by rw [hγdef]; exact gam_K_zero hcan
+  obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gK π m pre R (info R).1 := ⟨_, rfl⟩
+  have hγ0 : γ 0 = kTop π m pre R (info R).1 := by rw [hγdef]; rfl
   have hγS' : ∀ n, γ (n + 1) = col (.M m) (oadd (ofSummands pre) (fundBig R (γ n))) n := by
-    intro n; rw [hγdef]; exact gam_K_succ hcan n
-  have hfN : ∀ n, fundNat (.Psi π X) n = .Psi π (combine (.psi π) pre c .zero (fundBig R (γ n))) := by
-    intro n; rw [fundNat_psi, hcs, hγdef]; exact nat_app_K hr hlt hcan n
+    intro n; rw [hγdef]; rfl
+  have hfN : ∀ n, fundNat (.Psi π X) n = .Psi π (arg none pre c (fundBig R (γ n))) := by
+    intro n; rw [fundNat_psi, hcs, hγdef]; exact nat_app_K hr hlt hold n
   have hxF : ∀ ξ, WNF ξ → Lt ξ (.M m) → WNF (fundBig R ξ) := fun ξ hξ hξM => hRP.nf ξ hξ hξM
   have hBF : ∀ ξ, WNF ξ → Lt ξ (.M m) → WNF (oadd (ofSummands pre) (fundBig R ξ)) :=
     fun ξ hξ hξM => wnf_oadd hPF (hxF ξ hξ hξM)
@@ -671,7 +666,7 @@ theorem binv_psi_diag_K {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi 
       rw [hx0]; exact inC_zero _ _
     · exact hRi.ub _ _ ξ hB hB0 (Cut.of_wnf hMF) hξ hξM (inC_kTerm _ _ _) (htr R hRX)
         (inC_of_lt_cut (Cut.of_wnf hMF) _ hξ hξM)
-  obtain ⟨hG0F, hG0M, -⟩ := kTop_spec (pre := pre) (R := R) (r := (info R).seq) hm hπ hπM
+  obtain ⟨hG0F, hG0M, -⟩ := kTop_spec (pre := pre) (R := R) (r := (info R).1) hm hπ hπM
   have key : ∀ n, WNF (γ n) ∧ Lt (γ n) (.M m) := by
     intro n
     induction n with
@@ -722,7 +717,7 @@ theorem binv_psi_diag_K {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi 
   -- 始点の段
   have hstart : Le (.Xi m (oadd (ofSummands pre) (fundBig R .zero))) (γ 1) ∧
       LBI (γ 0) (γ 1) ∧ (γ 0 = .zero ∨ (isPrincipal (γ 0) = true ∧ Lt (base (.M m)) (γ 0))) := by
-    by_cases h0 : kTop π m pre R (info R).seq = .zero
+    by_cases h0 : kTop π m pre R (info R).1 = .zero
     · have e0 : γ 0 = .zero := by rw [hγ0, h0]
       refine ⟨?_, by rw [e0]; exact lbi_zero _, Or.inl e0⟩
       rw [hγS 0, e0]; exact Or.inl rfl
@@ -798,7 +793,7 @@ theorem binv_psi_diag_K {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi 
   have hRL : ∀ n, LBI (fundBig R (γ n)) (fundBig R (γ (n + 1))) := fun n =>
     hRb.big (.M m) hRd (γ n) (γ (n + 1)) (hγF n) (hγF _) (Or.inr (hγm n)) (hγM _) (hadm n) (hlad n)
   have hf : ∀ n, fundNat (.Psi π X) n = .Psi π (apx pre c (fundBig R (γ n))) := fun n => by
-    rw [hfN n, combine_psi_zero pre hadj.cF (hxF _ (hγF n) (hγM n))]
+    rw [hfN n, arg_none pre hadj.cF (hxF _ (hγF n) (hγM n))]
   have htP := (props_all _ ht).1 hdom
   refine ⟨fun _ n => ?_, fun σ hd => by rw [hdom] at hd; cases hd⟩
   have hA := htP.nf n

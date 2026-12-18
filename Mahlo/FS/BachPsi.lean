@@ -22,7 +22,7 @@ theorem psiOm_succ_f0 {d X : Tm} (h : WNF (.Psi (.Om d) X)) (hs : isSucc X = tru
 
 theorem psiOm_zero_f0 {c : Tm} (hc0 : c ≠ .zero) :
     fund (.Psi (.Om c) .zero) .zero = mulNat (omOf (predT c)) 2 := by
-  have hcs : cs (Om c) zero = .mul (omOf (pred c)) 2 := by rw [cs_zero_om, ite_eq_right hc0]
+  have hcs : cs (Om c) zero = mulS (omOf (pred c)) := by rw [cs_zero_om, ite_eq_right hc0]
   have hdom : dom (.Psi (.Om c) .zero) = .omega := by rw [dom_psi, hcs]; rfl
   rw [fund_zero_omega hdom, fundNat_psi, hcs]
   rfl

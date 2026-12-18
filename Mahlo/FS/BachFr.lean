@@ -67,39 +67,56 @@ theorem omegaFixed_of_IsOF {d : Tm} (h : IsOF d) : omegaFixed d = true := by
 
 /-! ### `Ψ_{M_m⁺}` の近似 -/
 
-theorem app_psi00_nat {τ π R : Tm} {pre : List Tm} {r : SeqD} (hr : r.dom = .omega) {n : Nat}
+theorem app_psi00_nat {τ R : Tm} {pre : List Tm} {r : Sq} (hr : r.dom = .omega) {n : Nat}
     (hx : WNF (r.nat n)) :
-    (SeqD.app τ (.psi π) pre R r .zero .zero).nat n = .Psi π (oadd (ofSummands pre) (r.nat n)) := by
-  simp only [SeqD.nat, hr, Gen.ap]
-  rw [combine_psi_zero pre WNF.zero hx, zero_oadd hx]
+    (app τ none pre R r .zero).nat n = .Psi τ (oadd (ofSummands pre) (r.nat n)) := by
+  simp only [app, hr]
+  rw [ap_none pre WNF.zero hx, zero_oadd hx]
 
-theorem app_psi00_dom_nat {τ π R : Tm} {pre : List Tm} {r : SeqD} (hr : r.dom = .omega) :
-    (SeqD.app τ (.psi π) pre R r .zero .zero).dom = .omega := by
-  simp only [SeqD.dom, hr]
+theorem app_psi00_dom_nat {τ R : Tm} {pre : List Tm} {r : Sq} (hr : r.dom = .omega) :
+    (app τ none pre R r .zero).dom = .omega := by
+  simp only [app, hr]
 
-theorem app_psi00_big_dom {τ π R σ : Tm} {pre : List Tm} {r : SeqD} (hr : r.dom = .big σ)
-    (hστ : Lt σ τ) : (SeqD.app τ (.psi π) pre R r .zero .zero).dom = .big σ := by
-  simp only [SeqD.dom, hr, ltB_iff.mpr hστ, ↓reduceIte]
+theorem app_psi00_big_dom {τ R σ : Tm} {pre : List Tm} {r : Sq} (hr : r.dom = .big σ)
+    (hστ : Lt σ τ) : (app τ none pre R r .zero).dom = .big σ := by
+  simp only [app, hr, ltB_iff.mpr hστ, ↓reduceIte]
 
-theorem app_psi00_big {τ π R : Tm} {pre : List Tm} {r : SeqD} {ξ : Tm} (hx : WNF (r.big ξ)) :
-    (SeqD.app τ (.psi π) pre R r .zero .zero).big ξ = .Psi π (oadd (ofSummands pre) (r.big ξ)) := by
-  simp only [SeqD.big, limAp_psi]
-  rw [combine_psi_zero pre WNF.zero hx, zero_oadd hx]
+theorem app_psi00_big {τ R : Tm} {pre : List Tm} {r : Sq} {ξ : Tm} (hx : WNF (r.big ξ)) :
+    (app τ none pre R r .zero).big ξ = .Psi τ (oadd (ofSummands pre) (r.big ξ)) := by
+  show ap τ none pre .zero (r.big ξ) = _
+  rw [ap_none pre WNF.zero hx, zero_oadd hx]
 
 /-- `Ψ_{M_m⁺}(Y)`（`Y` は極限で `M_m⁺` 未満）の列の記述は最後の加数の近似 -/
 theorem cs_succM_lim {m : Nat} {Y R : Tm} {pre : List Tm} (hY : WNF Y) (hsY : summands Y = pre ++ [R])
     (hns : ¬ isSucc Y = true) (hYS : Lt Y (succM m)) (hm : 1 ≤ m) :
-    cs (succM m) Y = .app (succM m) (.psi (succM m)) pre R (info R).seq .zero .zero := by
+    cs (succM m) Y = app (succM m) none pre R (info R).1 .zero := by
   have hN : NFL (pre ++ [R]) := by rw [← hsY]; exact nfl_summands hY
   have hRF := (hN.1 R (by simp)).1
   have hRY : Le R Y := le_of_mem_summands hY (by rw [hsY]; simp)
-  refine cs_lim_app hY hsY hns ?_ ?_
-  · simp [mkApp, Gen.tgt?, argR?, tailRaw, succM]
-  · intro σ hσ
-    left
+  have hY0 : Y ≠ .zero := by intro e; rw [e] at hsY; simp [summands] at hsY
+  have e1 : preT (info Y).2 = pre := by rw [preT_info, hsY, List.dropLast_concat]
+  have e2 : lastT (info Y).2 = R := by rw [lastT_info, hsY]; simp
+  have e3 : lastS (info Y).2 = (info R).1 := by rw [lastS_coh (coh_sums Y), e2]
+  have hd : (lastS (info Y).2).dom ≠ .one := fun h => hns ((lastS_dom_one_iff hY hY0).mp h)
+  have hlt : ∀ σ, (info R).1.dom = .big σ → ltB σ (succM m) = true := fun σ hσ => by
     have hB := (inv_of R hRF).2 σ hσ
     exact ltB_iff.mpr (lt_of_le_of_ltY hB.props.σF hRF (WNF.succM hm) hB.σle
       (lt_of_le_of_ltY hRF hY (WNF.succM hm) hRY hYS))
+  unfold cs cseq
+  dsimp only
+  rw [ite_eq_right hY0]
+  split
+  · exact absurd ‹_› hd
+  · exact absurd ‹_› hd
+  · simp only [e1, e2, e3]
+    have hz : adjOf (succM m) pre = .zero := rfl
+    have hb : (tailRaw (argR? (succM m)) pre).any (leB R) = false := rfl
+    rw [hz, hb]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    split
+    · rename_i σ _ _ hσ
+      simp [hlt _ hσ]
+    · rfl
 
 /-! ### 構造的な前線の評価 -/
 
@@ -354,7 +371,7 @@ theorem fr_fs_low {m : Nat} (hm : 1 ≤ m) {d : Tm} (hdF : WNF d) (hd1 : Lt one 
     by_cases hYs : isSucc Y = true
     · -- `T[n] = Ψ(Y-1)·(n+2)`：0 番目に `d` がある
       apply vac
-      have hcs : cs (succM m) Y = .mul (.Psi (succM m) (pred Y)) 2 := cs_succ_om hYF hYs
+      have hcs : cs (succM m) Y = mulS (.Psi (succM m) (pred Y)) := cs_succ_om hYF hYs
       have hdom : dom (.Psi (succM m) Y) = .omega := by rw [dom_psi, hcs]; rfl
       have hf0 : fund (.Psi (succM m) Y) .zero = mulNat (.Psi (succM m) (pred Y)) 2 := by
         rw [fund_zero_omega hdom, fundNat_psi, hcs]; rfl
@@ -398,12 +415,12 @@ theorem fr_fs_low {m : Nat} (hm : 1 ≤ m) {d : Tm} (hdF : WNF d) (hd1 : Lt one 
       | zero => exact absurd ((dom_eq_zero_iff hRaF).mp e) hRa0
       | one => exact absurd ((dom_eq_one_iff hRaF).mp e) hRas
       | omega =>
-        have hx : WNF ((info Ra).seq.nat 0) := by
+        have hx : WNF ((info Ra).1.nat 0) := by
           have := hRa0F; rw [fund_zero_omega e] at this; exact this
         rw [fund_zero_omega (hdomRaN e), fundNat_psi, hcs, app_psi00_nat e hx, fund_zero_omega e]
         rfl
       | big σ =>
-        have hx : WNF ((info Ra).seq.big .zero) := by
+        have hx : WNF ((info Ra).1.big .zero) := by
           have := hRa0F; rw [fund_zero_big e] at this; exact this
         rw [fund_zero_big (hdomRa σ e), fundBig_psi, hcs, app_psi00_big hx, fund_zero_big e]
         rfl

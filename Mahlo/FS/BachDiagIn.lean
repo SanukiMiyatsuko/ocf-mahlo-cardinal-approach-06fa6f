@@ -49,19 +49,19 @@ theorem binv_psi_diag_in {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
   have hR := hXn.1 R (by simp)
   have hRi := (inv_of R hR.1).2 π hRd
   have hRP := hRi.props
-  have hr : (info R).seq.dom = .big π := hRd
-  obtain ⟨c, hmk, hadj⟩ := mkApp_plain ht hsX hns (fundBig R .zero)
-  have hcS := mkApp_shape hπ hmk
-  have hcs : cs π X = .app π (.psi π) pre R (info R).seq zero c :=
-    cs_lim_app hX hsX hns hmk (fun σ hd => by
-      rw [hr] at hd; cases hd; exact Or.inr (Or.inl (outsideMode_self hπM _ _)))
+  have hr : (info R).1.dom = .big π := hRd
+  obtain ⟨c, hmk, hadj⟩ := adjOf_ok ht hsX hns (fundBig R .zero)
+  have hcS := adj_shape hmk
+  have hcs : cs π X = app π none pre R (info R).1 c :=
+    cs_lim_app ht hsX hns hmk (fun _ _ hd => by
+      rw [hr] at hd; cases hd; exact Or.inr (Or.inl rfl))
   have hdom : dom (.Psi π X) = .omega := by
-    rw [dom_psi, hcs]; simp only [SeqD.dom, hr, ltB_self, Bool.false_eq_true, ↓reduceIte]
-  obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gam π π (.psi π) pre R (info R).seq c .zero := ⟨_, rfl⟩
-  have hγ0 : γ 0 = .zero := by rw [hγdef]; exact gam_in_zero hπM _ _ _ _
-  have hγS : ∀ n, γ (n + 1) = .Psi π (combine (.psi π) pre c .zero (fundBig R (γ n))) := by
-    intro n; rw [hγdef]; exact gam_in_succ hπM _ _ _ _ n
-  have hfN : ∀ n, fundNat (.Psi π X) n = .Psi π (combine (.psi π) pre c .zero (fundBig R (γ n))) := by
+    rw [dom_psi, hcs]; simp only [app, hr, ltB_self, Bool.false_eq_true, ↓reduceIte]
+  obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gIn π pre (info R).1 c := ⟨_, rfl⟩
+  have hγ0 : γ 0 = .zero := by rw [hγdef]; rfl
+  have hγS : ∀ n, γ (n + 1) = .Psi π (arg none pre c (fundBig R (γ n))) := by
+    intro n; rw [hγdef]; rfl
+  have hfN : ∀ n, fundNat (.Psi π X) n = .Psi π (arg none pre c (fundBig R (γ n))) := by
     intro n; rw [fundNat_psi, hcs, hγdef]; exact nat_app_in hπM _ _ _ _ hr n
   have htN := (props_all _ ht).1 hdom
   -- 塔は列そのもの
@@ -76,7 +76,7 @@ theorem binv_psi_diag_in {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
     | succ n => rw [hγt]; exact lt_transY (htN.nf n) ht hπ (htN.lt n) (lt_psi_targetY ht)
   have hxF : ∀ n, WNF (fundBig R (γ n)) := fun n => hRP.nf _ (hγF n) (hγπ n)
   have hf : ∀ n, fundNat (.Psi π X) n = .Psi π (apx pre c (fundBig R (γ n))) := fun n => by
-    rw [hfN, combine_psi_zero pre hadj.cF (hxF n)]
+    rw [hfN, arg_none pre hadj.cF (hxF n)]
   have hγm : ∀ n, Lt (γ n) (γ (n + 1)) := by
     intro n; cases n with
     | zero => rw [hγ0, hγt, hf]; exact zero_lt (fun e => by cases e)

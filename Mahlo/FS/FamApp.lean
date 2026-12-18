@@ -24,15 +24,15 @@ theorem XG.xa0 {m : Nat} {q P' R : Tm} {pre rest : List Tm} (G : XG m q P' pre r
 
 /-! ### `R` の列が `ω` 型 -/
 
-theorem app_xi_dom_nat {τ R P' : Tm} {m : Nat} {pre : List Tm} {r : SeqD} (hr : r.dom = .omega) :
-    (SeqD.app τ (.xi m) pre R r P' .zero).dom = .omega := by
-  simp only [SeqD.dom, hr]
+theorem app_xi_dom_nat {τ R P' : Tm} {m : Nat} {pre : List Tm} {r : Sq} (hr : r.dom = .omega) :
+    (app τ (some m) pre R r P').dom = .omega := by
+  simp only [app, hr]
 
-theorem app_xi_nat {τ R P' : Tm} {m : Nat} {pre : List Tm} {r : SeqD} (hr : r.dom = .omega)
+theorem app_xi_nat {τ R P' : Tm} {m : Nat} {pre : List Tm} {r : Sq} (hr : r.dom = .omega)
     (hP' : WNF P') {n : Nat} (hx : WNF (r.nat n)) :
-    (SeqD.app τ (.xi m) pre R r P' .zero).nat n = .Xi m (xa pre P' (r.nat n)) := by
-  simp only [SeqD.nat, hr, Gen.ap]
-  rw [combine_xi m pre hP' hx]
+    (app τ (some m) pre R r P').nat n = .Xi m (xa pre P' (r.nat n)) := by
+  simp only [app, hr, ap]
+  rw [arg_xi m pre hP' hx]
 
 /-- `R` の列が `ω` 型の近似 `Ξ_m(pre ⊕ (P' # R[n]))` の族の列 -/
 theorem famNat_app_nat {m : Nat} {q P' R τ : Tm} {pre rest : List Tm} {P : Option Tm}
@@ -44,10 +44,10 @@ theorem famNat_app_nat {m : Nat} {q P' R τ : Tm} {pre rest : List Tm} {P : Opti
       ¬ Lt c (ofSummands (pre ++ [R])) →
         Le (.Xi m c) P' ∨ Lt (.Xi m c) (.Xi m (xa pre P' (fundNat R 0))))
     (hseed : ∀ p, P = some p → (WNF p ∧ Le p P') ∨ Lt p (.Xi m (xa pre P' (fundNat R 0)))) :
-    FamNat m q P (fun n => (SeqD.app τ (.xi m) pre R (info R).seq P' .zero).nat n) := by
-  have hr : (info R).seq.dom = .omega := hRd
+    FamNat m q P (fun n => (app τ (some m) pre R (info R).1 P').nat n) := by
+  have hr : (info R).1.dom = .omega := hRd
   have hRP := hRi.props
-  have hfun : (fun n => (SeqD.app τ (.xi m) pre R (info R).seq P' .zero).nat n) =
+  have hfun : (fun n => (app τ (some m) pre R (info R).1 P').nat n) =
       (fun n => .Xi m (xa pre P' (fundNat R n))) :=
     funext fun n => app_xi_nat hr G.hPF (hRP.nf n)
   rw [hfun]
@@ -75,26 +75,19 @@ theorem famNat_app_nat {m : Nat} {q P' R τ : Tm} {pre rest : List Tm} {P : Opti
 
 /-! ### `R` の共終数が `M_m`（値の塔） -/
 
-theorem gam_xi_M_zero {τ R P' : Tm} {m k : Nat} {pre : List Tm} {r : SeqD} :
-    gam τ (.M k) (.xi m) pre R r .zero P' 0 = P' := by
-  simp only [gam, canonK, outsideMode, Bool.false_eq_true, ↓reduceIte]
+/-- 値の塔 `γ_0 = P'`、`γ_{k+1} = Ξ_m(pre ⊕ (0 # r[γ_k]))` -/
+def gXM (m : Nat) (pre : List Tm) (r : Sq) (P' : Tm) : Nat → Tm :=
+  itr (fun _ γ => .Xi m (arg (some m) pre .zero (r.big γ))) P'
 
-theorem gam_xi_M_succ {τ R P' : Tm} {m k : Nat} {pre : List Tm} {r : SeqD} (n : Nat) :
-    gam τ (.M k) (.xi m) pre R r .zero P' (n + 1) =
-      .Xi m (combine (.xi m) pre .zero .zero (r.big (gam τ (.M k) (.xi m) pre R r .zero P' n))) := by
-  simp only [gam, canonK, outsideMode, argOf, seedOut, Bool.false_eq_true, Bool.false_and,
-    ↓reduceIte, Gen.ap]
-
-theorem app_xi_M_nat {τ R P' : Tm} {m k : Nat} {pre : List Tm} {r : SeqD} (hr : r.dom = .big (.M k))
+theorem app_xi_M_nat {τ R P' : Tm} {m k : Nat} {pre : List Tm} {r : Sq} (hr : r.dom = .big (.M k))
     (hτ : ltB (.M k) τ = false) (n : Nat) :
-    (SeqD.app τ (.xi m) pre R r P' .zero).nat n = gam τ (.M k) (.xi m) pre R r .zero P' (n + 1) := by
-  rw [gam_xi_M_succ]
-  simp only [SeqD.nat, hr, hτ, Bool.false_eq_true, ↓reduceIte, argOf, canonK, outsideMode, seedOut,
-    Bool.false_and, Gen.ap]
+    (app τ (some m) pre R r P').nat n = gXM m pre r P' (n + 1) := by
+  simp only [app, hr, hτ, Bool.false_eq_true, ↓reduceIte]
+  rfl
 
-theorem app_xi_M_dom {τ R P' : Tm} {m k : Nat} {pre : List Tm} {r : SeqD} (hr : r.dom = .big (.M k))
-    (hτ : ltB (.M k) τ = false) : (SeqD.app τ (.xi m) pre R r P' .zero).dom = .omega := by
-  simp only [SeqD.dom, hr, hτ, Bool.false_eq_true, ↓reduceIte]
+theorem app_xi_M_dom {τ R P' : Tm} {m k : Nat} {pre : List Tm} {r : Sq} (hr : r.dom = .big (.M k))
+    (hτ : ltB (.M k) τ = false) : (app τ (some m) pre R r P').dom = .omega := by
+  simp only [app, hr, hτ, Bool.false_eq_true, ↓reduceIte]
 
 /-- `R` の共終数が `M_m` の値の塔 `γ_0 = P'`、`γ_{k+1} = Ξ_m(pre ⊕ R[γ_k])` の族の列 -/
 theorem famNat_app_M {m : Nat} {q P' R τ : Tm} {pre rest : List Tm} {P : Option Tm}
@@ -106,22 +99,22 @@ theorem famNat_app_M {m : Nat} {q P' R τ : Tm} {pre rest : List Tm} {P : Option
       ¬ Lt c (ofSummands (pre ++ [R])) →
         Le (.Xi m c) P' ∨ Lt (.Xi m c) (.Xi m (xa pre .zero (fundBig R P'))))
     (hseed : ∀ p, P = some p → (WNF p ∧ Le p P') ∨ Lt p (.Xi m (xa pre .zero (fundBig R P')))) :
-    FamNat m q P (fun n => (SeqD.app τ (.xi m) pre R (info R).seq P' .zero).nat n) := by
-  have hr : (info R).seq.dom = .big (.M m) := hRd
+    FamNat m q P (fun n => (app τ (some m) pre R (info R).1 P').nat n) := by
+  have hr : (info R).1.dom = .big (.M m) := hRd
   have hRP := hRi.props
   have hMF := G.hMF
   have hρ := G.ht
   have hqF := G.hqF
   have hρM : Lt (.Xi m q) (.M m) := xi_lt_M q
   have hRCρ : inC R q (.Xi m q) = true := G.pre_inCρ R (by simp)
-  obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gam τ (.M m) (.xi m) pre R (info R).seq .zero P' := ⟨_, rfl⟩
-  have hγ0 : γ 0 = P' := by rw [hγdef]; exact gam_xi_M_zero
+  obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gXM m pre (info R).1 P' := ⟨_, rfl⟩
+  have hγ0 : γ 0 = P' := by rw [hγdef]; rfl
   have hγS : ∀ n, WNF (fundBig R (γ n)) →
       γ (n + 1) = .Xi m (xa pre .zero (fundBig R (γ n))) := by
     intro n hx
-    rw [hγdef, gam_xi_M_succ, ← hγdef]
-    exact congrArg (Tm.Xi m) (combine_xi m pre WNF.zero hx)
-  have hfun : (fun n => (SeqD.app τ (.xi m) pre R (info R).seq P' .zero).nat n) = (fun n => γ (n + 1)) :=
+    subst hγdef
+    exact congrArg (Tm.Xi m) (arg_xi m pre WNF.zero hx)
+  have hfun : (fun n => (app τ (some m) pre R (info R).1 P').nat n) = (fun n => γ (n + 1)) :=
     funext fun n => by rw [app_xi_M_nat hr hτ, hγdef]
   rw [hfun]
   -- 近似の引数の性質（`ξ < M_m`）
@@ -236,6 +229,9 @@ theorem famNat_app_M {m : Nat} {q P' R τ : Tm} {pre rest : List Tm} {P : Option
 
 /-! ### 列を一つずらす（`R` の列が `ω` 型） -/
 
+/-- 列を一つずらす（`mahloVK` の中の式） -/
+abbrev shiftS (r : Sq) : Sq := { r with nat := fun n => r.nat (n + 1) }
+
 /-- 列を一つずらした近似 `Ξ_m(pre ⊕ (P' # R[n+1]))` の族の列 -/
 theorem famNat_app_shift {m : Nat} {q P' R τ : Tm} {pre rest : List Tm} {P : Option Tm}
     (G : XG m q P' pre rest R) (hRd : dom R = .omega) (hRi : NatInv R)
@@ -245,10 +241,10 @@ theorem famNat_app_shift {m : Nat} {q P' R τ : Tm} {pre rest : List Tm} {P : Op
     (hrest : ∀ c, WNF (.Xi m c) → Lt (.Xi m c) (.Xi m q) → Lt c q →
       ¬ Lt c (ofSummands (pre ++ [R])) → Lt (.Xi m c) (.Xi m (xa pre P' (fundNat R 1))))
     (hseed : ∀ p, P = some p → Lt p (.Xi m (xa pre P' (fundNat R 1)))) :
-    FamNat m q P (fun n => (SeqD.app τ (.xi m) pre R (.shift (info R).seq) P' .zero).nat n) := by
-  have hr : (SeqD.shift (info R).seq).dom = .omega := hRd
+    FamNat m q P (fun n => (app τ (some m) pre R (shiftS (info R).1) P').nat n) := by
+  have hr : (shiftS (info R).1).dom = .omega := hRd
   have hRP := hRi.props
-  have hfun : (fun n => (SeqD.app τ (.xi m) pre R (.shift (info R).seq) P' .zero).nat n) =
+  have hfun : (fun n => (app τ (some m) pre R (shiftS (info R).1) P').nat n) =
       (fun n => .Xi m (xa pre P' (fundNat R (n + 1)))) :=
     funext fun n => app_xi_nat hr G.hPF (hRP.nf (n + 1))
   rw [hfun]
@@ -300,49 +296,28 @@ theorem famNat_tower {m : Nat} {q s : Tm} {P : Option Tm} (hρ : WNF (.Xi m q)) 
 
 theorem omReg_succM (m : Nat) : omReg (.plus (.M m) one) := Or.inr rfl
 
-theorem info_seq_succM (m : Nat) :
-    (info (succM m)).seq = .reg (succM m) (.Psi (succM m) .zero) [] := by
-  show (info (.Om (.plus (.M m) one))).seq = _
-  rw [info_seq_om, ite_eq_left (omReg_succM m)]
-  rfl
+theorem info_seq_succM (m : Nat) : (info (succM m)).1 = regS (succM m) := by
+  have h : (Tm.plus (.M m) one = .zero ∨ isSucc (.plus (.M m) one) = true) := Or.inr rfl
+  simp only [succM, info, h, ↓reduceIte]
 
-theorem outsideMode_xi {τ σ : Tm} {m : Nat} (hM : ∀ k, σ ≠ .M k) (hne : σ ≠ τ) (pre : List Tm)
-    (R : Tm) : outsideMode τ σ (.xi m) pre R = true := by
-  cases σ with
-  | M k => exact absurd rfl (hM k)
-  | _ => simp [outsideMode, Gen.tgt?, hne]
-
-theorem gam_xi_out_zero {τ σ R P' : Tm} {m : Nat} {pre : List Tm} {r : SeqD} (hM : ∀ k, σ ≠ .M k)
-    (hne : σ ≠ τ) : gam τ σ (.xi m) pre R r .zero P' 0 = .zero := by
-  cases σ with
-  | M k => exact absurd rfl (hM k)
-  | _ => simp only [gam, canonK_notM hM, outsideMode_xi hM hne, Bool.false_eq_true, ↓reduceIte]
-
-theorem gam_xi_out_succ {τ σ R P' : Tm} {m : Nat} {pre : List Tm} {r : SeqD} (hM : ∀ k, σ ≠ .M k)
-    (hne : σ ≠ τ) (k : Nat) : gam τ σ (.xi m) pre R r .zero P' (k + 1) =
-      col σ (oadd (ofSummands pre) (r.big (gam τ σ (.xi m) pre R r .zero P' k))) k := by
-  cases σ with
-  | M j => exact absurd rfl (hM j)
-  | _ => simp only [gam, canonK_notM hM, outsideMode_xi hM hne, Bool.false_eq_true, ↓reduceIte]
-
-theorem app_xi_out_nat {τ σ R P' : Tm} {m : Nat} {pre : List Tm} {r : SeqD} (hM : ∀ k, σ ≠ .M k)
+theorem app_xi_out_nat {τ σ R P' : Tm} {m : Nat} {pre : List Tm} {r : Sq} (hM : ∀ k, σ ≠ .M k)
     (hne : σ ≠ τ) (hr : r.dom = .big σ) (hστ : ltB σ τ = false) (n : Nat) :
-    (SeqD.app τ (.xi m) pre R r P' .zero).nat n =
-      .Xi m (combine (.xi m) pre .zero P' (r.big (gam τ σ (.xi m) pre R r .zero P' n))) := by
-  simp only [SeqD.nat, hr, hστ, Bool.false_eq_true, ↓reduceIte, argOf, canonK_notM hM,
-    outsideMode_xi hM hne, Gen.ap]
+    (app τ (some m) pre R r P').nat n = .Xi m (arg (some m) pre P' (r.big (gOut σ pre r n))) := by
+  simp only [app, hr, hστ, Bool.false_eq_true, ↓reduceIte]
+  cases σ with
+  | M k => exact absurd rfl (hM k)
+  | _ => simp [diag, hne, gOut, ap]
 
 theorem succM_ne_M (m k : Nat) : succM m ≠ .M k := fun e => by cases e
 theorem succM_ne_xi (m : Nat) : succM m ≠ .Xi m (succM m) := fun e => by cases e
 
-theorem gam_xi_S {m : Nat} {P' : Tm} (hm : 1 ≤ m) (k : Nat) :
-    gam (.Xi m (succM m)) (succM m) (.xi m) [] (succM m) (info (succM m)).seq .zero P' k = virtG m k := by
+theorem gam_xi_S {m : Nat} (hm : 1 ≤ m) (k : Nat) :
+    gOut (succM m) [] (info (succM m)).1 k = virtG m k := by
   induction k with
-  | zero =>
-    rw [gam_xi_out_zero (succM_ne_M m) (succM_ne_xi m)]
-    rfl
+  | zero => rfl
   | succ k ih =>
-    rw [gam_xi_out_succ (succM_ne_M m) (succM_ne_xi m), ih, info_seq_succM]
+    show col (succM m) (oadd (ofSummands []) ((info (succM m)).1.big (gOut (succM m) [] (info (succM m)).1 k))) k = _
+    rw [ih, info_seq_succM]
     show col (succM m) (oadd (ofSummands []) (oadd (.Psi (succM m) .zero) (virtG m k))) k = virtG m (k + 1)
     rw [show ofSummands ([] : List Tm) = .zero from rfl, zero_oadd (virtE_F hm k)]
     simp only [col, validR, argR?]
@@ -355,11 +330,11 @@ theorem famNat_app_S {m : Nat} {P' : Tm} {P : Option Tm}
       ¬ Lt (.Xi m (succM m)) d → (∀ p, P = some p → inC p g d = true) → inC P' g d = true)
     (hseed : ∀ p, P = some p → (WNF p ∧ Le p P') ∨ Lt p (.Xi m (xa [] P' (virtE m 0)))) :
     FamNat m (succM m) P (fun n =>
-      (SeqD.app (.Xi m (succM m)) (.xi m) [] (succM m) (info (succM m)).seq P' .zero).nat n) := by
+      (app (.Xi m (succM m)) (some m) [] (succM m) (info (succM m)).1 P').nat n) := by
   have hm := G.hm
   have hρ := G.ht
   have hSF := WNF.succM hm
-  have hr : (info (succM m)).seq.dom = .big (succM m) := by rw [info_seq_succM]; rfl
+  have hr : (info (succM m)).1.dom = .big (succM m) := by rw [info_seq_succM]; rfl
   have hρS : Lt (.Xi m (succM m)) (succM m) :=
     lt_transY hρ (WNF.M' hm) hSF (xi_lt_M _) (M_lt_succM hm)
   have hστ : ltB (succM m) (.Xi m (succM m)) = false := by
@@ -368,11 +343,11 @@ theorem famNat_app_S {m : Nat} {P' : Tm} {P : Option Tm}
     | true => exact absurd (ltB_iff.mp e) (Lt.asymmY hρ hSF hρS)
   have hEF := virtE_F hm
   have hfun : (fun n =>
-      (SeqD.app (.Xi m (succM m)) (.xi m) [] (succM m) (info (succM m)).seq P' .zero).nat n) =
+      (app (.Xi m (succM m)) (some m) [] (succM m) (info (succM m)).1 P').nat n) =
       (fun n => .Xi m (xa [] P' (virtE m n))) := by
     funext n
     rw [app_xi_out_nat (succM_ne_M m) (succM_ne_xi m) hr hστ, gam_xi_S hm, info_seq_succM]
-    exact congrArg (Tm.Xi m) (combine_xi m [] G.hPF (hEF n))
+    exact congrArg (Tm.Xi m) (arg_xi m [] G.hPF (hEF n))
   rw [hfun]
   -- `virtE` の所属
   have hEC : ∀ n g d, Lt .zero g → (∀ j, j < n → Lt (virtE m j) g) → inC (virtE m n) g d = true :=
@@ -425,5 +400,23 @@ theorem famNat_app_S {m : Nat} {P' : Tm} {P : Option Tm}
     exact ⟨n + 1, lt_of_lt_of_leY hc' (virtG_F hm _) (hEF _) hn
       (le_oadd_right (wnf_psi0M hm) (virtG_F hm _))⟩
   · exact hcT
+
+/-! ### 始点に置き換える前の値 -/
+
+/-- `limX` の前の値（極限添字での始点 `Ψ_{Ξ_m(A)}(·)` を `Ξ_m(A)` に戻す） -/
+def unLimX (ξ y : Tm) : Tm :=
+  match y with | .Psi (.Xi m A) _ => if isLimIdx ξ then .Xi m A else y | _ => y
+
+/-- 列の `ξ` 番目の、始点に置き換える前の値 -/
+abbrev Sq.bigRaw (s : Sq) (ξ : Tm) : Tm := unLimX ξ (s.big ξ)
+
+theorem bigRaw_app (τ : Tm) (m : Nat) (pre : List Tm) (R : Tm) (r : Sq) (e ξ : Tm) :
+    (app τ (some m) pre R r e).bigRaw ξ = ap τ (some m) pre e (r.big ξ) := by
+  show unLimX ξ (limX ξ (.Xi m _)) = _
+  cases h : isLimIdx ξ <;> simp [limX, unLimX, base, h, ap]
+
+theorem big_app_eq {τ : Tm} {m : Nat} {pre : List Tm} {R : Tm} {r : Sq} {e ξ : Tm} :
+    (app τ (some m) pre R r e).big ξ = limX ξ ((app τ (some m) pre R r e).bigRaw ξ) := by
+  rw [bigRaw_app]; rfl
 
 end MahloOCF.FS

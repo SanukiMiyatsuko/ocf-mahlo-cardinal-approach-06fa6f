@@ -143,10 +143,8 @@ theorem floor_seed_form {m : Nat} {q p R x0 : Tm} {pre : List Tm} (hρ : WNF (.X
 /-- 底の種 `p`（目標の前線の最大元で、素の近似の 0 番目より大きい）：種の性質と、分割ごとの前線の評価 -/
 theorem floor_pgt {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hq0 : q ≠ .zero) (hs : ¬ isSucc q = true)
     (p : Tm) (hp : maxL (frB (.Xi m q) (.Xi m q)) = some p)
-    (h1 : ¬ ltB p (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-      (lastS (info q).sums) .zero .zero).first = true)
-    (h2 : (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums)
-        .zero .zero).first ≠ p) :
+    (h1 : ¬ ltB p (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = true)
+    (h2 : (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first ≠ p) :
     ∃ B, SeedPack m q p B ∧ Le q B ∧
       ∀ pre R rest, XG m q p pre rest R → (∀ u, u ∈ rest → Le u p) → R ≠ succM m →
         SplitFr m q p pre R := by
@@ -172,18 +170,18 @@ theorem floor_pgt {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) (hq0 : q ≠ .zero) (
       exact fr_M_one hm p h'
     apply h1
     have hdS := app_S_dom (P' := .zero) hm hρ
-    have hfst : (SeqD.app (.Xi m (succM m)) (.xi m) [] (succM m) (info (succM m)).seq .zero .zero).first =
+    have hfst : (app (.Xi m (succM m)) (some m) [] (succM m) (info (succM m)).1 .zero).first =
         .Xi m (virtE m 0) := by
-      unfold SeqD.first; rw [hdS]
+      unfold Sq.first; rw [hdS]
       rw [app_S_nat hm hρ WNF.zero 0, xa_zero [] (virtE_F hm 0), oadd_nil (virtE_F hm 0)]
     have hW : WNF (.Xi m (virtE m 0)) := by
       have h0 : Lt .zero (virtE m 0) := lt_of_lt_of_leY WNF.zero (wnf_psi0M hm) (virtE_F hm 0)
         (zero_lt (by intro e; cases e)) (le_oadd_leftW (wnf_psi0M hm) (virtG_F hm 0))
       exact WNF.mk_xi hm (virtE_F hm 0) (ne_gt_of_le (Or.inr (virtE_lt hm 0)))
         (inC_virtE hm h0 0 (fun j hj => absurd hj (Nat.not_lt_zero _)))
-    have e1 : preT (info (succM m)).sums = [] := rfl
-    have e2 : lastT (info (succM m)).sums = succM m := rfl
-    have e3 : lastS (info (succM m)).sums = (info (succM m)).seq := rfl
+    have e1 : preT (info (succM m)).2 = [] := rfl
+    have e2 : lastT (info (succM m)).2 = succM m := rfl
+    have e3 : lastS (info (succM m)).2 = (info (succM m)).1 := rfl
     rw [e1, e2, e3, hfst, hp1]
     exact ltB_iff.mpr (one_lt_xi hW)
   obtain ⟨R, x0, hsq, hfirst, hx0, hx0R, hgap, -, -, hyF, hx0e⟩ := s0_first_xi hρ hq0 hs hqS hRinv
@@ -356,7 +354,7 @@ theorem binv_psi_succ_floor {m : Nat} {q X : Tm} (ht : WNF (.Psi (.Xi m q) X))
     simp only [Tm.size]; omega
   have hpm : ∀ p, maxL (frB (.Xi m q) (.Xi m q)) = some p → p ∈ fr (.Xi m q) (.Xi m q) :=
     fun p hp => by rw [← frB_eq_fr]; exact maxL_mem hp
-  have hpr := vk_props ht (s := mahloVK m q (info q).sums (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))) hcs
+  have hpr := vk_props ht (s := mahloVK m q (info q).2 (.Xi m q) (maxL (frB (.Xi m q) (.Xi m q)))) hcs
   apply binv_of_seqLad
   show SeqLad (cs (.Xi m q) X)
   rw [hcs]

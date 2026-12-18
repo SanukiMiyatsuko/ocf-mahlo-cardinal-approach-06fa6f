@@ -23,7 +23,7 @@ theorem binv_psi_diag_out {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi π X)
   have hRP := hRi.props
   have hσF := hRP.σF
   obtain ⟨-, c, γ, T⟩ := inv_psi_diag_out_full ht hsX hns hRd hRi hπσ hσM hT
-  have hcS := mkApp_shape hπ T.hmk
+  have hcS := adj_shape T.hmk
   have hxF : ∀ n, WNF (fundBig R (γ n)) := fun n => hRP.nf _ (T.γF n) (T.γσ n)
   -- `σ` への崩壊の持ち上げ
   have hlift : ∀ ξ η, WNF ξ → WNF η → Le ξ η → Lt η σ → Lt ξ σ → LBI (fundBig R ξ) (fundBig R η) →

@@ -160,9 +160,7 @@ theorem natInv_mul {t B : Tm} (ht : WNF t) (htp : isPrincipal t = true)
 /-! ### `Ψ_{Ω_c}(0)` -/
 
 theorem cs_zero_om (c : Tm) :
-    cs (Om c) zero = if c = zero then .one else .mul (omOf (pred c)) 2 := by
-  unfold cs cseq
-  rw [ite_eq_left rfl]
+    cs (Om c) zero = if c = zero then { dom := .one } else mulS (omOf (pred c)) := cs_zero _
 
 /-- `Ψ_{Ω_c}(0)`（`c` は後者）未満の主要項は `Ω_{c-1}` 以下 -/
 theorem prin_le_psi_zero {c x : Tm} (h : WNF (.Psi (.Om c) .zero)) (hs : isSucc c = true)
@@ -212,7 +210,7 @@ theorem inv_psi_zero {c : Tm} (h : WNF (.Psi (.Om c) .zero)) : Inv (.Psi (.Om c)
   · cases e
     have hc0 : c ≠ .zero := by
       intro e; rw [e] at hs; cases hs
-    have hcs : cs (Om c) zero = .mul (omOf (pred c)) 2 := by rw [cs_zero_om, ite_eq_right hc0]
+    have hcs : cs (Om c) zero = mulS (omOf (pred c)) := by rw [cs_zero_om, ite_eq_right hc0]
     have hdom : dom (.Psi (.Om c) .zero) = .omega := by rw [dom_psi, hcs]; rfl
     have hf : ∀ n, fundNat (.Psi (.Om c) .zero) n = mulNat (omOf (predT c)) (n + 2) := by
       intro n; rw [fundNat_psi, hcs]; rfl
@@ -295,18 +293,18 @@ theorem inv_psi_zero {c : Tm} (h : WNF (.Psi (.Om c) .zero)) : Inv (.Psi (.Om c)
 
 /-! ### `Ψ_{Ω_d}(X'+1)` -/
 
-theorem lastT_mem {X : Tm} (hX0 : X ≠ .zero) : lastT (info X).sums ∈ summands X := by
+theorem lastT_mem {X : Tm} (hX0 : X ≠ .zero) : lastT (info X).2 ∈ summands X := by
   rw [lastT_info]
   have hne := summands_ne_nil hX0
   rw [List.getLast?_eq_some_getLast hne]
   exact List.getLast_mem hne
 
-theorem lastS_dom (X : Tm) : (lastS (info X).sums).dom = dom (lastT (info X).sums) := by
+theorem lastS_dom (X : Tm) : (lastS (info X).2).dom = dom (lastT (info X).2) := by
   rw [lastS_coh (coh_sums X)]; rfl
 
 /-- 最後の加数の共終数が後者 ⟺ `X` が後者 -/
 theorem lastS_dom_one_iff {X : Tm} (hX : WNF X) (hX0 : X ≠ .zero) :
-    (lastS (info X).sums).dom = .one ↔ isSucc X = true := by
+    (lastS (info X).2).dom = .one ↔ isSucc X = true := by
   have hm := summands_WNF X hX _ (lastT_mem hX0)
   rw [lastS_dom, dom_eq_one_iff hm.1, isSucc_principal hm.2, lastT_info]
   unfold isSucc
@@ -315,11 +313,10 @@ theorem lastS_dom_one_iff {X : Tm} (hX : WNF X) (hX0 : X ≠ .zero) :
   simp
 
 theorem cs_succ_om {d X : Tm} (hX : WNF X) (hs : isSucc X = true) :
-    cs (Om d) X = .mul (Psi (Om d) (pred X)) 2 := by
+    cs (Om d) X = mulS (Psi (Om d) (pred X)) := by
   have hX0 : X ≠ .zero := by
     intro e; rw [e] at hs; cases hs
-  unfold cs cseq
-  rw [ite_eq_right hX0, (lastS_dom_one_iff hX hX0).mpr hs]
+  rw [cs_succ hX0 ((lastS_dom_one_iff hX hX0).mpr hs)]
   simp [validR, argR?]
 
 /-- `Ψ_{Ω_d}(X'+1)` の列の不変量 -/

@@ -16,14 +16,6 @@ theorem lbi_psi_apx {π X R c x y : Tm} {pre : List Tm}
     LBI (.Psi π (apx pre c x)) (.Psi π (apx pre c y)) :=
   lbi_psi hA hA' (fun _ hB h1 h2 => psi_harg_apx ht hsX hcF hcR hcS hx hy hxy hyR hL hA hB h1 h2)
 
-/-- `mkApp` の調整の形 -/
-theorem mkApp_shape {π : Tm} {pre : List Tm} {R : Tm} {r : SeqD} {c : Tm} (hπ : WNF π)
-    (h : mkApp π (.psi π) pre R r .zero .zero = some (.app π (.psi π) pre R r .zero c)) :
-    AdjShape π pre c := by
-  obtain ⟨c', he, -, hS⟩ := mkApp_psi_wnf hπ h
-  simp only [SeqD.app.injEq, true_and] at he
-  rw [he]; exact hS
-
 /-- 極限 `X = pre + R` で `R` の列が `ω` 型 -/
 theorem binv_psi_lim_nat {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
     (hsX : summands X = pre ++ [R]) (hns : ¬ isSucc X = true)
@@ -33,19 +25,19 @@ theorem binv_psi_lim_nat {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
   have hXn : NFL (pre ++ [R]) := by rw [← hsX]; exact nfl_summands hX
   have hR := hXn.1 R (by simp)
   have hRP := (props_all R hR.1).1 hRd
-  have hr : (info R).seq.dom = .omega := hRd
-  obtain ⟨c, hmk, hadj⟩ := mkApp_plain ht hsX hns ((info R).seq.first)
-  have hcS := mkApp_shape hP.piF hmk
-  have hcs : cs π X = .app π (.psi π) pre R (info R).seq zero c :=
-    cs_lim_app hX hsX hns hmk (fun σ hd => by rw [hr] at hd; cases hd)
+  have hr : (info R).1.dom = .omega := hRd
+  obtain ⟨c, hmk, hadj⟩ := adjOf_ok ht hsX hns ((info R).1.first)
+  have hcS := adj_shape hmk
+  have hcs : cs π X = app π none pre R (info R).1 c :=
+    cs_lim_app ht hsX hns hmk (fun _ _ hd => by rw [hr] at hd; cases hd)
   have hdom : dom (.Psi π X) = .omega := by
     rw [dom_psi, hcs]
-    simp only [SeqD.dom, hr]
+    simp only [app, hr]
   have hf : ∀ n, fundNat (.Psi π X) n = .Psi π (apx pre c (fundNat R n)) := by
     intro n
     rw [fundNat_psi, hcs]
-    simp only [SeqD.nat, hr]
-    exact congrArg (Tm.Psi π) (combine_psi_zero pre hadj.cF (hRP.nf n))
+    simp only [app, hr]
+    exact (ap_none pre hadj.cF (hRP.nf n))
   have htP := (props_all _ ht).1 hdom
   refine ⟨fun _ n => ?_, fun σ hd => by rw [hdom] at hd; cases hd⟩
   have hA := htP.nf n
@@ -64,19 +56,19 @@ theorem binv_psi_lim_big {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
   have hXn : NFL (pre ++ [R]) := by rw [← hsX]; exact nfl_summands hX
   have hR := hXn.1 R (by simp)
   have hRP := (props_all R hR.1).2 σ hRd
-  have hr : (info R).seq.dom = .big σ := hRd
-  obtain ⟨c, hmk, hadj⟩ := mkApp_plain ht hsX hns ((info R).seq.first)
-  have hcS := mkApp_shape hP.piF hmk
-  have hcs : cs π X = .app π (.psi π) pre R (info R).seq zero c :=
-    cs_lim_app hX hsX hns hmk (fun σ' hd => by rw [hr] at hd; cases hd; exact Or.inl (ltB_iff.mpr hσπ))
+  have hr : (info R).1.dom = .big σ := hRd
+  obtain ⟨c, hmk, hadj⟩ := adjOf_ok ht hsX hns ((info R).1.first)
+  have hcS := adj_shape hmk
+  have hcs : cs π X = app π none pre R (info R).1 c :=
+    cs_lim_app ht hsX hns hmk (fun _ _ hd => by rw [hr] at hd; cases hd; exact Or.inl (ltB_iff.mpr hσπ))
   have hdom : dom (.Psi π X) = .big σ := by
     rw [dom_psi, hcs]
-    simp only [SeqD.dom, hr, ltB_iff.mpr hσπ, ↓reduceIte]
+    simp only [app, hr, ltB_iff.mpr hσπ, ↓reduceIte]
   have hf : ∀ ξ, WNF ξ → Lt ξ σ →
       fundBig (.Psi π X) ξ = .Psi π (apx pre c (fundBig R ξ)) := by
     intro ξ hξ hξσ
     rw [fundBig_psi, hcs]
-    exact congrArg (Tm.Psi π) (combine_psi_zero pre hadj.cF (hRP.nf ξ hξ hξσ))
+    exact (ap_none pre hadj.cF (hRP.nf ξ hξ hξσ))
   have htB := (props_all _ ht).2 σ hdom
   refine ⟨(fun hd' => by rw [hdom] at hd'; cases hd'), fun σ' hd ξ η hξ hη hξη hησ hadm hL => ?_⟩
   rw [hdom] at hd

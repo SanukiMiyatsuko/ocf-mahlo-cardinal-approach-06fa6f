@@ -236,40 +236,22 @@ theorem natInv_psi_idx {π X R σ c : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
 theorem _root_.MahloOCF.IsTgt.notM {π : Tm} (h : IsTgt π) : ∀ m, π ≠ .M m := by
   rcases h with rfl | ⟨c, rfl, -⟩ | ⟨n, p, rfl⟩ <;> intro m e <;> cases e
 
-theorem canonK_notM {σ : Tm} (h : ∀ m, σ ≠ .M m) (g : Gen) (pre : List Tm) (R : Tm) :
-    canonK σ g pre R = false := by
-  cases σ with
-  | M m => exact absurd rfl (h m)
-  | _ => cases g <;> rfl
-
-theorem outsideMode_self {π : Tm} (h : ∀ m, π ≠ .M m) (pre : List Tm) (R : Tm) :
-    outsideMode π π (.psi π) pre R = false := by
-  cases π with
-  | M m => exact absurd rfl (h m)
-  | _ => simp [outsideMode, Gen.tgt?]
-
 theorem ltB_self (a : Tm) : ltB a a = false := by
   cases e : ltB a a with
   | false => rfl
   | true => exact absurd (ltB_iff.mp e) (Lt.irrefl _)
 
-theorem gam_in_zero {π : Tm} (h : ∀ m, π ≠ .M m) (pre : List Tm) (R : Tm) (r : SeqD) (c : Tm) :
-    gam π π (.psi π) pre R r c .zero 0 = .zero := by
-  simp only [gam, canonK_notM h, outsideMode_self h, Bool.false_eq_true, ↓reduceIte]
-  cases π <;> simp [seedOut]
+/-- 目標そのものへの対角化の添字の列 `γ_0 = 0`、`γ_{n+1} = Ψ_π(pre ⊕ (c ⊕ r[γ_n]))` -/
+def gIn (π : Tm) (pre : List Tm) (r : Sq) (c : Tm) : Nat → Tm :=
+  itr (fun _ γ => ap π none pre c (r.big γ)) .zero
 
-theorem gam_in_succ {π : Tm} (h : ∀ m, π ≠ .M m) (pre : List Tm) (R : Tm) (r : SeqD) (c : Tm)
-    (k : Nat) : gam π π (.psi π) pre R r c .zero (k + 1) =
-      .Psi π (combine (.psi π) pre c .zero (r.big (gam π π (.psi π) pre R r c .zero k))) := by
-  simp only [gam, canonK_notM h, outsideMode_self h, Bool.false_eq_true, ↓reduceIte, argOf,
-    Gen.ap, ite_self]
-
-theorem nat_app_in {π : Tm} (h : ∀ m, π ≠ .M m) (pre : List Tm) (R : Tm) (r : SeqD) (c : Tm)
+theorem nat_app_in {π : Tm} (h : ∀ m, π ≠ .M m) (pre : List Tm) (R : Tm) (r : Sq) (c : Tm)
     (hr : r.dom = .big π) (n : Nat) :
-    (SeqD.app π (.psi π) pre R r .zero c).nat n =
-      .Psi π (combine (.psi π) pre c .zero (r.big (gam π π (.psi π) pre R r c .zero n))) := by
-  simp only [SeqD.nat, hr, ltB_self, Bool.false_eq_true, ↓reduceIte, argOf, canonK_notM h,
-    outsideMode_self h, Gen.ap, ite_self]
+    (app π none pre R r c).nat n = .Psi π (arg none pre c (r.big (gIn π pre r c n))) := by
+  simp only [app, hr, ltB_self, Bool.false_eq_true, ↓reduceIte]
+  cases π with
+  | M m => exact absurd rfl (h m)
+  | _ => simp [diag, itr, gIn, ap]
 
 /-! ### 目標そのものへの対角化（`σ = π`） -/
 
@@ -300,20 +282,19 @@ theorem inv_psi_diag_in {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
   have hXn : NFL (pre ++ [R]) := by rw [← hsX]; exact nfl_summands hX
   have hPF := wnf_ofSummands (nfl_append_left hXn)
   have hRP := hRi.props
-  have hr : (info R).seq.dom = .big π := hRd
-  have hfirst : (info R).seq.first = fundBig R .zero := by unfold SeqD.first; rw [hr]; rfl
-  obtain ⟨c, hmk, hadj⟩ := mkApp_plain ht hsX hns ((info R).seq.first)
+  have hr : (info R).1.dom = .big π := hRd
+  have hfirst : (info R).1.first = fundBig R .zero := by unfold Sq.first; rw [hr]; rfl
+  obtain ⟨c, hmk, hadj⟩ := adjOf_ok ht hsX hns ((info R).1.first)
   rw [hfirst] at hadj
-  have hcs : cs π X = .app π (.psi π) pre R (info R).seq zero c :=
-    cs_lim_app hX hsX hns hmk (fun σ hd => by
-      rw [hr] at hd; cases hd; exact Or.inr (Or.inl (outsideMode_self hπM _ _)))
+  have hcs : cs π X = app π none pre R (info R).1 c none :=
+    cs_lim_app ht hsX hns hmk (fun _ _ hd => by rw [hr] at hd; cases hd; exact Or.inr (Or.inl rfl))
   have hdom : dom (.Psi π X) = .omega := by
-    rw [dom_psi, hcs]; simp only [SeqD.dom, hr, ltB_self, Bool.false_eq_true, ↓reduceIte]
-  obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gam π π (.psi π) pre R (info R).seq c .zero := ⟨_, rfl⟩
-  have hγ0 : γ 0 = .zero := by rw [hγdef]; exact gam_in_zero hπM _ _ _ _
-  have hγS : ∀ n, γ (n + 1) = .Psi π (combine (.psi π) pre c .zero (fundBig R (γ n))) := by
-    intro n; rw [hγdef]; exact gam_in_succ hπM _ _ _ _ n
-  have hfN : ∀ n, fundNat (.Psi π X) n = .Psi π (combine (.psi π) pre c .zero (fundBig R (γ n))) := by
+    rw [dom_psi, hcs]; simp only [app, hr, ltB_self, Bool.false_eq_true, ↓reduceIte]
+  obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gIn π pre (info R).1 c := ⟨_, rfl⟩
+  have hγ0 : γ 0 = .zero := by rw [hγdef]; rfl
+  have hγS : ∀ n, γ (n + 1) = .Psi π (arg none pre c (fundBig R (γ n))) := by
+    intro n; rw [hγdef]; rfl
+  have hfN : ∀ n, fundNat (.Psi π X) n = .Psi π (arg none pre c (fundBig R (γ n))) := by
     intro n; rw [fundNat_psi, hcs, hγdef]; exact nat_app_in hπM _ _ _ _ hr n
   -- 近似の引数が後者でないこと（`Ξ` への崩壊の始点の比較に使う）
   have hγns : ∀ n, π ≠ .Om .zero → ¬ isSucc (γ n) = true := by
@@ -371,7 +352,7 @@ theorem inv_psi_diag_in {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
       obtain ⟨hγF, hγπ, hγns', hγy, hyF⟩ := ih
       have hxF := hRP.nf _ hγF hγπ
       have e1 : γ (n + 1) = .Psi π (apx pre c (fundBig R (γ n))) := by
-        rw [hγS n, combine_psi_zero pre hadj.cF hxF]
+        rw [hγS n, arg_none pre hadj.cF hxF]
       have hns1 : ¬ isSucc (γ (n + 1)) = true := by
         rcases hT with rfl | ⟨c', rfl, hs⟩ | ⟨m, d, rfl⟩
         · rw [e1]
@@ -397,9 +378,9 @@ theorem inv_psi_diag_in {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
   have hγπ : ∀ n, Lt (γ n) π := fun n => (key n).2.1
   have hyF : ∀ n, WNF (.Psi π (apx pre c (fundBig R (γ n)))) := fun n => (key n).2.2.2.2
   have hγS' : ∀ n, γ (n + 1) = .Psi π (apx pre c (fundBig R (γ n))) := fun n => by
-    rw [hγS n, combine_psi_zero pre hadj.cF (hRP.nf _ (hγF n) (hγπ n))]
+    rw [hγS n, arg_none pre hadj.cF (hRP.nf _ (hγF n) (hγπ n))]
   have hf : ∀ n, fundNat (.Psi π X) n = .Psi π (apx pre c (fundBig R (γ n))) := fun n => by
-    rw [hfN n, combine_psi_zero pre hadj.cF (hRP.nf _ (hγF n) (hγπ n))]
+    rw [hfN n, arg_none pre hadj.cF (hRP.nf _ (hγF n) (hγπ n))]
   have hcutA : ∀ n, Cut (.Psi π (apx pre c (fundBig R (γ n)))) := fun n =>
     cut_psi hπ hT (wnf_oadd hPF (wnf_oadd hadj.cF (hRP.nf _ (hγF n) (hγπ n))))
   refine ⟨fun _ => natInv_psi_idx ht hsX hRi hadj γ hγF hγπ

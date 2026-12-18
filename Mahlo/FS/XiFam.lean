@@ -106,9 +106,9 @@ theorem summand_lt_xi {m : Nat} {A u : Tm} (hy : WNF (.Xi m A)) (hu : u ∈ summ
   have hA := hy.xi.2.1
   exact coll_xi0 hy u (summands_WNF _ hA u hu).1 (inC_of_mem_summands hA (xi_selfY hy) hu) huM
 
-theorem combine_xi (m : Nat) (pre : List Tm) {P x : Tm} (hP : WNF P) (hx : WNF x) :
-    combine (.xi m) pre .zero P x = xa pre P x := by
-  simp only [combine, xa]
+theorem arg_xi (m : Nat) (pre : List Tm) {P x : Tm} (hP : WNF P) (hx : WNF x) :
+    arg (some m) pre P x = xa pre P x := by
+  simp only [arg, xa]
   rw [zero_nsum _ (wnf_nsum hP hx)]
 
 /-- `Ξ_m(q)` の加数 `R` での近似の仮定：`summands q = pre ++ R :: rest`、種 `P`（`P < R`、`P < M_m`、

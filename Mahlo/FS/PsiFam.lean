@@ -22,66 +22,40 @@ open Tm
 /-! ### 列の記述の族 -/
 
 /-- 列の記述の族が共終数の族に一致し、共終数は `S` の元 -/
-def FamOK (s : SeqD) (S : List Tm) : Prop :=
-  ∀ σ, s.dom = .big σ → s.famOf = (info σ).fam ∧ σ ∈ S
+def FamOK (s : Sq) (S : List Tm) : Prop :=
+  ∀ σ, s.dom = .big σ → s.fam = famOf σ ∧ σ ∈ S
 
-theorem famOK_mono {s : SeqD} {S S' : List Tm} (h : FamOK s S) (hS : ∀ x, x ∈ S → x ∈ S') :
+theorem famOK_mono {s : Sq} {S S' : List Tm} (h : FamOK s S) (hS : ∀ x, x ∈ S → x ∈ S') :
     FamOK s S' := fun σ hd => ⟨(h σ hd).1, hS σ (h σ hd).2⟩
 
-theorem famOK_app {τ : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} {P c : Tm} {S : List Tm}
-    (h : FamOK r S) : FamOK (.app τ g pre R r P c) S := by
+theorem famOK_app {τ : Tm} {g : Option Nat} {pre : List Tm} {R : Tm} {r : Sq} {e : Tm} {S : List Tm}
+    (h : FamOK r S) : FamOK (app τ g pre R r e) S := by
   intro σ hd
-  have hd' : r.dom = .big σ := by
-    cases hr : r.dom with
-    | big σ' =>
-      simp only [SeqD.dom, hr] at hd
-      split at hd
-      · cases hd; rfl
-      · cases hd
-    | zero => simp [SeqD.dom, hr] at hd
-    | one => simp [SeqD.dom, hr] at hd
-    | omega => simp [SeqD.dom, hr] at hd
-  exact h σ hd'
+  refine h σ ?_
+  cases hr : r.dom with
+  | big σ' => simp only [app, hr] at hd; split at hd <;> cases hd; rfl
+  | _ => simp [app, hr] at hd
 
-theorem famOK_shift {s : SeqD} {S : List Tm} (h : FamOK s S) : FamOK (.shift s) S :=
-  fun σ hd => h σ hd
-
-theorem famOK_iapp {g : Gen} {pre : List Tm} {r : SeqD} {P c : Tm} {s : SeqD} {S : List Tm}
-    (h : FamOK s S) : FamOK (.iapp g pre r P c s) S := by
+theorem famOK_appS {τ : Tm} {g : Option Nat} {pre : List Tm} {R : Tm} {r : Sq} {e : Tm} {s : Sq}
+    {S : List Tm} (h : FamOK s S) : FamOK (app τ g pre R r e (some s)) S := by
   intro σ hd
-  have hd' : s.dom = .big σ := by
-    cases hr : s.dom with
-    | big σ' => simp only [SeqD.dom, hr, Cof.big.injEq] at hd; rw [hd]
-    | zero => simp [SeqD.dom, hr] at hd
-    | one => simp [SeqD.dom, hr] at hd
-    | omega => simp [SeqD.dom, hr] at hd
-  exact h σ hd'
+  refine h σ ?_
+  cases hr : s.dom with
+  | big σ' => simp only [app, hr] at hd; cases hd; rfl
+  | _ => simp [app, hr] at hd
 
-theorem famOK_tower {G : Tm} {S : List Tm} : FamOK (.tower G) S := by
-  intro σ hd; simp [SeqD.dom] at hd
+theorem famOK_tower {G : Tm} {S : List Tm} : FamOK (towerS G) S := fun _ hd => nomatch hd
 
-theorem famOK_none {S : List Tm} : FamOK .none S := by
-  intro σ hd; simp [SeqD.dom] at hd
+theorem famOK_none {S : List Tm} : FamOK noneS S := fun _ hd => nomatch hd
 
-theorem splitPosD_mem {τ : Tm} {ys : DL} {pre : List Tm} {R : Tm} {r : SeqD}
-    (h : splitPosD τ ys = some (pre, R, r)) : (R, r) ∈ ys := by
-  unfold splitPosD at h
-  split at h
-  · cases h
-  · rename_i hl
-    cases h
-    obtain ⟨e, -, -⟩ := dl_split hl
-    rw [e]; simp
-
-theorem splitGtD_mem {th : Tm} {ys : DL} {pre : List Tm} {R : Tm} {r : SeqD}
-    (h : splitGtD th ys = some (pre, R, r)) : (R, r) ∈ ys := by
-  unfold splitGtD at h
-  split at h
-  · cases h
-  · rename_i hl
-    cases h
-    obtain ⟨e, -, -⟩ := dl_split hl
-    rw [e]; simp
+theorem splitD_mem {p : Tm → Bool} {ys : DL} {pre : List Tm} {R : Tm} {r : Sq}
+    (h : splitD p ys = some (pre, R, r)) : (R, r) ∈ ys := by
+  unfold splitD at h; dsimp only at h
+  cases e : (ys.takeWhile (fun s => p s.1)).getLast? with
+  | none => rw [e] at h; cases h
+  | some x =>
+    rw [e] at h; cases h
+    exact (List.takeWhile_sublist _).subset (List.mem_of_getLast? e)
 
 theorem famOK_lastS {l : DL} {S : List Tm} (h : ∀ p, p ∈ l → FamOK p.2 S) : FamOK (lastS l) S := by
   unfold lastS
@@ -91,8 +65,8 @@ theorem famOK_lastS {l : DL} {S : List Tm} (h : ∀ p, p ∈ l → FamOK p.2 S) 
 
 /-- 族の閉包の記述は、加数の記述の族を受け継ぐ -/
 theorem famOK_mahloVK (m : Nat) (q ceil : Tm) (P : Option Tm) {S : List Tm}
-    (h : ∀ a, a ∈ summands q → FamOK (info a).seq S) : FamOK (mahloVK m q (info q).sums ceil P) S := by
-  have hmem : ∀ p, p ∈ (info q).sums → FamOK p.2 S := fun p hp => by
+    (h : ∀ a, a ∈ summands q → FamOK (info a).1 S) : FamOK (mahloVK m q (info q).2 ceil P) S := by
+  have hmem : ∀ p, p ∈ (info q).2 → FamOK p.2 S := fun p hp => by
     rw [coh_sums q p hp]
     refine h p.1 ?_
     rw [← info_sums_fst q]
@@ -100,129 +74,80 @@ theorem famOK_mahloVK (m : Nat) (q ceil : Tm) (P : Option Tm) {S : List Tm}
   have hlast := famOK_lastS (S := S) hmem
   unfold mahloVK
   dsimp only
-  split
-  · exact famOK_tower
-  split
-  · split
-    · rename_i pre R r hsp
-      split
-      · rename_i sq hmk
-        obtain ⟨c', rfl⟩ := mkApp_eq_some hmk
-        exact famOK_app (hmem (R, r) ((List.dropLast_sublist _).subset (splitPosD_mem hsp)))
-      · exact famOK_tower
-    · exact famOK_tower
-  · split
-    · exact famOK_app hlast
-    · split
-      · exact famOK_app hlast
-      · split
-        · exact famOK_app (famOK_shift hlast)
-        · split
-          · rename_i pre R r hsp
-            split
-            · rename_i sq hmk
-              obtain ⟨c', rfl⟩ := mkApp_eq_some hmk
-              exact famOK_app (hmem (R, r) (splitGtD_mem hsp))
-            · exact famOK_tower
-          · exact famOK_tower
+  repeat' split
+  all_goals first
+    | exact famOK_tower
+    | exact famOK_app hlast
+    | exact famOK_app (r := { lastS (info q).2 with nat := _ }) hlast
+    | exact famOK_app (hmem _ ((List.dropLast_sublist _).subset (splitD_mem ‹_›)))
+    | exact famOK_app (hmem _ (splitD_mem ‹_›))
 
-theorem famOK_famSeq_info (π ceil : Tm) (P : Option Tm) {S : List Tm}
-    (h : ∀ m q, π = .Xi m q → ∀ a, a ∈ summands q → FamOK (info a).seq S) :
-    FamOK (famSeq (info π).fam ceil P) S := by
+theorem famOK_famSeq_info (π : Tm) (P : Option Tm) {S : List Tm}
+    (h : ∀ m q, π = .Xi m q → ∀ a, a ∈ summands q → FamOK (info a).1 S) :
+    FamOK (famSeq (famOf π) π P) S := by
   cases π with
-  | Xi m q => exact famOK_mahloVK m q ceil P (h m q rfl)
+  | Xi m q => exact famOK_mahloVK m q _ P (h m q rfl)
   | _ => exact famOK_none
 
 /-- 全ての項の列の記述で、共終数が正則項 `σ` なら記述の族は `σ` の族で、`σ` は部分項 -/
-theorem famOK_info : ∀ R : Tm, FamOK (info R).seq (subs R) := by
+theorem famOK_info : ∀ R : Tm, FamOK (info R).1 (subs R) := by
   intro R
   induction R using size_induction with
   | h R ih =>
   cases R with
   | zero => exact famOK_none
-  | M n =>
-    intro σ hd
-    simp only [info, SeqD.dom, Cof.big.injEq] at hd
-    subst hd
-    exact ⟨rfl, self_mem_subs _⟩
+  | M n => intro σ hd; cases hd; exact ⟨rfl, self_mem_subs _⟩
   | plus a b =>
     have hb := ih b (by simp only [Tm.size]; omega)
     exact fun σ hd => ⟨(hb σ hd).1, subs_plus_r (hb σ hd).2⟩
   | Om c =>
     intro σ hd
-    by_cases hc : omReg c
-    · have e : (info (Om c)).seq = .reg (Om c) (base (Om c)) [] := by rw [info_seq_om, ite_eq_left hc]
-      rw [e] at hd ⊢
-      simp only [SeqD.dom, Cof.big.injEq] at hd
-      subst hd
-      exact ⟨rfl, self_mem_subs _⟩
-    · have e : (info (Om c)).seq = .om (info c).seq := by rw [info_seq_om, ite_eq_right hc]
-      rw [e] at hd ⊢
+    by_cases hc : c = .zero ∨ isSucc c = true
+    · simp only [info, hc, ↓reduceIte] at hd ⊢; cases hd; exact ⟨rfl, self_mem_subs _⟩
+    · simp only [info, hc, ↓reduceIte] at hd ⊢
       have hc' := ih c (by simp only [Tm.size]; omega)
       exact ⟨(hc' σ hd).1, subs_om (hc' σ hd).2⟩
-  | Xi m q =>
-    intro σ hd
-    simp only [info, SeqD.dom, Cof.big.injEq] at hd
-    subst hd
-    exact ⟨rfl, self_mem_subs _⟩
+  | Xi m q => intro σ hd; cases hd; exact ⟨rfl, self_mem_subs _⟩
   | Psi π X =>
     show FamOK (cs π X) (subs (.Psi π X))
-    -- 加数の記述
-    have hsum : ∀ a, a ∈ summands X → FamOK (info a).seq (subs (.Psi π X)) := fun a ha =>
-      famOK_mono (ih a (by
-        have := size_le_of_mem_subs (mem_subs_of_mem_summands ha); simp only [Tm.size]; omega))
-        (fun x hx => subs_psi_a (subs_trans (mem_subs_of_mem_summands ha) hx))
-    have hπq : ∀ m q, π = .Xi m q → ∀ a, a ∈ summands q → FamOK (info a).seq (subs (.Psi π X)) := by
+    have hπq : ∀ m q, π = .Xi m q → ∀ a, a ∈ summands q → FamOK (info a).1 (subs (.Psi π X)) := by
       intro m q e a ha
       subst e
       exact famOK_mono (ih a (by
         have := size_le_of_mem_subs (mem_subs_of_mem_summands ha); simp only [Tm.size]; omega))
         (fun x hx => subs_psi_p (subs_xi (subs_trans (mem_subs_of_mem_summands ha) hx)))
-    have hlast : FamOK (lastS (info X).sums) (subs (.Psi π X)) := by
+    have hlast : FamOK (lastS (info X).2) (subs (.Psi π X)) := by
       refine famOK_lastS (fun p hp => ?_)
       rw [coh_sums X p hp]
-      refine hsum p.1 ?_
-      rw [← info_sums_fst X]
-      exact List.mem_map_of_mem hp
+      refine famOK_mono (ih p.1 ?_) (fun x hx => subs_psi_a (subs_trans ?_ hx))
+      · have := size_le_of_mem_subs (mem_subs_of_mem_summands
+          (by rw [← info_sums_fst X]; exact List.mem_map_of_mem hp)); simp only [Tm.size]; omega
+      · exact mem_subs_of_mem_summands (by rw [← info_sums_fst X]; exact List.mem_map_of_mem hp)
     unfold cs cseq
+    dsimp only
     split
     · split
-      · split
-        · intro σ hd; simp [SeqD.dom] at hd
-        · intro σ hd; simp [SeqD.dom] at hd
+      · split <;> exact fun _ hd => nomatch hd
       · exact famOK_none
     · split
+      · exact famOK_famSeq_info _ _ hπq
+      · split <;> exact fun _ hd => nomatch hd
       · split
+        · exact famOK_none
         · split
-          · exact famOK_famSeq_info _ _ _ hπq
-          · intro σ hd; simp [SeqD.dom] at hd
-        · exact famOK_famSeq_info _ _ _ hπq
-      · unfold limitSeq
-        cases hmk : mkApp π (.psi π) (preT (info X).sums) (lastT (info X).sums) (lastS (info X).sums)
-            .zero .zero with
-        | none => exact famOK_none
-        | some s =>
-          obtain ⟨c', rfl⟩ := mkApp_eq_some hmk
-          simp only [Option.map_some, Option.getD_some]
-          simp only [outFix]
-          cases hd : (lastS (info X).sums).dom with
-          | big σ =>
-            cases σ with
-            | Xi k e =>
-              dsimp only
-              split
-              · refine famOK_iapp ?_
-                obtain ⟨hf, hσs⟩ := hlast (.Xi k e) hd
-                rw [hf]
-                refine famOK_mahloVK k e _ _ (fun a ha => famOK_mono (ih a ?_) (fun x hx => ?_))
-                · have h1 := size_le_of_mem_subs hσs
-                  have h2 := size_le_of_mem_subs (mem_subs_of_mem_summands ha)
-                  simp only [Tm.size] at h1 h2 ⊢
-                  omega
-                · exact subs_trans hσs (subs_xi (subs_trans (mem_subs_of_mem_summands ha) hx))
-              · exact famOK_app hlast
-            | _ => exact famOK_app hlast
-          | _ => exact famOK_app hlast
+          · rename_i k e hd
+            split
+            · refine famOK_appS ?_
+              obtain ⟨hf, hσs⟩ := hlast (.Xi k e) hd
+              rw [hf]
+              refine famOK_mahloVK k e _ _ (fun a ha => famOK_mono (ih a ?_) (fun x hx => ?_))
+              · have h1 := size_le_of_mem_subs hσs
+                have h2 := size_le_of_mem_subs (mem_subs_of_mem_summands ha)
+                simp only [Tm.size] at h1 h2 ⊢
+                omega
+              · exact subs_trans hσs (subs_xi (subs_trans (mem_subs_of_mem_summands ha) hx))
+            · exact famOK_app hlast
+          · exact famOK_app hlast
 
 /-! ### 底の条件と始点 -/
 
@@ -338,8 +263,7 @@ theorem seedHyp_base {k : Nat} {e p : Tm} (hBF : WNF (.Psi (.Xi k e) (sc e))) (h
 /-- `σ = Ξ_k(e)`（`e` 極限）の素の族の閉包の 0 番目は `σ` の始点未満 -/
 theorem s0_first_lt_base {k : Nat} {e : Tm} (hσ : WNF (.Xi k e)) (hBF : WNF (.Psi (.Xi k e) (sc e)))
     (he0 : e ≠ .zero) (hs : ¬ isSucc e = true) (hRinv : ∀ R, R ∈ summands e → Inv R) :
-    Lt (SeqD.app (.Xi k e) (.xi k) (preT (info e).sums) (lastT (info e).sums) (lastS (info e).sums)
-      .zero .zero).first (.Psi (.Xi k e) (sc e)) := by
+    Lt (app (.Xi k e) (some k) (preT (info e).2) (lastT (info e).2) (lastS (info e).2) .zero).first (.Psi (.Xi k e) (sc e)) := by
   have heF := hσ.xi.2.1
   have hseF := succT_WNF heF
   have heC : inC e (sc e) (.Psi (.Xi k e) (sc e)) = true := inC_of_succT hBF.psi.Ca
@@ -352,13 +276,12 @@ theorem s0_first_lt_base {k : Nat} {e : Tm} (hσ : WNF (.Xi k e)) (hBF : WNF (.P
     have h1 := lt_succT e
     have h2 : Lt e .zero := h0 ▸ h1
     exact not_lt_zero _ h2
-  have hvk : mahloVK k e (info e).sums (.Xi k e) none =
-      .app (.Xi k e) (.xi k) (preT (info e).sums) (lastT (info e).sums) (lastS (info e).sums)
-        .zero .zero := by
+  have hvk : mahloVK k e (info e).2 (.Xi k e) none =
+      app (.Xi k e) (some k) (preT (info e).2) (lastT (info e).2) (lastS (info e).2) .zero := by
     rw [mahloVK, ite_eq_right he0, ite_eq_right hs]
   rw [← hvk]
-  unfold SeqD.first
-  cases hd : (mahloVK k e (info e).sums (.Xi k e) none).dom with
+  unfold Sq.first
+  cases hd : (mahloVK k e (info e).2 (.Xi k e) none).dom with
   | big τ =>
     have F := famBig_mahloVK hσ hRinv (fun p hp => by cases hp) (fun p hp => by cases hp)
       (fun p hp => by cases hp) hd
@@ -377,11 +300,9 @@ theorem s0_first_lt_base {k : Nat} {e : Tm} (hσ : WNF (.Xi k e)) (hBF : WNF (.P
     have hC := F.ub (sc e) _ 0 hseF hse0 hcut hσC hσd (fun p hp => by cases hp)
     exact coll_psiY hBF (F.F 0) hC (F.ltρ 0)
   | zero =>
-    rw [hvk] at hd
-    exact absurd hd (SeqD.app_dom_ne _ _ _ _ _ _ _).2
+    exact absurd hd (mahloVK_dom_ne _ _ _ _ _).1
   | one =>
-    rw [hvk] at hd
-    exact absurd hd (SeqD.app_dom_ne _ _ _ _ _ _ _).1
+    exact absurd hd (mahloVK_dom_ne _ _ _ _ _).2
 
 /-! ### 添字の列の下 -/
 
@@ -516,38 +437,29 @@ theorem collOf_true {σ x : Tm} (h : collOf σ x = true) : ∃ b, x = .Psi σ b 
 
 theorem collOf_psi (σ b : Tm) : collOf σ (.Psi σ b) = true := beq_iff_eq.mpr rfl
 
-theorem collOf_node {σ : Tm} : ∀ x, collOf σ x = true → (∃ m a, x = .Xi m a) ∨ ∃ p a, x = .Psi p a :=
-  fun x h => by obtain ⟨b, rfl⟩ := collOf_true h; exact Or.inr ⟨σ, b, rfl⟩
-
-theorem a2Seed_eq (k : Nat) (e π : Tm) : a2Seed (.Xi k e) π =
-    if ltB (frCl (collOf (.Xi k e)) π) (.Psi (.Xi k e) (sc e)) then .Psi (.Xi k e) (sc e)
-    else frCl (collOf (.Xi k e)) π := rfl
-
 /-- 種の形：`σ` の始点か、`π` の前線の中で見える `Ψ_σ(·)` の最大のもの（始点以上） -/
 theorem a2Seed_cases (k : Nat) (e π : Tm) :
     a2Seed (.Xi k e) π = .Psi (.Xi k e) (sc e) ∨
-      (a2Seed (.Xi k e) π = frCl (collOf (.Xi k e)) π ∧
-        ¬ Lt (frCl (collOf (.Xi k e)) π) (.Psi (.Xi k e) (sc e)) ∧
-        ∃ e', e' ∈ fr π π ∧ maxCl (collOf (.Xi k e)) e' e' = some (frCl (collOf (.Xi k e)) π)) := by
-  rw [a2Seed_eq]
-  cases h : ltB (frCl (collOf (.Xi k e)) π) (.Psi (.Xi k e) (sc e)) with
-  | true => exact Or.inl rfl
-  | false =>
-    refine Or.inr ⟨rfl, (fun h' => by rw [ltB_iff.mpr h'] at h; cases h), ?_⟩
-    rcases frCl_spec (cl := collOf (.Xi k e)) (τ := π) with h0 | h1
-    · exfalso
-      rw [h0] at h
-      have h2 : Lt Tm.zero (.Psi (.Xi k e) (sc e)) := zero_lt (by intro e; cases e)
-      rw [ltB_iff.mpr h2] at h
-      cases h
-    · exact h1
+      ∃ x e', a2Seed (.Xi k e) π = x ∧ ¬ Lt x (.Psi (.Xi k e) (sc e)) ∧ e' ∈ fr π π ∧
+        maxColl (.Xi k e) e' e' = some x := by
+  unfold a2Seed maxO
+  cases h : frMax π (fun e' => maxColl (.Xi k e) e' e') with
+  | none => exact Or.inl rfl
+  | some x =>
+    obtain ⟨e', he', hm⟩ := frMax_spec h
+    cases hl : ltB x (base (.Xi k e)) with
+    | true => exact Or.inl (by simp only [hl, ↓reduceIte]; rfl)
+    | false =>
+      refine Or.inr ⟨x, e', by simp [hl], ?_, he', hm⟩
+      intro h'
+      rw [show base (.Xi k e) = .Psi (.Xi k e) (sc e) from rfl, ltB_iff.mpr h'] at hl; cases hl
 
 /-- 種は `Ψ_σ(β)`（標準形） -/
 theorem a2Seed_form {k : Nat} {e π : Tm} (hπ : WNF π) (hσ : WNF (.Xi k e)) :
     ∃ β, a2Seed (.Xi k e) π = .Psi (.Xi k e) β ∧ WNF (.Psi (.Xi k e) β) := by
-  rcases a2Seed_cases k e π with h | ⟨h, -, e', he', hm⟩
+  rcases a2Seed_cases k e π with h | ⟨_, e', h, -, he', hm⟩
   · exact ⟨_, h, wnf_base_xi hσ⟩
-  · obtain ⟨h1, h2, -, -, -⟩ := maxCl_spec hm
+  · obtain ⟨h1, h2, -, -, -⟩ := maxColl_spec hm
     obtain ⟨β, hβ⟩ := collOf_true h2
     have he'F := (fr_elem hπ he').1
     refine ⟨β, h.trans hβ, ?_⟩
@@ -563,7 +475,7 @@ theorem a2Seed_wnf {k : Nat} {e π : Tm} (hπ : WNF π) (hσ : WNF (.Xi k e)) :
 theorem a2Seed_ge {k : Nat} {e π : Tm} (hπ : WNF π) (hσ : WNF (.Xi k e)) :
     Le (.Psi (.Xi k e) (sc e)) (a2Seed (.Xi k e) π) := by
   have hsF := a2Seed_wnf hπ hσ
-  rcases a2Seed_cases k e π with h | ⟨h, hlt, -⟩
+  rcases a2Seed_cases k e π with h | ⟨_, _, h, hlt, -⟩
   · rw [h]; exact Or.inl rfl
   · rw [h] at hsF ⊢
     exact le_of_not_ltY hsF (wnf_base_xi hσ) hlt
@@ -573,25 +485,25 @@ theorem a2Seed_cf {k : Nat} {e π w : Tm} (hπ : WNF π) (hσ : WNF (.Xi k e)) (
     CF (collOf (.Xi k e)) (a2Seed (.Xi k e) π) w := by
   intro u huF hcl hle hv
   have hwF := (fr_elem hπ hw).1
-  obtain ⟨G, hG, hl⟩ := maxCl_ge (collOf_node u hcl) huF hcl (le_leB hle) hv hwF (selfVis_mem hv)
-  obtain ⟨e', he', hf, hl'⟩ := frCl_ge hπ hw hG
-  have hGF := maxCl_wnf hwF G hG
-  have hfF : WNF (frCl (collOf (.Xi k e)) π) := maxCl_wnf (fr_elem hπ he').1 _ hf
+  obtain ⟨G, hG, hl⟩ := maxColl_ge huF hcl (le_leB hle) hv hwF (selfVis_mem hv)
+  obtain ⟨x, e', hx, he', hf, hl'⟩ := frMax_ge hπ hw hG
+  have hGF := maxColl_wnf hwF G hG
+  have hfF : WNF x := maxColl_wnf (fr_elem hπ he').1 _ hf
   have hsF := a2Seed_wnf hπ hσ
-  have h3 : Le (frCl (collOf (.Xi k e)) π) (a2Seed (.Xi k e) π) := by
-    rw [a2Seed_eq]
-    cases h : ltB (frCl (collOf (.Xi k e)) π) (.Psi (.Xi k e) (sc e)) with
-    | true => exact Or.inr (ltB_iff.mp h)
-    | false => exact Or.inl rfl
+  have h3 : Le x (a2Seed (.Xi k e) π) := by
+    unfold a2Seed maxO; rw [hx]; dsimp only
+    split
+    · next h => exact Or.inr (ltB_iff.mp h)
+    · exact Or.inl rfl
   exact le_transY huF hfF hsF (le_transY huF hGF hfF hl hl') h3
 
 /-- 種は `Ψ_π(A)` の下界の切断に入る（`σ` の始点か、前線の元以下） -/
 theorem a2Seed_inC_psi {k : Nat} {e π A g : Tm} (hπ : WNF π) (hπT : IsTgt π) (hσ : WNF (.Xi k e))
     (hcut : Cut (.Psi π A)) (hBlt : Lt (.Psi (.Xi k e) (sc e)) (.Psi π A)) :
     inC (a2Seed (.Xi k e) π) g (.Psi π A) = true := by
-  rcases a2Seed_cases k e π with h | ⟨h, -, e', he', hm⟩
+  rcases a2Seed_cases k e π with h | ⟨_, e', h, -, he', hm⟩
   · rw [h]; exact inC_of_lt_cut hcut g (wnf_base_xi hσ) hBlt
-  · obtain ⟨h1, -, h2, -, -⟩ := maxCl_spec hm
+  · obtain ⟨h1, -, h2, -, -⟩ := maxColl_spec hm
     obtain ⟨h0, h0π, -, -, hsub⟩ := fr_elem hπ he'
     have hGF := h0.of_mem_subs h1
     rw [h]
@@ -602,9 +514,9 @@ theorem a2Seed_inC_psi {k : Nat} {e π A g : Tm} (hπ : WNF π) (hπT : IsTgt π
 theorem a2Seed_inC {k : Nat} {e π g d : Tm} (hπ : WNF π) (hd : Cut d)
     (hB : inC (.Psi (.Xi k e) (sc e)) g d = true) (hfr : ∀ w, w ∈ fr π π → inC w g d = true) :
     inC (a2Seed (.Xi k e) π) g d = true := by
-  rcases a2Seed_cases k e π with h | ⟨h, -, e', he', hm⟩
+  rcases a2Seed_cases k e π with h | ⟨_, e', h, -, he', hm⟩
   · rw [h]; exact hB
-  · obtain ⟨h1, -, -, h3, -⟩ := maxCl_spec hm
+  · obtain ⟨h1, -, -, h3, -⟩ := maxColl_spec hm
     have h0 := (fr_elem hπ he').1
     rw [h]
     exact inC_of_selfVis (h0.of_mem_subs h1) hd h0 h3 (hfr e' he')
@@ -782,8 +694,8 @@ structure A2 (π X R : Tm) (pre : List Tm) (k : Nat) (e p c : Tm) : Prop where
   /-- 種 `p` は `π` の前線の中で見える `Ψ_σ(·)` の最大のもの（`σ` の始点以上） -/
   hp0 : p = a2Seed (.Xi k e) π
   hadj : AdjOK π pre R (fundBig R .zero) c
-  hmk : mkApp π (.psi π) pre R (info R).seq .zero .zero = some (.app π (.psi π) pre R (info R).seq .zero c)
-  hcs : cs π X = .iapp (.psi π) pre (info R).seq .zero c (mahloVK k e (info e).sums (.Xi k e) (some p))
+  hmk : c = adjOf π pre
+  hcs : cs π X = app π none pre R (info R).1 c (some (mahloVK k e (info e).2 (.Xi k e) (some p)))
   hRinv : ∀ a, a ∈ summands e → Inv a
 
 namespace A2
@@ -855,8 +767,8 @@ end A2
 
 /-- 族の閉包の列の仕様（`ω` 型） -/
 theorem famNat_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 π X R pre k e p c)
-    (hdom : (mahloVK k e (info e).sums (.Xi k e) (some p)).dom = .omega) :
-    FamNat k e (some p) (fun n => (mahloVK k e (info e).sums (.Xi k e) (some p)).nat n) := by
+    (hdom : (mahloVK k e (info e).2 (.Xi k e) (some p)).dom = .omega) :
+    FamNat k e (some p) (fun n => (mahloVK k e (info e).2 (.Xi k e) (some p)).nat n) := by
   have hσ := H.hσ
   have hP : ∀ p', some p = some p' → WNF p' ∧ Lt p' (.Xi k e) ∧ isPrincipal p' = true :=
     fun p' hp' => by cases hp'; exact ⟨H.hpF, H.hpσ, H.hprin⟩
@@ -873,8 +785,8 @@ theorem famNat_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 �
 
 /-- 族の閉包の列の仕様（正則項型） -/
 theorem famBig_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A2 π X R pre k e p c)
-    (hdom : (mahloVK k e (info e).sums (.Xi k e) (some p)).dom = .big τ) :
-    FamBig k e (some p) τ (fun ξ => (mahloVK k e (info e).sums (.Xi k e) (some p)).bigRaw ξ) := by
+    (hdom : (mahloVK k e (info e).2 (.Xi k e) (some p)).dom = .big τ) :
+    FamBig k e (some p) τ (fun ξ => (mahloVK k e (info e).2 (.Xi k e) (some p)).bigRaw ξ) := by
   have hσ := H.hσ
   have hP : ∀ p', some p = some p' → WNF p' ∧ Lt p' (.Xi k e) ∧ isPrincipal p' = true :=
     fun p' hp' => by cases hp'; exact ⟨H.hpF, H.hpσ, H.hprin⟩
@@ -927,12 +839,12 @@ theorem pi_lt_fam_nat {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : 
 
 /-- 族の閉包の列を極限添字で始点に置き換えた列（`Ψ_π(X)` の列の添字） -/
 theorem famL_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A2 π X R pre k e p c)
-    (hdom : (mahloVK k e (info e).sums (.Xi k e) (some p)).dom = .big τ) :
-    FamL k e (some p) τ (fun ξ => (mahloVK k e (info e).sums (.Xi k e) (some p)).bigRaw ξ)
-      (fun ξ => (mahloVK k e (info e).sums (.Xi k e) (some p)).big ξ) := by
+    (hdom : (mahloVK k e (info e).2 (.Xi k e) (some p)).dom = .big τ) :
+    FamL k e (some p) τ (fun ξ => (mahloVK k e (info e).2 (.Xi k e) (some p)).bigRaw ξ)
+      (fun ξ => (mahloVK k e (info e).2 (.Xi k e) (some p)).big ξ) := by
   have FL := (famBig_a2 H hdom).toL
-  have hy' : (fun ξ => limX ξ ((mahloVK k e (info e).sums (.Xi k e) (some p)).bigRaw ξ)) =
-      fun ξ => (mahloVK k e (info e).sums (.Xi k e) (some p)).big ξ :=
+  have hy' : (fun ξ => limX ξ ((mahloVK k e (info e).2 (.Xi k e) (some p)).bigRaw ξ)) =
+      fun ξ => (mahloVK k e (info e).2 (.Xi k e) (some p)).big ξ :=
     funext fun ξ => (mahloVK_big hdom ξ).symm
   rw [hy'] at FL
   exact FL
@@ -1070,7 +982,7 @@ end A2
 
 /-- 共終数 `ω` の場合の列の不変量 -/
 theorem natInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 π X R pre k e p c)
-    (hdom : (mahloVK k e (info e).sums (.Xi k e) (some p)).dom = .omega) : NatInv (.Psi π X) := by
+    (hdom : (mahloVK k e (info e).2 (.Xi k e) (some p)).dom = .omega) : NatInv (.Psi π X) := by
   have ht := H.ht
   have hP := ht.psi
   have hX := hP.aF
@@ -1090,8 +1002,8 @@ theorem natInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 �
   have hσM : ∀ m, Tm.Xi k e ≠ .M m := fun m h => by cases h
   have F := famNat_a2 H hdom
   obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm,
-      γ = fun n => (mahloVK k e (info e).sums (.Xi k e) (some p)).nat n := ⟨_, rfl⟩
-  have hγn : ∀ n, (mahloVK k e (info e).sums (.Xi k e) (some p)).nat n = γ n := fun n => by
+      γ = fun n => (mahloVK k e (info e).2 (.Xi k e) (some p)).nat n := ⟨_, rfl⟩
+  have hγn : ∀ n, (mahloVK k e (info e).2 (.Xi k e) (some p)).nat n = γ n := fun n => by
     rw [hγdef]
   rw [← hγdef] at F
   have hγF : ∀ n, WNF (γ n) := F.F
@@ -1105,9 +1017,8 @@ theorem natInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 �
   have hf : ∀ n, fundNat (.Psi π X) n = .Psi π (apx pre c (fundBig R (γ n))) := by
     intro n
     rw [fundNat_psi, H.hcs]
-    show Tm.Psi π (combine (.psi π) pre c .zero (fundBig R
-      ((mahloVK k e (info e).sums (.Xi k e) (some p)).nat n))) = _
-    rw [hγn n, combine_psi_zero pre hadj.cF (hxF n)]
+    show ap π none pre c (fundBig R ((mahloVK k e (info e).2 (.Xi k e) (some p)).nat n)) = _
+    rw [hγn n, ap_none pre hadj.cF (hxF n)]
   have hcore := fun (n : Nat) => approx_core (π := π) ht hsX hadj.cF hadj.cR (hxF n)
     (hRP.lt _ (hγF n) (hγσ n))
     (fun v hv hne hlt => hRi.gapP hR.2 (γ n) v (hγF n) (hγσ n) hv hne hlt)
@@ -1180,7 +1091,7 @@ theorem natInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 �
 
 /-- 共終数が正則項 `τ` の場合の列の不変量 -/
 theorem bigInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A2 π X R pre k e p c)
-    (hdom : (mahloVK k e (info e).sums (.Xi k e) (some p)).dom = .big τ) :
+    (hdom : (mahloVK k e (info e).2 (.Xi k e) (some p)).dom = .big τ) :
     BigInv (.Psi π X) τ := by
   have ht := H.ht
   have hP := ht.psi
@@ -1201,8 +1112,8 @@ theorem bigInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A
   have hσM : ∀ m, Tm.Xi k e ≠ .M m := fun m h => by cases h
   have FL := famL_a2 H hdom
   obtain ⟨y, hydef⟩ : ∃ y : Tm → Tm,
-      y = fun ξ => (mahloVK k e (info e).sums (.Xi k e) (some p)).big ξ := ⟨_, rfl⟩
-  have hyξ : ∀ ξ, (mahloVK k e (info e).sums (.Xi k e) (some p)).big ξ = y ξ := fun ξ => by
+      y = fun ξ => (mahloVK k e (info e).2 (.Xi k e) (some p)).big ξ := ⟨_, rfl⟩
+  have hyξ : ∀ ξ, (mahloVK k e (info e).2 (.Xi k e) (some p)).big ξ = y ξ := fun ξ => by
     rw [hydef]
   rw [← hydef] at FL
   have hτF := FL.σF
@@ -1224,9 +1135,8 @@ theorem bigInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A
       fundBig (.Psi π X) ξ = .Psi π (apx pre c (fundBig R (y ξ))) := by
     intro ξ hξ hξτ
     rw [fundBig_psi, H.hcs]
-    show Tm.Psi π (combine (.psi π) pre c .zero (fundBig R
-      ((mahloVK k e (info e).sums (.Xi k e) (some p)).big ξ))) = _
-    rw [hyξ ξ, combine_psi_zero pre hadj.cF (hxF ξ hξ hξτ)]
+    show limX ξ (ap π none pre c (fundBig R ((mahloVK k e (info e).2 (.Xi k e) (some p)).big ξ))) = _
+    rw [hyξ ξ, ap_none pre hadj.cF (hxF ξ hξ hξτ)]; rfl
   have core := fun (ξ : Tm) (hξ : WNF ξ) (hξτ : Lt ξ τ) => approx_core (π := π) ht hsX hadj.cF
     hadj.cR (hxF ξ hξ hξτ) (hRP.lt _ (hyF ξ hξ hξτ) (hyσ ξ hξ hξτ))
     (fun v hv hne hlt => hRi.gapP hR.2 (y ξ) v (hyF ξ hξ hξτ) (hyσ ξ hξ hξτ) hv hne hlt)
@@ -1433,18 +1343,6 @@ theorem bigInv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c τ : Tm} (H : A
 
 /-! ### まとめ -/
 
-/-- 族の閉包の記述の共終数は `0`・後者でない -/
-theorem mahloVK_dom_ne (m : Nat) (q : Tm) (qs : DL) (ceil : Tm) (P : Option Tm) :
-    (mahloVK m q qs ceil P).dom ≠ .zero ∧ (mahloVK m q qs ceil P).dom ≠ .one := by
-  unfold mahloVK
-  dsimp only
-  repeat' split
-  all_goals first
-    | exact ⟨(SeqD.app_dom_ne _ _ _ _ _ _ _).2, (SeqD.app_dom_ne _ _ _ _ _ _ _).1⟩
-    | (obtain ⟨c', rfl⟩ := mkApp_eq_some (by assumption)
-       exact ⟨(SeqD.app_dom_ne _ _ _ _ _ _ _).2, (SeqD.app_dom_ne _ _ _ _ _ _ _).1⟩)
-    | (constructor <;> simp [SeqD.dom])
-
 /-- 外に足す型の対角化で `Ψ_σ(X) ≤ t` の場合の文脈（`A2`）を作る -/
 theorem a2_mk {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi π X)) (hsX : summands X = pre ++ [R])
     (hns : ¬ isSucc X = true) (hRd : dom R = .big σ) (hRi : BigInv R σ) (hπσ : Lt π σ)
@@ -1464,9 +1362,9 @@ theorem a2_mk {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi π X)) (hsX : sum
       exact absurd ((lt_psi_psiY hlevσ).mpr
         (Or.inr (Or.inr ⟨Lt.ne hπσ, Lt.asymmY hπ hσF hπσ, h⟩))) hT
   -- 列の記述
-  have hr : (info R).seq.dom = .big (.Xi k e) := hRd
-  have hfirst : (info R).seq.first = fundBig R .zero := by unfold SeqD.first; rw [hr]; rfl
-  obtain ⟨c, hmk, hadj⟩ := mkApp_plain ht hsX hns ((info R).seq.first)
+  have hr : (info R).1.dom = .big (.Xi k e) := hRd
+  have hfirst : (info R).1.first = fundBig R .zero := by unfold Sq.first; rw [hr]; rfl
+  obtain ⟨c, hmk, hadj⟩ := adjOf_ok ht hsX hns ((info R).1.first)
   rw [hfirst] at hadj
   have hXe : X = oadd (ofSummands pre) R := eq_oadd_of_summands hX hsX
   have hσne : Tm.Xi k e ≠ π := fun h => Lt.ne hπσ h.symm
@@ -1479,13 +1377,9 @@ theorem a2_mk {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi π X)) (hsX : sum
     | false => rfl
     | true => exact absurd (ltB_iff.mp h) (Lt.asymmY hπ hσF hπσ)
   have hfam := (famOK_info R (.Xi k e) hr).1
-  have hout : outsideMode π (.Xi k e) (.psi π) pre R = true := outsideMode_ne hσM hσne pre R
-  have hcs : cs π X = .iapp (.psi π) pre (info R).seq .zero c
-      (mahloVK k e (info e).sums (.Xi k e) (some (a2Seed (.Xi k e) π))) := by
-    rw [cs_lim_eq hX hsX hns, hmk, Option.map_some, Option.getD_some]
-    simp only [outFix, hr, hσπB, hout, hTt, Bool.not_false, Bool.and_self, ↓reduceIte]
-    rw [hfam]
-    rfl
+  have hcs : cs π X = app π none pre R (info R).1 c
+      (some (mahloVK k e (info e).2 (.Xi k e) (some (a2Seed (.Xi k e) π)))) := by
+    rw [cs_lim_out ht hsX hns hr hσπB hσne hTt, hfam, ← hmk]; rfl
   have hRinv : ∀ a, a ∈ summands e → Inv a := by
     intro a ha
     refine ih a ?_ (summands_WNF e hσF.xi.2.1 a ha).1
@@ -1502,23 +1396,23 @@ theorem a2_mk {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi π X)) (hsX : sum
 theorem psiDiagFam_proof : PsiDiagFam := by
   intro π X R σ pre ht hsX hns hRd hRi hπσ hσM hT ih
   obtain ⟨k, e, p, c, rfl, H⟩ := a2_mk ht hsX hns hRd hRi hπσ hσM hT ih
-  have hdt : dom (.Psi π X) = (SeqD.iapp (.psi π) pre (info R).seq .zero c
-      (mahloVK k e (info e).sums (.Xi k e) (some p))).dom := by rw [dom_psi, H.hcs]
-  obtain ⟨hne0, hne1⟩ := mahloVK_dom_ne k e (info e).sums (.Xi k e) (some p)
+  have hdt : dom (.Psi π X) = (app π none pre R (info R).1 c
+      (some (mahloVK k e (info e).2 (.Xi k e) (some p)))).dom := by rw [dom_psi, H.hcs]
+  obtain ⟨hne0, hne1⟩ := mahloVK_dom_ne k e (info e).2 (.Xi k e) (some p)
   refine ⟨fun hd => ?_, fun τ hd => ?_⟩
   · rw [hdt] at hd
-    cases hs : (mahloVK k e (info e).sums (.Xi k e) (some p)).dom with
+    cases hs : (mahloVK k e (info e).2 (.Xi k e) (some p)).dom with
     | omega => exact natInv_a2 H hs
-    | big τ' => simp [SeqD.dom, hs] at hd
+    | big τ' => simp [app, hs] at hd
     | zero => exact absurd hs hne0
     | one => exact absurd hs hne1
   · rw [hdt] at hd
-    cases hs : (mahloVK k e (info e).sums (.Xi k e) (some p)).dom with
+    cases hs : (mahloVK k e (info e).2 (.Xi k e) (some p)).dom with
     | big τ' =>
-      simp only [SeqD.dom, hs, Cof.big.injEq] at hd
+      simp only [app, hs, Cof.big.injEq] at hd
       subst hd
       exact bigInv_a2 H hs
-    | omega => simp [SeqD.dom, hs] at hd
+    | omega => simp [app, hs] at hd
     | zero => exact absurd hs hne0
     | one => exact absurd hs hne1
 

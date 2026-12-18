@@ -74,19 +74,18 @@ end FamBig
 
 /-! ### 近似 `Ξ_m(pre ⊕ (P' # R[ξ]))` の列 -/
 
-theorem app_xi_big_dom {τ R P' σ : Tm} {m : Nat} {pre : List Tm} {r : SeqD} (hr : r.dom = .big σ)
-    (hστ : Lt σ τ) : (SeqD.app τ (.xi m) pre R r P' .zero).dom = .big σ := by
-  simp only [SeqD.dom, hr, ltB_iff.mpr hστ, ↓reduceIte]
+theorem app_xi_big_dom {τ R P' σ : Tm} {m : Nat} {pre : List Tm} {r : Sq} (hr : r.dom = .big σ)
+    (hστ : Lt σ τ) : (app τ (some m) pre R r P').dom = .big σ := by
+  simp only [app, hr, ltB_iff.mpr hστ, ↓reduceIte]
 
-theorem app_xi_big {τ R P' : Tm} {m : Nat} {pre : List Tm} {r : SeqD} (hP' : WNF P') {ξ : Tm}
+theorem app_xi_big {τ R P' : Tm} {m : Nat} {pre : List Tm} {r : Sq} (hP' : WNF P') {ξ : Tm}
     (hx : WNF (r.big ξ)) :
-    (SeqD.app τ (.xi m) pre R r P' .zero).bigRaw ξ = .Xi m (xa pre P' (r.big ξ)) := by
-  simp only [SeqD.bigRaw, Gen.ap]
-  rw [combine_xi m pre hP' hx]
+    (app τ (some m) pre R r P').bigRaw ξ = .Xi m (xa pre P' (r.big ξ)) := by
+  rw [bigRaw_app]; exact congrArg _ (arg_xi m pre hP' hx)
 
-theorem app_xi_big_zero {τ R P' : Tm} {m : Nat} {pre : List Tm} {r : SeqD} (hP' : WNF P')
+theorem app_xi_big_zero {τ R P' : Tm} {m : Nat} {pre : List Tm} {r : Sq} (hP' : WNF P')
     (hx : WNF (r.big .zero)) :
-    (SeqD.app τ (.xi m) pre R r P' .zero).big .zero = .Xi m (xa pre P' (r.big .zero)) := by
+    (app τ (some m) pre R r P').big .zero = .Xi m (xa pre P' (r.big .zero)) := by
   rw [big_app_eq, limX_zero]; exact app_xi_big hP' hx
 
 /-- `R[ξ] ∈ C(pre ⊕ (P' # R[ξ]), M_m)`（`R` の共終数 `σ < M_m`） -/
@@ -383,53 +382,54 @@ theorem FamBig.congr {m : Nat} {q σ : Tm} {P : Option Tm} {y y' : Tm → Tm} (F
 
 /-! ### `mahloVK` の分岐 -/
 
-theorem app_xi_dom_big_inv {τ R P' σ : Tm} {m : Nat} {pre : List Tm} {r : SeqD}
-    (h : (SeqD.app τ (.xi m) pre R r P' .zero).dom = .big σ) : r.dom = .big σ ∧ Lt σ τ := by
+theorem app_xi_dom_big_inv {τ R P' σ : Tm} {m : Nat} {pre : List Tm} {r : Sq}
+    (h : (app τ (some m) pre R r P').dom = .big σ) : r.dom = .big σ ∧ Lt σ τ := by
   cases hr : r.dom with
   | big σ' =>
-    simp only [SeqD.dom, hr] at h
+    simp only [app, hr] at h
     cases hlt : ltB σ' τ with
     | true =>
       simp only [hlt, ↓reduceIte, Cof.big.injEq] at h
       subst h
       exact ⟨rfl, ltB_iff.mp hlt⟩
     | false => simp [hlt] at h
-  | _ => simp [SeqD.dom, hr] at h
+  | _ => simp [app, hr] at h
 
-theorem tower_dom_ne_big (G σ : Tm) : (SeqD.tower G).dom ≠ .big σ := by
-  simp [SeqD.dom]
+theorem tower_dom_ne_big (G σ : Tm) : (towerS G).dom ≠ .big σ := by
+  simp [towerS]
 
 /-- 加数 `R` での近似 `app` の、共終数が正則項 `σ` の列 -/
 theorem famBig_app {m : Nat} {q P' R σ : Tm} {pre rest : List Tm} {P : Option Tm}
     (G : XG m q P' pre rest R) (hRi : Inv R)
-    (hdom : (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).dom = .big σ)
+    (hdom : (app (.Xi m q) (some m) pre R (info R).1 P').dom = .big σ)
     (hPρ : Lt P' (.Xi m q))
     (hP'ub : ∀ g d, WNF g → g ≠ .zero → Cut d → inC (.Xi m q) g d = true → ¬ Lt (.Xi m q) d →
       (∀ p, P = some p → inC p g d = true) → inC P' g d = true)
     (hrest : ∀ c, WNF (.Xi m c) → Lt (.Xi m c) (.Xi m q) → Lt c q →
       ¬ Lt c (ofSummands (pre ++ [R])) → Le (.Xi m c) P')
     (hseed : ∀ p, P = some p →
-      (WNF p ∧ Le p P') ∨ Lt p (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).first) :
-    FamBig m q P σ (fun ξ => (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).bigRaw ξ) := by
+      (WNF p ∧ Le p P') ∨ Lt p (app (.Xi m q) (some m) pre R (info R).1 P').first) :
+    FamBig m q P σ (fun ξ => (app (.Xi m q) (some m) pre R (info R).1 P').bigRaw ξ) := by
   obtain ⟨hr, hσρ⟩ := app_xi_dom_big_inv hdom
   have hRd : dom R = .big σ := hr
   have hB := hRi.2 σ hRd
-  have hfirst : (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).first =
+  have hfirst : (app (.Xi m q) (some m) pre R (info R).1 P').first =
       .Xi m (xa pre P' (fundBig R .zero)) := by
-    unfold SeqD.first; rw [hdom]
+    unfold Sq.first; rw [hdom]
     exact app_xi_big_zero G.hPF (hB.props.nf .zero WNF.zero hB.props.pos)
   have F := famBig_xa (P := P) G hB hσρ hPρ hP'ub
     (fun c h1 h2 h3 h4 => Or.inl (hrest c h1 h2 h3 h4))
     (fun p hp => (hseed p hp).imp id (fun h => by rw [hfirst] at h; exact h))
-  exact F.congr (fun ξ hξ hξσ => app_xi_big G.hPF (hB.props.nf ξ hξ hξσ)) (fun ξ => ⟨_, rfl⟩)
+  exact F.congr (fun ξ hξ hξσ => app_xi_big G.hPF (hB.props.nf ξ hξ hξσ))
+    (fun ξ => ⟨_, bigRaw_app _ _ _ _ _ _ _⟩)
 
 /-! #### `q = q' + 1` -/
 
 theorem famBig_vk_succ {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q)) (hs : isSucc q = true)
     (hRinv : ∀ R, R ∈ summands q → Inv R)
     (hP : ∀ p, P = some p → WNF p ∧ Lt p (.Xi m q) ∧ isPrincipal p = true)
-    (hdom : (mahloVK m q (info q).sums (.Xi m q) P).dom = .big σ) :
-    FamBig m q P σ (fun ξ => (mahloVK m q (info q).sums (.Xi m q) P).bigRaw ξ) := by
+    (hdom : (mahloVK m q (info q).2 (.Xi m q) P).dom = .big σ) :
+    FamBig m q P σ (fun ξ => (mahloVK m q (info q).2 (.Xi m q) P).bigRaw ξ) := by
   obtain ⟨hm, hqF, hle, hqC⟩ := hρ.xi
   have hMF := WNF.M' hm
   have hq0 : q ≠ .zero := by intro e; rw [e] at hs; cases hs
@@ -477,20 +477,20 @@ theorem famBig_vk_succ {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q
   unfold mahloVK at hdom ⊢
   rw [ite_eq_right hq0, ite_eq_left hs] at hdom ⊢
   simp only [hpred, ← hs_def] at hdom ⊢
-  cases hsplit : splitPosD (.Xi m q) (info q).sums.dropLast with
+  cases hsplit : splitD (leB (.Xi m q)) (info q).2.dropLast with
   | none =>
     simp only [hsplit] at hdom
     exact absurd hdom (tower_dom_ne_big _ _)
   | some val =>
     obtain ⟨pre, R, r⟩ := val
-    obtain ⟨rest, hsd, hr, hρR, hrest⟩ := splitPosD_spec hqF hρ hsplit
+    obtain ⟨rest, hsd, hr, hρR, hrest⟩ := splitD_le_spec hqF hρ hsplit
     subst hr
     have hsq : summands q = pre ++ R :: (rest ++ [one]) := by
       rw [hys, ← hdl, hsd]; simp
     have hRq : R ∈ summands q := by rw [hsq]; simp
     have hRW := summands_WNF q hqF R hRq
     have hsR : Lt s R := lt_of_lt_of_leY hsF hρ hRW.1 hsρ hρR
-    simp only [hsplit, mkApp_xi (ltB_iff.mpr hsR)] at hdom ⊢
+    simp only [hsplit, mk_xi (ltB_iff.mpr hsR)] at hdom ⊢
     have hRi := hRinv R hRq
     have G : XG m q s pre (rest ++ [one]) R :=
       ⟨hρ, hsq, hsF, hsR, hsM, Or.inr hsp'⟩
@@ -529,21 +529,20 @@ theorem famBig_vk_lim {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q)
     (hq0 : q ≠ .zero) (hs : ¬ isSucc q = true)
     (hRinv : ∀ R, R ∈ summands q → Inv R)
     (hP : ∀ p, P = some p → WNF p ∧ Lt p (.Xi m q) ∧ isPrincipal p = true)
-    (hSeed : ∀ p, P = some p → ¬ ltB p (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .zero).first = true →
-      (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .zero).first ≠ p → SeedHyp m q p)
-    (hB5 : ∀ p, P = some p → (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-      (lastS (info q).sums) .zero .zero).first = p → dom (lastT (info q).sums) = .omega)
-    (hdom : (mahloVK m q (info q).sums (.Xi m q) P).dom = .big σ) :
-    FamBig m q P σ (fun ξ => (mahloVK m q (info q).sums (.Xi m q) P).bigRaw ξ) := by
+    (hSeed : ∀ p, P = some p → ¬ ltB p (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = true →
+      (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first ≠ p → SeedHyp m q p)
+    (hB5 : ∀ p, P = some p → (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = p → dom (lastT (info q).2) = .omega)
+    (hdom : (mahloVK m q (info q).2 (.Xi m q) P).dom = .big σ) :
+    FamBig m q P σ (fun ξ => (mahloVK m q (info q).2 (.Xi m q) P).bigRaw ξ) := by
   obtain ⟨hm, hqF, hle, hqC⟩ := hρ.xi
   have hMF := WNF.M' hm
   have hρM : Lt (.Xi m q) (.M m) := xi_lt_M q
   have hne := summands_ne_nil hq0
   obtain ⟨R, hRdef⟩ : ∃ R, (summands q).getLast hne = R := ⟨_, rfl⟩
-  have hpre : preT (info q).sums = (summands q).dropLast := preT_info q
-  have hlast : lastT (info q).sums = R := by
+  have hpre : preT (info q).2 = (summands q).dropLast := preT_info q
+  have hlast : lastT (info q).2 = R := by
     rw [lastT_info, List.getLast?_eq_some_getLast hne, hRdef]; rfl
-  have hlastS : lastS (info q).sums = (info R).seq := by rw [lastS_coh (coh_sums q), hlast]
+  have hlastS : lastS (info q).2 = (info R).1 := by rw [lastS_coh (coh_sums q), hlast]
   have hsq : summands q = (summands q).dropLast ++ [R] := by
     rw [← hRdef]; exact (List.dropLast_concat_getLast hne).symm
   have hRq : R ∈ summands q := by rw [← hRdef]; exact List.getLast_mem hne
@@ -570,36 +569,36 @@ theorem famBig_vk_lim {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q)
   | some p =>
     obtain ⟨hpF, hpρ, hpp⟩ := hP p rfl
     dsimp only at hdom ⊢
-    by_cases h1 : ltB p (SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (info R).seq .zero .zero).first
+    by_cases h1 : ltB p (app (.Xi m q) (some m) (summands q).dropLast R (info R).1 .zero).first
       = true
     · rw [ite_eq_left h1] at hdom ⊢
       exact famBig_app G0 hRi hdom h0ρ (fun _ _ _ _ _ _ _ _ => inC_zero _ _) hrest0
         (fun p' hp' => by cases hp'; exact Or.inr (ltB_iff.mp h1))
     rw [ite_eq_right h1] at hdom ⊢
-    by_cases h2 : (SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (info R).seq .zero .zero).first = p
+    by_cases h2 : (app (.Xi m q) (some m) (summands q).dropLast R (info R).1 .zero).first = p
     · -- 列を一つずらす：`R` の列は `ω` 型
       exfalso
       rw [ite_eq_left h2] at hdom
       have hRd : dom R = .omega := by
         have := hB5 p rfl (by rw [hpre, hlast, hlastS]; exact h2)
         rwa [hlast] at this
-      have hr : (info R).seq.dom = .omega := hRd
-      have hd' : (SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (.shift (info R).seq) .zero .zero).dom
-          = .omega := by simp only [SeqD.dom, hr]
+      have hr : (info R).1.dom = .omega := hRd
+      have hd' : (app (.Xi m q) (some m) (summands q).dropLast R (shiftS (info R).1) .zero).dom
+          = .omega := by simp only [app, hr]
       rw [hd'] at hdom; cases hdom
     rw [ite_eq_right h2] at hdom ⊢
     have hSp : SeedHyp m q p :=
       hSeed p rfl (by rw [hpre, hlast, hlastS]; exact h1) (by rw [hpre, hlast, hlastS]; exact h2)
-    cases hsg : splitGtD p (info q).sums with
+    cases hsg : splitD (ltB p) (info q).2 with
     | none =>
       simp only [hsg] at hdom
       exact absurd hdom (tower_dom_ne_big _ _)
     | some val =>
       obtain ⟨pre, R', r'⟩ := val
-      obtain ⟨rest, hsq', hr', hpR', hrest'⟩ := splitGtD_spec hqF hpF hsg
+      obtain ⟨rest, hsq', hr', hpR', hrest'⟩ := splitD_gt_spec hqF hpF hsg
       subst hr'
       have hR'q : R' ∈ summands q := by rw [hsq']; simp
-      simp only [hsg, mkApp_xi (ltB_iff.mpr hpR')] at hdom ⊢
+      simp only [hsg, mk_xi (ltB_iff.mpr hpR')] at hdom ⊢
       have G : XG m q p pre rest R' :=
         ⟨hρ, hsq', hpF, hpR', lt_transY hpF hρ hMF hpρ hρM, Or.inr hpp⟩
       exact famBig_app G (hRinv R' hR'q) hdom hpρ (fun g d _ _ _ _ _ hPC => hPC p rfl)
@@ -612,12 +611,11 @@ theorem famBig_vk_lim {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q)
 theorem famBig_mahloVK {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
     (hRinv : ∀ R, R ∈ summands q → Inv R)
     (hP : ∀ p, P = some p → WNF p ∧ Lt p (.Xi m q) ∧ isPrincipal p = true)
-    (hSeed : ∀ p, P = some p → ¬ ltB p (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .zero).first = true →
-      (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .zero).first ≠ p → SeedHyp m q p)
-    (hB5 : ∀ p, P = some p → (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-      (lastS (info q).sums) .zero .zero).first = p → dom (lastT (info q).sums) = .omega)
-    (hdom : (mahloVK m q (info q).sums (.Xi m q) P).dom = .big σ) :
-    FamBig m q P σ (fun ξ => (mahloVK m q (info q).sums (.Xi m q) P).bigRaw ξ) := by
+    (hSeed : ∀ p, P = some p → ¬ ltB p (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = true →
+      (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first ≠ p → SeedHyp m q p)
+    (hB5 : ∀ p, P = some p → (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = p → dom (lastT (info q).2) = .omega)
+    (hdom : (mahloVK m q (info q).2 (.Xi m q) P).dom = .big σ) :
+    FamBig m q P σ (fun ξ => (mahloVK m q (info q).2 (.Xi m q) P).bigRaw ξ) := by
   by_cases hq0 : q = .zero
   · subst hq0
     unfold mahloVK at hdom
@@ -629,50 +627,26 @@ theorem famBig_mahloVK {m : Nat} {q σ : Tm} {P : Option Tm} (hρ : WNF (.Xi m q
 
 /-! ### `mahloVK` の値と調整の前の値 -/
 
-theorem mkApp_app {ceil : Tm} {g : Gen} {pre : List Tm} {R : Tm} {r : SeqD} {P c : Tm} {sq : SeqD}
-    (h : mkApp ceil g pre R r P c = some sq) :
-    ∃ τ g' pre' R' r' P' c', sq = .app τ g' pre' R' r' P' c' := by
-  unfold mkApp at h
-  repeat' split at h
-  all_goals first
-    | (cases h; done)
-    | (cases h; exact ⟨_, _, _, _, _, _, _, rfl⟩)
-
-theorem isApp_big_eq {s : SeqD} (h : ∃ τ g pre R r P c, s = .app τ g pre R r P c) (ξ : Tm) :
-    s.big ξ = limX ξ (s.bigRaw ξ) := by
-  obtain ⟨τ, g, pre, R, r, P, c, rfl⟩ := h; exact big_app_eq _ _ _ _ _ _ _ _
-
 theorem mahloVK_shape (m : Nat) (q : Tm) (qs : DL) (ceil : Tm) (P : Option Tm) :
-    (∃ τ g pre R r P' c, mahloVK m q qs ceil P = .app τ g pre R r P' c) ∨
-      ∃ G, mahloVK m q qs ceil P = .tower G := by
+    (∃ pre R r e, mahloVK m q qs ceil P = app ceil (some m) pre R r e) ∨
+      ∃ G, mahloVK m q qs ceil P = towerS G := by
   unfold mahloVK
-  split
-  · exact Or.inr ⟨_, rfl⟩
-  split
-  · simp only
-    split
-    · split
-      · exact Or.inl (mkApp_app ‹_›)
-      · exact Or.inr ⟨_, rfl⟩
-    · exact Or.inr ⟨_, rfl⟩
-  · simp only
-    split
-    · exact Or.inl ⟨_, _, _, _, _, _, _, rfl⟩
-    · split
-      · exact Or.inl ⟨_, _, _, _, _, _, _, rfl⟩
-      split
-      · exact Or.inl ⟨_, _, _, _, _, _, _, rfl⟩
-      split
-      · split
-        · exact Or.inl (mkApp_app ‹_›)
-        · exact Or.inr ⟨_, rfl⟩
-      · exact Or.inr ⟨_, rfl⟩
+  dsimp only
+  repeat' split
+  all_goals first | exact Or.inr ⟨_, rfl⟩ | exact Or.inl ⟨_, _, _, _, rfl⟩
+
+/-- 族の閉包の記述の共終数は `0`・後者でない -/
+theorem mahloVK_dom_ne (m : Nat) (q : Tm) (qs : DL) (ceil : Tm) (P : Option Tm) :
+    (mahloVK m q qs ceil P).dom ≠ .zero ∧ (mahloVK m q qs ceil P).dom ≠ .one := by
+  rcases mahloVK_shape m q qs ceil P with ⟨pre, R, r, e, h⟩ | ⟨G, h⟩ <;> rw [h]
+  · constructor <;> (simp only [app]; split <;> (try split) <;> simp)
+  · constructor <;> simp [towerS]
 
 theorem mahloVK_big {m : Nat} {q : Tm} {qs : DL} {ceil : Tm} {P : Option Tm} {σ : Tm}
     (hdom : (mahloVK m q qs ceil P).dom = .big σ) (ξ : Tm) :
     (mahloVK m q qs ceil P).big ξ = limX ξ ((mahloVK m q qs ceil P).bigRaw ξ) := by
-  rcases mahloVK_shape m q qs ceil P with h | ⟨G, h⟩
-  · exact isApp_big_eq h ξ
+  rcases mahloVK_shape m q qs ceil P with ⟨pre, R, r, e, h⟩ | ⟨G, h⟩
+  · rw [h]; exact big_app_eq
   · rw [h] at hdom; exact absurd hdom (tower_dom_ne_big _ _)
 
 /-! ### 極限添字で始点に置き換えた族の列 -/

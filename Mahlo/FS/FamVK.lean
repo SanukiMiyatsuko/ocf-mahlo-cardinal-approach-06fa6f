@@ -60,32 +60,41 @@ theorem le_of_after {L : List Tm} {x u : Tm} {rest : List Tm} (hN : NFL (L ++ x 
   · exact le_of_ne_gtY (hN'.1 u (List.mem_cons_of_mem _ hu')).1 (hN'.1 x List.mem_cons_self).1
       (le_head_of_nfl hN' u hu')
 
-/-- `splitGtD` の仕様：`summands q = pre ++ R :: rest`、`th < R`、`rest` の加数は `th` 以下 -/
-theorem splitGtD_spec {th q : Tm} (hq : WNF q) (hth : WNF th) {pre : List Tm} {R : Tm} {r : SeqD}
-    (h : splitGtD th (info q).sums = some (pre, R, r)) :
-    ∃ rest, summands q = pre ++ R :: rest ∧ r = (info R).seq ∧ Lt th R ∧ ∀ u, u ∈ rest → Le u th := by
-  unfold splitGtD at h
+/-- 分割の展開 -/
+theorem splitD_eq (p : Tm → Bool) (ys : DL) : splitD p ys =
+    match (ys.takeWhile (fun s => p s.1)).getLast? with
+    | none => none
+    | some (R, r) => some ((ys.takeWhile (fun s => p s.1)).dropLast.map Prod.fst, R, r) := by
+  unfold splitD preT
+  dsimp only
+  cases (ys.takeWhile (fun s => p s.1)).getLast? <;> rfl
+
+/-- `splitD (ltB th)` の仕様：`summands q = pre ++ R :: rest`、`th < R`、`rest` の加数は `th` 以下 -/
+theorem splitD_gt_spec {th q : Tm} (hq : WNF q) (hth : WNF th) {pre : List Tm} {R : Tm} {r : Sq}
+    (h : splitD (ltB th) (info q).2 = some (pre, R, r)) :
+    ∃ rest, summands q = pre ++ R :: rest ∧ r = (info R).1 ∧ Lt th R ∧ ∀ u, u ∈ rest → Le u th := by
+  rw [splitD_eq] at h
   split at h
   · cases h
   · rename_i hl
     cases h
     obtain ⟨e, hf, hd⟩ := dl_split hl
-    have hmem : (R, r) ∈ (info q).sums := by rw [e]; simp
-    have hs : summands q = ((info q).sums.takeWhile fun s => ltB th s.1).dropLast.map Prod.fst ++
-        R :: ((info q).sums.dropWhile fun s => ltB th s.1).map Prod.fst := by
+    have hmem : (R, r) ∈ (info q).2 := by rw [e]; simp
+    have hs : summands q = ((info q).2.takeWhile fun s => ltB th s.1).dropLast.map Prod.fst ++
+        R :: ((info q).2.dropWhile fun s => ltB th s.1).map Prod.fst := by
       rw [← info_sums_fst q]
       have := congrArg (List.map Prod.fst) e
       rw [this]
       simp
     refine ⟨_, hs, coh_sums q _ hmem, ltB_iff.mp hf, fun u hu => ?_⟩
     have hN := nfl_summands hq
-    cases hdw : (info q).sums.dropWhile (fun s => ltB th s.1) with
+    cases hdw : (info q).2.dropWhile (fun s => ltB th s.1) with
     | nil => rw [hdw] at hu; cases hu
     | cons x rest' =>
       have hfx : ltB th x.1 = false := hd x rest' hdw
       rw [hdw] at hu hs
       rw [hs] at hN
-      have hN2 : NFL ((((info q).sums.takeWhile fun s => ltB th s.1).dropLast.map Prod.fst ++ [R]) ++
+      have hN2 : NFL ((((info q).2.takeWhile fun s => ltB th s.1).dropLast.map Prod.fst ++ [R]) ++
           x.1 :: rest'.map Prod.fst) := by simpa using hN
       have hux := le_of_after hN2 hu
       have hxF := ((nfl_append_right hN2).1 x.1 List.mem_cons_self).1
@@ -93,20 +102,20 @@ theorem splitGtD_spec {th q : Tm} (hq : WNF q) (hth : WNF th) {pre : List Tm} {R
       have hx' : ¬ Lt th x.1 := fun h' => by rw [ltB_iff.mpr h'] at hfx; cases hfx
       exact le_transY huF hxF hth hux (le_of_not_ltY hth hxF hx')
 
-/-- `splitPosD` の仕様（`q` の最後の加数を除いた並びで）：`τ ≤ R`、`rest` の加数は `τ` 未満 -/
-theorem splitPosD_spec {τ q : Tm} (hq : WNF q) (hτ : WNF τ) {pre : List Tm} {R : Tm} {r : SeqD}
-    (h : splitPosD τ (info q).sums.dropLast = some (pre, R, r)) :
-    ∃ rest, (summands q).dropLast = pre ++ R :: rest ∧ r = (info R).seq ∧ Le τ R ∧
+/-- `splitD (leB τ)` の仕様（`q` の最後の加数を除いた並びで）：`τ ≤ R`、`rest` の加数は `τ` 未満 -/
+theorem splitD_le_spec {τ q : Tm} (hq : WNF q) (hτ : WNF τ) {pre : List Tm} {R : Tm} {r : Sq}
+    (h : splitD (leB τ) (info q).2.dropLast = some (pre, R, r)) :
+    ∃ rest, (summands q).dropLast = pre ++ R :: rest ∧ r = (info R).1 ∧ Le τ R ∧
       ∀ u, u ∈ rest → Lt u τ := by
-  unfold splitPosD at h
+  rw [splitD_eq] at h
   split at h
   · cases h
   · rename_i hl
     cases h
-    obtain ⟨l, hl_def⟩ : ∃ l, l = (info q).sums.dropLast := ⟨_, rfl⟩
+    obtain ⟨l, hl_def⟩ : ∃ l, l = (info q).2.dropLast := ⟨_, rfl⟩
     rw [← hl_def] at hl ⊢
     obtain ⟨e, hf, hd⟩ := dl_split hl
-    have hsub : ∀ x, x ∈ l → x ∈ (info q).sums := fun x hx => by
+    have hsub : ∀ x, x ∈ l → x ∈ (info q).2 := fun x hx => by
       rw [hl_def] at hx; exact (List.dropLast_sublist _).subset hx
     have hmem : (R, r) ∈ l := by rw [e]; simp
     have hlf : l.map Prod.fst = (summands q).dropLast := by
@@ -141,14 +150,14 @@ theorem splitPosD_spec {τ q : Tm} (hq : WNF q) (hτ : WNF τ) {pre : List Tm} {
       have huF := ((nfl_append_right hN2).1 u hu).1
       exact lt_of_le_of_ltY huF hxF hτ hux (lt_of_leB_false hτ hxF hfx)
 
-/-- `splitPosD` が `none` なら、最後の加数を除いた加数は全て `τ` 未満 -/
-theorem splitPosD_none {τ q : Tm} (hq : WNF q) (hτ : WNF τ)
-    (h : splitPosD τ (info q).sums.dropLast = none) : ∀ u, u ∈ (summands q).dropLast → Lt u τ := by
-  unfold splitPosD at h
+/-- `splitD (leB τ)` が `none` なら、最後の加数を除いた加数は全て `τ` 未満 -/
+theorem splitD_le_none {τ q : Tm} (hq : WNF q) (hτ : WNF τ)
+    (h : splitD (leB τ) (info q).2.dropLast = none) : ∀ u, u ∈ (summands q).dropLast → Lt u τ := by
+  rw [splitD_eq] at h
   split at h
   · rename_i hl
     have htw := List.getLast?_eq_none_iff.mp hl
-    have hlf : ((info q).sums.dropLast).map Prod.fst = (summands q).dropLast := by
+    have hlf : ((info q).2.dropLast).map Prod.fst = (summands q).dropLast := by
       rw [List.map_dropLast, info_sums_fst]
     have hNd : NFL ((summands q).dropLast) := by
       cases hg : (summands q).getLast? with
@@ -160,7 +169,7 @@ theorem splitPosD_none {τ q : Tm} (hq : WNF q) (hτ : WNF τ)
         rw [List.dropLast_concat]
         exact nfl_append_left this
     intro u hu
-    cases hd : (info q).sums.dropLast with
+    cases hd : (info q).2.dropLast with
     | nil => rw [← hlf, hd] at hu; cases hu
     | cons x xs =>
       rw [hd, List.takeWhile_cons] at htw
@@ -321,22 +330,24 @@ def SeedHyp (m : Nat) (q p : Tm) : Prop :=
   ∀ L₁ L₂, summands q = L₁ ++ L₂ → (∀ u, u ∈ L₂ → Le u p) →
     ∀ c, WNF (.Xi m c) → Lt (.Xi m c) (.Xi m q) → Lt c q → ¬ Lt c (ofSummands L₁) → Le (.Xi m c) p
 
-/-- `mkApp` は `Ξ` の生成では種が `R` 未満なら `app` -/
-theorem mkApp_xi {ceil R P c : Tm} {m : Nat} {pre : List Tm} {r : SeqD} (h : ltB P R = true) :
-    mkApp ceil (.xi m) pre R r P c = some (.app ceil (.xi m) pre R r P c) := by
-  simp [mkApp, h, Gen.tgt?]
+/-- 種が `R` 未満なら近似 -/
+theorem mk_xi {ceil R P : Tm} {m : Nat} {pre : List Tm} {r : Sq} (h : ltB P R = true) :
+    (if P ≠ zero ∧ ltB P R = false then towerS P else app ceil (some m) pre R r P) =
+      app ceil (some m) pre R r P := by
+  simp [h]
 
 /-- `app`（`Ξ` の生成）の 0 番目は `Ξ_m(·)` の形 -/
-theorem app_xi_first {τ R P c : Tm} {m : Nat} {pre : List Tm} {r : SeqD} :
-    ∃ A, (SeqD.app τ (.xi m) pre R r P c).first = .Xi m A := by
-  unfold SeqD.first
+theorem app_xi_first {τ R P : Tm} {m : Nat} {pre : List Tm} {r : Sq} :
+    ∃ A, (app τ (some m) pre R r P).first = .Xi m A := by
+  unfold Sq.first
   cases hr : r.dom with
   | big σ =>
     cases hl : ltB σ τ with
-    | true => simp only [SeqD.dom, hr, hl, ↓reduceIte, SeqD.big, Gen.ap]; exact ⟨_, rfl⟩
+    | true => simp only [app, hr, hl, ↓reduceIte, limX_zero, ap]; exact ⟨_, rfl⟩
     | false =>
-      simp only [SeqD.dom, hr, hl, Bool.false_eq_true, ↓reduceIte, SeqD.nat, Gen.ap]; exact ⟨_, rfl⟩
-  | _ => simp only [SeqD.dom, hr, SeqD.nat, Gen.ap]; exact ⟨_, rfl⟩
+      simp only [app, hr, hl, Bool.false_eq_true, ↓reduceIte]
+      cases σ <;> simp only [diag] <;> (try split) <;> exact ⟨_, rfl⟩
+  | _ => simp only [app, hr, ap]; exact ⟨_, rfl⟩
 
 /-- 階 `m` の主要項は `M_{m-1}` 以上 -/
 theorem floorLev_le_of_lev {m : Nat} {p : Tm} (hp : WNF p) (hpp : isPrincipal p = true)
@@ -359,16 +370,16 @@ theorem one_lt_xi {m : Nat} {q : Tm} (hρ : WNF (.Xi m q)) : Lt one (.Xi m q) :=
   lt_transY WNF.one WNF.om_zero hρ (lt_psi_targetY WNF.one)
     ((lt_om_OFG (Or.inl ⟨m, q, rfl⟩) hρ).mpr (zero_lt (by intro e; cases e)))
 
-/-- `splitGtD` が `none` なら、加数は全て `th` 以下 -/
-theorem splitGtD_none {th q : Tm} (hq : WNF q) (hth : WNF th)
-    (h : splitGtD th (info q).sums = none) : ∀ u, u ∈ summands q → Le u th := by
-  unfold splitGtD at h
+/-- `splitD (ltB th)` が `none` なら、加数は全て `th` 以下 -/
+theorem splitD_gt_none {th q : Tm} (hq : WNF q) (hth : WNF th)
+    (h : splitD (ltB th) (info q).2 = none) : ∀ u, u ∈ summands q → Le u th := by
+  rw [splitD_eq] at h
   split at h
   · rename_i hl
     have htw := List.getLast?_eq_none_iff.mp hl
     intro u hu
     rw [← info_sums_fst q] at hu
-    cases hd : (info q).sums with
+    cases hd : (info q).2 with
     | nil => rw [hd] at hu; cases hu
     | cons x xs =>
       rw [hd, List.takeWhile_cons] at htw
@@ -415,30 +426,30 @@ theorem cof_split {m : Nat} {q R σ : Tm} (hρ : WNF (.Xi m q)) (hRq : R ∈ sum
 /-- 加数 `R`（`summands q = pre ++ R :: rest`）での近似 `app` の族の列（`R` の共終数で場合分け） -/
 theorem famNat_app_split {m : Nat} {q P' R : Tm} {pre rest : List Tm} {P : Option Tm}
     (G : XG m q P' pre rest R) (hRi : Inv R) (hR1 : ¬ isSucc R = true)
-    (hdom : (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).dom = .omega)
+    (hdom : (app (.Xi m q) (some m) pre R (info R).1 P').dom = .omega)
     (hPρ : Lt P' (.Xi m q))
     (hP'ub : ∀ g d, WNF g → g ≠ .zero → Cut d → inC (.Xi m q) g d = true → ¬ Lt (.Xi m q) d →
       (∀ p, P = some p → inC p g d = true) → inC P' g d = true)
     (hrest : ∀ c, WNF (.Xi m c) → Lt (.Xi m c) (.Xi m q) → Lt c q →
       ¬ Lt c (ofSummands (pre ++ [R])) → Le (.Xi m c) P')
     (hseed : ∀ p, P = some p →
-      (WNF p ∧ Le p P') ∨ Lt p (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).first) :
-    FamNat m q P (fun n => (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).nat n) := by
+      (WNF p ∧ Le p P') ∨ Lt p (app (.Xi m q) (some m) pre R (info R).1 P').first) :
+    FamNat m q P (fun n => (app (.Xi m q) (some m) pre R (info R).1 P').nat n) := by
   have hρ := G.ht
   have hm := G.hm
   have hMF := G.hMF
   have hρM : Lt (.Xi m q) (.M m) := xi_lt_M q
   have hRF := G.hRF
-  have hfirst : (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).first =
-      (SeqD.app (.Xi m q) (.xi m) pre R (info R).seq P' .zero).nat 0 := by
-    unfold SeqD.first; rw [hdom]
+  have hfirst : (app (.Xi m q) (some m) pre R (info R).1 P').first =
+      (app (.Xi m q) (some m) pre R (info R).1 P').nat 0 := by
+    unfold Sq.first; rw [hdom]
   cases hdR : dom R with
   | zero =>
     exfalso
     exact G.hR0 ((dom_eq_zero_iff hRF).mp hdR)
   | one => exact absurd ((dom_eq_one_iff hRF).mp hdR) hR1
   | omega =>
-    have hr : (info R).seq.dom = .omega := hdR
+    have hr : (info R).1.dom = .omega := hdR
     have hRN := hRi.1 hdR
     refine famNat_app_nat G hdR hRN hPρ hP'ub (fun c h1 h2 h3 h4 => Or.inl (hrest c h1 h2 h3 h4))
       (fun p hp => (hseed p hp).imp id (fun h => ?_))
@@ -446,10 +457,10 @@ theorem famNat_app_split {m : Nat} {q P' R : Tm} {pre rest : List Tm} {P : Optio
     exact h
   | big σ =>
     have hB := hRi.2 σ hdR
-    have hr : (info R).seq.dom = .big σ := hdR
+    have hr : (info R).1.dom = .big σ := hdR
     by_cases hσρ : Lt σ (.Xi m q)
     · exfalso
-      simp only [SeqD.dom, hr, ltB_iff.mpr hσρ, ↓reduceIte] at hdom
+      simp only [app, hr, ltB_iff.mpr hσρ, ↓reduceIte] at hdom
       cases hdom
     · rcases cof_split hρ G.hRq hB hσρ with e | ⟨e, eR, eq⟩
       · subst e
@@ -462,9 +473,9 @@ theorem famNat_app_split {m : Nat} {q P' R : Tm} {pre rest : List Tm} {P : Optio
         refine famNat_app_M G0 hdR hB hτ G.hPF hPρ hP'ub
           (fun c h1 h2 h3 h4 => Or.inl (hrest c h1 h2 h3 h4))
           (fun p hp => (hseed p hp).imp id (fun h => ?_))
-        rw [hfirst, app_xi_M_nat hr hτ, gam_xi_M_succ, gam_xi_M_zero] at h
-        change Lt p (.Xi m (combine (.xi m) pre .zero .zero (fundBig R P'))) at h
-        rw [combine_xi m pre WNF.zero (hB.props.nf P' G.hPF (lt_transY G.hPF hρ hMF hPρ hρM))] at h
+        rw [hfirst, app_xi_M_nat hr hτ] at h
+        change Lt p (.Xi m (arg (some m) pre .zero (fundBig R P'))) at h
+        rw [arg_xi m pre WNF.zero (hB.props.nf P' G.hPF (lt_transY G.hPF hρ hMF hPρ hρM))] at h
         exact h
       · subst eq
         subst eR
@@ -485,7 +496,7 @@ theorem famNat_app_split {m : Nat} {q P' R : Tm} {pre rest : List Tm} {P : Optio
             | true => exact absurd (ltB_iff.mp e') (Lt.asymmY hρ (WNF.succM hm)
                 (lt_transY hρ hMF (WNF.succM hm) hρM (M_lt_succM hm)))),
           gam_xi_S hm, info_seq_succM] at h
-        rw [← combine_xi m [] G.hPF (virtE_F hm 0)]
+        rw [← arg_xi m [] G.hPF (virtE_F hm 0)]
         exact h
 
 /-- 主要項 `p` より大きい主要項は後者でない（`1` でない） -/
@@ -502,11 +513,11 @@ theorem not_succ_of_gt {p R : Tm} (hpF : WNF p) (hpp : isPrincipal p = true) (hR
 
 theorem famNat_vk_zero {m : Nat} {P : Option Tm} (hρ : WNF (.Xi m .zero))
     (hP : ∀ p, P = some p → WNF p ∧ Lt p (.Xi m .zero) ∧ isPrincipal p = true) :
-    FamNat m .zero P (fun n => (mahloVK m .zero (info .zero).sums (.Xi m .zero) P).nat n) := by
+    FamNat m .zero P (fun n => (mahloVK m .zero (info .zero).2 (.Xi m .zero) P).nat n) := by
   have hfl : WNF (floorLev m) := wnf_kTerm (m - 1)
   obtain ⟨hsF, hxs, hPs, hcase⟩ := maxO_spec (P := P) hfl (fun p hp => (hP p hp).1)
-  have e : mahloVK m .zero (info .zero).sums (.Xi m .zero) P = .tower (maxO P (floorLev m)) := by
-    unfold mahloVK; rw [ite_eq_left rfl]
+  have e : mahloVK m .zero (info .zero).2 (.Xi m .zero) P = towerS (maxO P (floorLev m)) := by
+    unfold mahloVK; rw [ite_eq_left rfl]; rfl
   rw [e]
   show FamNat m .zero P (fun n => tower (maxO P (floorLev m)) (n + 1))
   refine famNat_tower hρ hsF ?_ hxs (fun p hp => ⟨(hP p hp).1, hPs p hp⟩)
@@ -523,8 +534,8 @@ theorem famNat_vk_zero {m : Nat} {P : Option Tm} (hρ : WNF (.Xi m .zero))
 theorem famNat_vk_succ {m : Nat} {q : Tm} {P : Option Tm} (hρ : WNF (.Xi m q)) (hs : isSucc q = true)
     (hRinv : ∀ R, R ∈ summands q → Inv R)
     (hP : ∀ p, P = some p → WNF p ∧ Lt p (.Xi m q) ∧ isPrincipal p = true)
-    (hdom : (mahloVK m q (info q).sums (.Xi m q) P).dom = .omega) :
-    FamNat m q P (fun n => (mahloVK m q (info q).sums (.Xi m q) P).nat n) := by
+    (hdom : (mahloVK m q (info q).2 (.Xi m q) P).dom = .omega) :
+    FamNat m q P (fun n => (mahloVK m q (info q).2 (.Xi m q) P).nat n) := by
   obtain ⟨hm, hqF, hle, hqC⟩ := hρ.xi
   have hMF := WNF.M' hm
   have hq0 : q ≠ .zero := by intro e; rw [e] at hs; cases hs
@@ -574,11 +585,11 @@ theorem famNat_vk_succ {m : Nat} {q : Tm} {P : Option Tm} (hρ : WNF (.Xi m q)) 
   unfold mahloVK at hdom ⊢
   rw [ite_eq_right hq0, ite_eq_left hs] at hdom ⊢
   simp only [hpred, ← hs_def] at hdom ⊢
-  cases hsplit : splitPosD (.Xi m q) (info q).sums.dropLast with
+  cases hsplit : splitD (leB (.Xi m q)) (info q).2.dropLast with
   | none =>
     simp only [hsplit] at hdom ⊢
     -- `q' < Ξ_m(q)`：`Ξ_m(q')` の上の塔
-    have hall := splitPosD_none hqF hρ hsplit
+    have hall := splitD_le_none hqF hρ hsplit
     have hpρ : Lt (predT q) (.Xi m q) :=
       lt_of_summands_lt hpF rfl (fun u hu => hall u (by rw [hdl, ← hsp]; exact hu))
     have hpM := lt_transY hpF hρ hMF hpρ hρM
@@ -590,14 +601,14 @@ theorem famNat_vk_succ {m : Nat} {q : Tm} {P : Option Tm} (hρ : WNF (.Xi m q)) 
         (lt_transY hc.xi.2.1 hpF hyF hlt hpy))) hsC
   | some val =>
     obtain ⟨pre, R, r⟩ := val
-    obtain ⟨rest, hsd, hr, hρR, hrest⟩ := splitPosD_spec hqF hρ hsplit
+    obtain ⟨rest, hsd, hr, hρR, hrest⟩ := splitD_le_spec hqF hρ hsplit
     subst hr
     have hsq : summands q = pre ++ R :: (rest ++ [one]) := by
       rw [hys, ← hdl, hsd]; simp
     have hRq : R ∈ summands q := by rw [hsq]; simp
     have hRW := summands_WNF q hqF R hRq
     have hsR : Lt s R := lt_of_lt_of_leY hsF hρ hRW.1 hsρ hρR
-    simp only [hsplit, mkApp_xi (ltB_iff.mpr hsR)] at hdom ⊢
+    simp only [hsplit, mk_xi (ltB_iff.mpr hsR)] at hdom ⊢
     have hRi := hRinv R hRq
     have G : XG m q s pre (rest ++ [one]) R :=
       ⟨hρ, hsq, hsF, hsR, hsM, Or.inr hsp'⟩
@@ -652,8 +663,8 @@ theorem famNat_vk_succ {m : Nat} {q : Tm} {P : Option Tm} (hρ : WNF (.Xi m q)) 
       have hqS : Le q (succM m) := le_of_ne_gtY hqF hSF hle
       by_cases hσρ : Lt σ (.Xi m q)
       · exfalso
-        have hr' : (info R).seq.dom = .big σ := hdR
-        simp only [SeqD.dom, hr', ltB_iff.mpr hσρ, ↓reduceIte] at hdom
+        have hr' : (info R).1.dom = .big σ := hdR
+        simp only [app, hr', ltB_iff.mpr hσρ, ↓reduceIte] at hdom
         cases hdom
       · have hσM := cof_ge_M hρ hRq hB hσρ
         have hσS : Le σ (succM m) := le_transY hσF hRW.1 hSF hB.σle
@@ -683,21 +694,21 @@ theorem famNat_vk_lim {m : Nat} {q : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
     (hq0 : q ≠ .zero) (hs : ¬ isSucc q = true)
     (hRinv : ∀ R, R ∈ summands q → Inv R)
     (hP : ∀ p, P = some p → WNF p ∧ Lt p (.Xi m q) ∧ isPrincipal p = true)
-    (hSeed : ∀ p, P = some p → ¬ ltB p (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .zero).first = true →
-      (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .zero).first ≠ p → SeedHyp m q p)
-    (hB5 : ∀ p, P = some p → (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-      (lastS (info q).sums) .zero .zero).first = p → dom (lastT (info q).sums) = .omega)
-    (hdom : (mahloVK m q (info q).sums (.Xi m q) P).dom = .omega) :
-    FamNat m q P (fun n => (mahloVK m q (info q).sums (.Xi m q) P).nat n) := by
+    (hSeed : ∀ p, P = some p → ¬ ltB p (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = true →
+      (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first ≠ p → SeedHyp m q p)
+    (hB5 : ∀ p, P = some p → (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2)
+      (lastS (info q).2) .zero).first = p → dom (lastT (info q).2) = .omega)
+    (hdom : (mahloVK m q (info q).2 (.Xi m q) P).dom = .omega) :
+    FamNat m q P (fun n => (mahloVK m q (info q).2 (.Xi m q) P).nat n) := by
   obtain ⟨hm, hqF, hle, hqC⟩ := hρ.xi
   have hMF := WNF.M' hm
   have hρM : Lt (.Xi m q) (.M m) := xi_lt_M q
   have hne := summands_ne_nil hq0
   obtain ⟨R, hRdef⟩ : ∃ R, (summands q).getLast hne = R := ⟨_, rfl⟩
-  have hpre : preT (info q).sums = (summands q).dropLast := preT_info q
-  have hlast : lastT (info q).sums = R := by
+  have hpre : preT (info q).2 = (summands q).dropLast := preT_info q
+  have hlast : lastT (info q).2 = R := by
     rw [lastT_info, List.getLast?_eq_some_getLast hne, hRdef]; rfl
-  have hlastS : lastS (info q).sums = (info R).seq := by rw [lastS_coh (coh_sums q), hlast]
+  have hlastS : lastS (info q).2 = (info R).1 := by rw [lastS_coh (coh_sums q), hlast]
   have hsq : summands q = (summands q).dropLast ++ [R] := by
     rw [← hRdef]; exact (List.dropLast_concat_getLast hne).symm
   have hRq : R ∈ summands q := by rw [← hRdef]; exact List.getLast_mem hne
@@ -726,46 +737,46 @@ theorem famNat_vk_lim {m : Nat} {q : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
   | some p =>
     obtain ⟨hpF, hpρ, hpp⟩ := hP p rfl
     dsimp only at hdom ⊢
-    by_cases h1 : ltB p (SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (info R).seq .zero .zero).first
+    by_cases h1 : ltB p (app (.Xi m q) (some m) (summands q).dropLast R (info R).1 .zero).first
       = true
     · rw [ite_eq_left h1] at hdom ⊢
       exact famNat_app_split G0 hRi hRns hdom h0ρ (fun _ _ _ _ _ _ _ _ => inC_zero _ _) hrest0
         (fun p' hp' => by cases hp'; exact Or.inr (ltB_iff.mp h1))
     rw [ite_eq_right h1] at hdom ⊢
-    by_cases h2 : (SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (info R).seq .zero .zero).first = p
+    by_cases h2 : (app (.Xi m q) (some m) (summands q).dropLast R (info R).1 .zero).first = p
     · -- 列を一つずらす
       rw [ite_eq_left h2] at hdom ⊢
       have hRd : dom R = .omega := by
         have := hB5 p rfl (by rw [hpre, hlast, hlastS]; exact h2)
         rwa [hlast] at this
       have hRN := hRi.1 hRd
-      have hs0dom : (SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (info R).seq .zero .zero).dom =
+      have hs0dom : (app (.Xi m q) (some m) (summands q).dropLast R (info R).1 .zero).dom =
           .omega := app_xi_dom_nat hRd
       have F0 := famNat_app_split (P := none) G0 hRi hRns hs0dom h0ρ
         (fun _ _ _ _ _ _ _ _ => inC_zero _ _) hrest0 (fun p hp => nomatch hp)
-      have hr : (info R).seq.dom = .omega := hRd
+      have hr : (info R).1.dom = .omega := hRd
       refine famNat_app_shift G0 hRd hRN h0ρ (fun _ _ _ _ _ _ _ _ => inC_zero _ _)
         (fun c _ _ hcq hcT => by rw [hTq] at hcT; exact absurd hcq hcT) (fun p' hp' => ?_)
       cases hp'
-      have h3 : Lt ((SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (info R).seq .zero .zero).nat 0)
-          ((SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (info R).seq .zero .zero).nat (0 + 1)) :=
+      have h3 : Lt ((app (.Xi m q) (some m) (summands q).dropLast R (info R).1 .zero).nat 0)
+          ((app (.Xi m q) (some m) (summands q).dropLast R (info R).1 .zero).nat (0 + 1)) :=
         F0.mono 0
-      have hfirst : (SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (info R).seq .zero .zero).first =
-          (SeqD.app (.Xi m q) (.xi m) (summands q).dropLast R (info R).seq .zero .zero).nat 0 := by
-        unfold SeqD.first; rw [hs0dom]
+      have hfirst : (app (.Xi m q) (some m) (summands q).dropLast R (info R).1 .zero).first =
+          (app (.Xi m q) (some m) (summands q).dropLast R (info R).1 .zero).nat 0 := by
+        unfold Sq.first; rw [hs0dom]
       rw [← hfirst, h2, app_xi_nat hr WNF.zero (hRN.props.nf 1)] at h3
       exact h3
     rw [ite_eq_right h2] at hdom ⊢
     have hSp : SeedHyp m q p :=
       hSeed p rfl (by rw [hpre, hlast, hlastS]; exact h1) (by rw [hpre, hlast, hlastS]; exact h2)
-    cases hsg : splitGtD p (info q).sums with
+    cases hsg : splitD (ltB p) (info q).2 with
     | none =>
       -- `p` の上の `Ω` の塔
       simp only [hsg] at hdom ⊢
       show FamNat m q (some p) (fun n => tower p (n + 1))
-      have hall := splitGtD_none hqF hpF hsg
+      have hall := splitD_gt_none hqF hpF hsg
       obtain ⟨A, hA⟩ := app_xi_first (τ := .Xi m q) (m := m) (pre := (summands q).dropLast) (R := R)
-        (r := (info R).seq) (P := .zero) (c := .zero)
+        (r := (info R).1) (P := .zero)
       have hlev : lev p = m := by
         have h4 : lev p ≤ m := by have := lev_le_of_lt_gen hpρ; simpa [lev] using this
         rcases Nat.lt_or_ge (lev p) m with h5 | h5
@@ -780,11 +791,11 @@ theorem famNat_vk_lim {m : Nat} {q : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
         (fun g d _ _ _ _ _ hPC => hPC p rfl)
     | some val =>
       obtain ⟨pre, R', r'⟩ := val
-      obtain ⟨rest, hsq', hr', hpR', hrest'⟩ := splitGtD_spec hqF hpF hsg
+      obtain ⟨rest, hsq', hr', hpR', hrest'⟩ := splitD_gt_spec hqF hpF hsg
       subst hr'
       have hR'q : R' ∈ summands q := by rw [hsq']; simp
       have hR'W := summands_WNF q hqF R' hR'q
-      simp only [hsg, mkApp_xi (ltB_iff.mpr hpR')] at hdom ⊢
+      simp only [hsg, mk_xi (ltB_iff.mpr hpR')] at hdom ⊢
       have G : XG m q p pre rest R' :=
         ⟨hρ, hsq', hpF, hpR', lt_transY hpF hρ hMF hpρ hρM, Or.inr hpp⟩
       exact famNat_app_split G (hRinv R' hR'q) (not_succ_of_gt hpF hpp hR'W.2 hpR') hdom hpρ
@@ -798,12 +809,12 @@ theorem famNat_vk_lim {m : Nat} {q : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
 theorem famNat_mahloVK {m : Nat} {q : Tm} {P : Option Tm} (hρ : WNF (.Xi m q))
     (hRinv : ∀ R, R ∈ summands q → Inv R)
     (hP : ∀ p, P = some p → WNF p ∧ Lt p (.Xi m q) ∧ isPrincipal p = true)
-    (hSeed : ∀ p, P = some p → ¬ ltB p (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .zero).first = true →
-      (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums) (lastS (info q).sums) .zero .zero).first ≠ p → SeedHyp m q p)
-    (hB5 : ∀ p, P = some p → (SeqD.app (.Xi m q) (.xi m) (preT (info q).sums) (lastT (info q).sums)
-      (lastS (info q).sums) .zero .zero).first = p → dom (lastT (info q).sums) = .omega)
-    (hdom : (mahloVK m q (info q).sums (.Xi m q) P).dom = .omega) :
-    FamNat m q P (fun n => (mahloVK m q (info q).sums (.Xi m q) P).nat n) := by
+    (hSeed : ∀ p, P = some p → ¬ ltB p (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first = true →
+      (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2) (lastS (info q).2) .zero).first ≠ p → SeedHyp m q p)
+    (hB5 : ∀ p, P = some p → (app (.Xi m q) (some m) (preT (info q).2) (lastT (info q).2)
+      (lastS (info q).2) .zero).first = p → dom (lastT (info q).2) = .omega)
+    (hdom : (mahloVK m q (info q).2 (.Xi m q) P).dom = .omega) :
+    FamNat m q P (fun n => (mahloVK m q (info q).2 (.Xi m q) P).nat n) := by
   by_cases hq0 : q = .zero
   · subst hq0; exact famNat_vk_zero hρ hP
   by_cases hs : isSucc q = true
