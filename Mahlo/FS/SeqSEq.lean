@@ -520,7 +520,7 @@ theorem sim_cseq (π : Tm) {πf : Fam} {pf : Option (Tm → Option Tm → S.Sq)}
 
 /-! ### 項の解析と結論 -/
 
-theorem info_fam_xi (π : Tm) : ∀ m q qs, (info π).fam = .xi m q qs → ∃ m' q', π = Xi m' q' := by
+theorem info_fam_xiS (π : Tm) : ∀ m q qs, (info π).fam = .xi m q qs → ∃ m' q', π = Xi m' q' := by
   intro m q qs h; cases π <;> simp [info] at h ⊢
 
 theorem sim_info : ∀ t : Tm, Sim (info t).seq (S.info t).1 ∧ SimL (info t).sums (S.info t).2 ∧
@@ -552,7 +552,7 @@ theorem sim_info : ∀ t : Tm, Sim (info t).seq (S.info t).1 ∧ SimL (info t).s
       .mk rfl (fun _ => rfl) (fun _ => rfl) (.xi iq.2.1)
     ⟨h, .cons h .nil, .xi iq.2.1⟩
   | Psi π X => by
-    have h := sim_cseq π (sim_info π).2.2 (info_fam_xi π) X (sim_info X).2.1
+    have h := sim_cseq π (sim_info π).2.2 (info_fam_xiS π) X (sim_info X).2.1
     exact ⟨h, .cons h .nil, .none⟩
 
 /-- 単純化した定義の共終数は元の定義と同じ -/

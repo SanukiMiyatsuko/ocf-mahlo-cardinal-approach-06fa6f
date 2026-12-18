@@ -79,3 +79,5 @@ import Mahlo.FS.ContAll
 import Mahlo.FS.ContPsi
 import Mahlo.FS.Final
 import Mahlo.FS.NotNF
+import Mahlo.FS.SeqSEq
+import Mahlo.FS.FinalS

@@ -264,26 +264,31 @@ Compact の公理に加えたのは次の 5 つ。
 未満）を成り立たせるため（`·(n+1)` だと `ω[0] = 1` が `ω` の真の部分項 `1` に等しくなる）。意味論側の
 `Succ.lean`・`WF/Fund.lean` の基本列 `Ψ_π(b)·(n+1)` とは添字が 1 つずれている。
 
-### 単純化した定義（`SeqS.lean`）
+### 単純化した定義（`SeqS.lean`・`SeqSEq.lean`・`FinalS.lean`）
 
-`Seq.lean` の定義を、同じ列を返すまま書き直したもの（名前空間 `MahloOCF.FS.S`、474 行から 223 行、空行と注釈を
-除くと 314 行から 155 行）。証明はまだ `Seq.lean` の定義について書かれている。
+`Seq.lean` の定義を、同じ列を返すまま書き直したもの（名前空間 `MahloOCF.FS.S`、473 行から 243 行）。
 
 * 列の記述の木 `SeqD` と、それを解釈する `SeqD.dom`・`big`・`nat`・`first` を除き、列を共終数と関数の組 `Sq`
   （`dom`・`big`・`nat`・族の閉包 `fam`）として直接作る。添字の列 `gam`・`limitSeq`・`collOf` などの中間の定義は
   使う場所に入れた。
 * 近似の引数の欄 `P`（種）と `c`（有効性の調整）は、`Ψ` の近似では種が常に `0`、`Ξ` の近似では調整が常に `0` な
-  ので、1 つの欄 `e` にまとめた。`Ψ` の近似の目標は常に値の上限 `τ`。
+  ので、1 つの欄 `e` にまとめた。
 * 対角化の型を決める 3 つの判定（`canonK`・`outsideMode`・`seedOut`）を `diag` の 1 つの `match` にまとめた。
   添字の列を与える近似 `iapp` は `app` の省略可能な引数にした。
-* 次の分岐は標本で一度も通らず、除いた：`mkApp` の `none`、`col` の `base σ`、正準な塔の `virtK`、`SeqD.nat` の
-  `app` で共終数が `τ` 未満の正則項の場合、`mahloVK` の `shift`（極限の `q` で列の最初の項が種に等しい場合）。
-* 族の記述 `Fam.om`、`reg` の始点の欄（常に `base σ`）、`mul` の係数（常に `2`）を除いた。証明用の補助
-  `bigRaw`・`limX`・`closedPt` は含めない。
+* 族の記述 `Fam.om`、`reg` の始点の欄、`mul` の係数（常に `2`）を除いた。証明用の補助 `bigRaw`・`limX`・
+  `closedPt` は含めない。
 
-`FSSimp.lean`（`lake exe fssimp S S0 D K`）で、大きさ 8 以下の全標準形、種の項・かぶせた項の標本、大きな崩壊の
-標本（`fstest probe` と同じ組）の約 190 万項について、共終数と列の値（`ω` 型は 0〜6 番目、正則型は 90 個の添字の
-候補のうち共終数未満のもの）が `Seq.lean` と一致することを確かめた（不一致 0）。
+`SeqSEq.lean` で、全ての項 `t` と添字 `ξ` について `S.dom t = dom t`・`S.fund t ξ = fund t ξ` を証明した
+（`dom_eqS`・`fund_eqS`。記述の木と `Sq` の対応 `Sim` を項の構造で示す）。`FinalS.lean` はこれで既存の証明を
+移し、単純化した定義について次を示す。
+
+* `S.fsS : FS NF`：基本列の公理を満たす（列は `S.fund`、共終数は `S.dom`）。
+* `S.isOTS_iff`：`S.fund` による `IsOTS` は可算な標準形（`Ω_0` 未満）と一致する。`S.NOTS_eq`・
+  `S.countable_eq_reachS` も同じ形。
+
+どれも `sorry` を使わず、依存する公理は `propext` と `Quot.sound` だけ（`#guard_msgs` で検査）。
+
+`FSSimp.lean`（`lake exe fssimp S S0 D K`）は、2 つの定義の列を標本の項で数値的に比べる。
 
 ### 計算量（`Memo.lean`）
 
@@ -461,7 +466,9 @@ Bachmann 性は使わない。
 * `Class.lean`：基本列の公理（`Well_Order`・`Cof`・`FS`）
 * `Memo.lean`：`cmp`・`inC` のメモ化版（多項式時間）と一致の証明
 * `Def.lean`・`Seq.lean`：基本列の定義（`dom`・`fund`、列の記述 `SeqD`）
-* `SeqS.lean`：同じ列を返す単純化した定義（`MahloOCF.FS.S`、`fssimp` で検査）
+* `SeqS.lean`：同じ列を返す単純化した定義（`MahloOCF.FS.S`）
+* `SeqSEq.lean`：単純化した定義と `Seq.lean` の一致の証明
+* `FinalS.lean`：単純化した定義の FS と OT = 可算標準形
 * `Arith.lean`・`CLem.lean`：和・自然な和・倍の性質と、`C(g, d)` への所属
 * `Dom.lean`：解析 `info` の基本性質、共終数の分類、0・後者・自然数の公理
 * `Order.lean`：`NF` の整列順序
