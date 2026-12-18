@@ -313,16 +313,14 @@ theorem outsideMode_xi {τ σ : Tm} {m : Nat} (hM : ∀ k, σ ≠ .M k) (hne : �
   | _ => simp [outsideMode, Gen.tgt?, hne]
 
 theorem gam_xi_out_zero {τ σ R P' : Tm} {m : Nat} {pre : List Tm} {r : SeqD} (hM : ∀ k, σ ≠ .M k)
-    (hne : σ ≠ τ) : gam τ σ (.xi m) pre R r .zero P' 0 =
-      if validR σ (oadd (ofSummands pre) (r.big .zero)) then .zero
-      else col σ (oadd (ofSummands pre) (oadd (adjOf σ pre) (r.big .zero))) 0 := by
+    (hne : σ ≠ τ) : gam τ σ (.xi m) pre R r .zero P' 0 = .zero := by
   cases σ with
   | M k => exact absurd rfl (hM k)
   | _ => simp only [gam, canonK_notM hM, outsideMode_xi hM hne, Bool.false_eq_true, ↓reduceIte]
 
 theorem gam_xi_out_succ {τ σ R P' : Tm} {m : Nat} {pre : List Tm} {r : SeqD} (hM : ∀ k, σ ≠ .M k)
     (hne : σ ≠ τ) (k : Nat) : gam τ σ (.xi m) pre R r .zero P' (k + 1) =
-      col σ (oadd (ofSummands pre) (oadd (adjOf σ pre) (r.big (gam τ σ (.xi m) pre R r .zero P' k)))) k := by
+      col σ (oadd (ofSummands pre) (r.big (gam τ σ (.xi m) pre R r .zero P' k))) k := by
   cases σ with
   | M j => exact absurd rfl (hM j)
   | _ => simp only [gam, canonK_notM hM, outsideMode_xi hM hne, Bool.false_eq_true, ↓reduceIte]
@@ -341,15 +339,12 @@ theorem gam_xi_S {m : Nat} {P' : Tm} (hm : 1 ≤ m) (k : Nat) :
     gam (.Xi m (succM m)) (succM m) (.xi m) [] (succM m) (info (succM m)).seq .zero P' k = virtG m k := by
   induction k with
   | zero =>
-    have hv : ∀ x, validR (succM m) x = true := fun _ => rfl
     rw [gam_xi_out_zero (succM_ne_M m) (succM_ne_xi m)]
-    simp only [hv, ↓reduceIte]
     rfl
   | succ k ih =>
     rw [gam_xi_out_succ (succM_ne_M m) (succM_ne_xi m), ih, info_seq_succM]
-    show col (succM m) (oadd (ofSummands []) (oadd (adjOf (succM m) []) (oadd (.Psi (succM m) .zero) (virtG m k)))) k = virtG m (k + 1)
-    rw [show adjOf (succM m) [] = .zero from rfl, zero_oadd (virtE_F hm k),
-      show ofSummands ([] : List Tm) = .zero from rfl, zero_oadd (virtE_F hm k)]
+    show col (succM m) (oadd (ofSummands []) (oadd (.Psi (succM m) .zero) (virtG m k))) k = virtG m (k + 1)
+    rw [show ofSummands ([] : List Tm) = .zero from rfl, zero_oadd (virtE_F hm k)]
     simp only [col, validR, argR?]
     rfl
 

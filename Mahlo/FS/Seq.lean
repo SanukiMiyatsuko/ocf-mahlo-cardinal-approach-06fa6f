@@ -270,18 +270,11 @@ def adjOf (τ : Tm) (pre : List Tm) : Tm :=
 
 /-- 対角化の添字。正準な塔（`canonK`・種を外に足す型）では種によらない塔、
     そうでなければ（目標そのものへの対角化・`Ξ` の族の閉包）種を始点に入れ、近似の値そのもので進める。
-    外に足す型（`σ` が `M` でない）の塔は、`σ` への崩壊の近似にも有効性の調整 `c_σ = adjOf σ pre` を前に置く
-    （`γ_{k+1} = Ψ_σ(pre ⊕ (c_σ ⊕ R[γ_k]))`、全て有効）。始点は `pre ⊕ R[0]` が `σ` の下限を越えれば `0`、
-    越えなければ 1 段進めた `Ψ_σ(pre ⊕ (c_σ ⊕ R[0]))`（添字は `0` か `σ` の底より大きい主要項） -/
+    外に足す型（`σ` が `M` でない）の塔は `γ_0 = 0`、`γ_{k+1} = Ψ_σ(pre ⊕ R[γ_k])`（標準形の上では全て有効） -/
 def gam (τ σ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (c P : Tm) : Nat → Tm
   | 0 =>
     if canonK σ g pre R then (match σ with | M m => kTop τ m pre R r | _ => zero)
-    else if outsideMode τ σ g pre R then
-      (match σ with
-       | M _ => zero
-       | _ =>
-         if validR σ (oadd (ofSummands pre) (r.big zero)) then zero
-         else col σ (oadd (ofSummands pre) (oadd (adjOf σ pre) (r.big zero))) 0)
+    else if outsideMode τ σ g pre R then zero
     else (match σ with | M _ => P | _ => if seedOut g then zero else P)
   | k + 1 =>
     let γ := gam τ σ g pre R r c P k
@@ -289,7 +282,7 @@ def gam (τ σ : Tm) (g : Gen) (pre : List Tm) (R : Tm) (r : SeqD) (c P : Tm) : 
     else if outsideMode τ σ g pre R then
       match σ with
       | M _ => col σ (argOf τ σ g pre R r c P γ) k
-      | _ => col σ (oadd (ofSummands pre) (oadd (adjOf σ pre) (r.big γ))) k
+      | _ => col σ (oadd (ofSummands pre) (r.big γ)) k
     else g.ap (argOf τ σ g pre R r c P γ)
 
 /-- 列の記述の `n` 番目 -/

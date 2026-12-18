@@ -471,7 +471,7 @@ theorem psi_succ_f0_ge {π B : Tm} (hB : WNF (.Psi π B)) (hs : isSucc B = true)
 /-- 近似の区間の `B` について `Ψ_π(A(x)) ≤ Ψ_π(B)[0]`（`A(z) = pre ⊕ (c ⊕ z)`、`c` は `0` か `rt + 1`） -/
 theorem psi_harg_apx {π X R c x y B : Tm} {pre : List Tm}
     (ht : WNF (.Psi π X)) (hsX : summands X = pre ++ [R]) (hcF : WNF c) (hcR : Lt c R)
-    (hcS : AdjShape π pre c) (hx : WNF x) (hy : WNF y) (hxy : Le x y) (hyR : Lt y R) (hL : LBI x y)
+    (hcS : c = .zero ∨ AdjShape π pre c) (hx : WNF x) (hy : WNF y) (hxy : Le x y) (hyR : Lt y R) (hL : LBI x y)
     (hA : WNF (.Psi π (apx pre c x)))
     (hB : WNF (.Psi π B)) (h1 : Lt (apx pre c x) B) (h2 : Le B (apx pre c y)) :
     Le (.Psi π (apx pre c x)) (fund (.Psi π B) .zero) := by
@@ -566,7 +566,8 @@ theorem psi_harg_apx {π X R c x y B : Tm} {pre : List Tm}
             exact Lt.asymmY hX hBF hgt hBX
       -- `c ≠ 0` なので `c = rt + 1`
       have hc0 : summands c ≠ [] := by rw [hcs]; exact List.append_ne_nil_of_right_ne_nil _ hQ₂
-      rcases hcS with ⟨hc0', -⟩ | ⟨rt, hrt, hcrt⟩
+      rcases hcS with hc0' | ⟨hc0', -⟩ | ⟨rt, hrt, hcrt⟩
+      · exact absurd (by rw [hc0']; rfl) hc0
       · exact absurd (by rw [hc0']; rfl) hc0
       cases hδ : argR? π with
       | none => rw [hδ] at hrt; simp [tailRaw] at hrt

@@ -2,7 +2,7 @@ import Mahlo.FS.BachDiagIn
 
 /-! 外に足す型の対角化（`R` の共終数 `σ` が `M` でなく `π < σ`、`Ψ_π(X) < Ψ_σ(X)`）の `BInv`。
 
-塔 `γ_{k+1} = Ψ_σ(pre ⊕ (c_σ ⊕ R[γ_k]))`（`γ_0` は `0` か `Ψ_σ(pre ⊕ (c_σ ⊕ R[0]))`）の添字は全て `0` か
+塔 `γ_0 = 0`、`γ_{k+1} = Ψ_σ(pre ⊕ R[γ_k])` の添字は全て `0` か
 `σ` の底より大きい主要項なので、`R` の区間の下界の移送が使える。`LBI (γ_k) (γ_{k+1})` を `k` についての
 帰納法で示し（`σ` への崩壊の持ち上げ）、`π` への崩壊の持ち上げで列の梯子を得る。 -/
 
@@ -22,16 +22,16 @@ theorem binv_psi_diag_out {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi π X)
   have hRi := (inv_of R hR.1).2 σ hRd
   have hRP := hRi.props
   have hσF := hRP.σF
-  obtain ⟨-, c, cσ, γ, T⟩ := inv_psi_diag_out_full ht hsX hns hRd hRi hπσ hσM hT
+  obtain ⟨-, c, γ, T⟩ := inv_psi_diag_out_full ht hsX hns hRd hRi hπσ hσM hT
   have hcS := mkApp_shape hπ T.hmk
-  have hcσS := mkApp_shape hσF T.hmkσ
   have hxF : ∀ n, WNF (fundBig R (γ n)) := fun n => hRP.nf _ (T.γF n) (T.γσ n)
   -- `σ` への崩壊の持ち上げ
   have hlift : ∀ ξ η, WNF ξ → WNF η → Le ξ η → Lt η σ → Lt ξ σ → LBI (fundBig R ξ) (fundBig R η) →
-      WNF (.Psi σ (apx pre cσ (fundBig R ξ))) → WNF (.Psi σ (apx pre cσ (fundBig R η))) →
-      LBI (.Psi σ (apx pre cσ (fundBig R ξ))) (.Psi σ (apx pre cσ (fundBig R η))) :=
+      WNF (.Psi σ (apx pre .zero (fundBig R ξ))) → WNF (.Psi σ (apx pre .zero (fundBig R η))) →
+      LBI (.Psi σ (apx pre .zero (fundBig R ξ))) (.Psi σ (apx pre .zero (fundBig R η))) :=
     fun ξ η hξ hη hξη hησ hξσ hL hA hA' =>
-      lbi_psi_apx T.hTF hsX T.adjσ.cF T.adjσ.cR hcσS (hRP.nf ξ hξ hξσ) (hRP.nf η hη hησ)
+      lbi_psi_apx T.hTF hsX WNF.zero (zero_lt (fun e => by rw [e] at hR; cases hR.2)) (Or.inl rfl)
+        (hRP.nf ξ hξ hξσ) (hRP.nf η hη hησ)
         (bigProps_mono_le hRP hξ hη hξη hησ) (hRP.lt η hη hησ) hL hA hA'
   -- `R` の区間の下界の移送
   have hRL : ∀ n, LBI (γ n) (γ (n + 1)) → LBI (fundBig R (γ n)) (fundBig R (γ (n + 1))) :=
@@ -43,16 +43,7 @@ theorem binv_psi_diag_out {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi π X)
     induction n with
     | zero =>
       have h0 : LBI (γ 0) (γ (0 + 1)) := by
-        rcases T.γ0 with e | e
-        · rw [e]; exact lbi_zero _
-        · have hA : WNF (.Psi σ (apx pre cσ (fundBig R .zero))) := by rw [← e]; exact T.γF 0
-          have hA' : WNF (.Psi σ (apx pre cσ (fundBig R (γ 0)))) := by rw [← T.hcol 0]; exact T.γF _
-          have hL0 := hRb.big σ hRd .zero (γ 0) WNF.zero (T.γF 0) (zero_le _) (T.γσ 0) (Or.inl rfl)
-            (lbi_zero _)
-          have h := hlift .zero (γ 0) WNF.zero (T.γF 0) (zero_le _) (T.γσ 0) hRP.pos hL0 hA hA'
-          rw [← e] at h
-          rw [T.hcol 0]
-          exact h
+        rw [T.γ0]; exact lbi_zero _
       exact ⟨h0, hRL 0 h0⟩
     | succ n ih =>
       have h1 : LBI (γ (n + 1)) (γ (n + 1 + 1)) := by
@@ -69,7 +60,7 @@ theorem binv_psi_diag_out {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi π X)
   have hA' := htN.nf (n + 1)
   rw [T.f] at hA hA' ⊢
   rw [T.f]
-  exact lbi_psi_apx ht hsX T.adj.cF T.adj.cR hcS (hxF n) (hxF (n + 1))
+  exact lbi_psi_apx ht hsX T.adj.cF T.adj.cR (Or.inr hcS) (hxF n) (hxF (n + 1))
     (Or.inr (hRP.mono _ _ (T.γF n) (T.γF _) (T.γm n) (T.γσ _))) (hRP.lt _ (T.γF _) (T.γσ _))
     (hlad n).2 hA hA'
 

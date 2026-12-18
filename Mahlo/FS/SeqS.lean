@@ -132,8 +132,7 @@ def diag (τ σ : Tm) (g : Option Nat) (pre : List Tm) (R : Tm) (r : Sq) (e : Tm
     if σ = τ then inside
     else
       -- `σ` への崩壊の塔
-      let st γ := oadd P (oadd (adjOf σ pre) (r.big γ))
-      apx (itr (fun k γ => col σ (st γ) k) (if validR σ (oadd P (r.big zero)) then zero else col σ (st zero) 0) n)
+      apx (itr (fun k γ => col σ (oadd P (r.big γ)) k) zero n)
 
 /-- 近似の列 `g(pre ⊕ (e, R[s(ν)]))`（添字の列 `s` が無ければ `R[ν]`）。`R` の共終数が `τ` 以上の正則項なら
     対角化。`Ξ_m` では添字 `ν` が極限なら始点 `Ψ_{Ξ_m(A)}(A+1)` -/

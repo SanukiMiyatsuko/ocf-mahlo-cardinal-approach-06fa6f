@@ -97,7 +97,7 @@ theorem binv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 π 
     have hA' := htN.nf (n + 1)
     rw [hf] at hA hA' ⊢
     rw [hf]
-    exact lbi_psi_apx ht hsX hadj.cF hadj.cR hcS (hxF n) (hxF (n + 1))
+    exact lbi_psi_apx ht hsX hadj.cF hadj.cR (Or.inr hcS) (hxF n) (hxF (n + 1))
       (Or.inr (hRP.mono _ _ (hyF n) (hyF _) (F.mono n) (hyσ _))) (hRP.lt _ (hyF _) (hyσ _)) hLR hA hA'
   · -- 正則項型
     have hd0 := hd
@@ -147,7 +147,7 @@ theorem binv_a2 {π X R : Tm} {pre : List Tm} {k : Nat} {e p c : Tm} (H : A2 π 
       have hA' := htB.nf η hη hητ
       rw [hf ξ hξ hξτ] at hA ⊢
       rw [hf η hη hητ] at hA' ⊢
-      exact lbi_psi_apx ht hsX hadj.cF hadj.cR hcS (hxF ξ hξ hξτ) (hxF η hη hητ)
+      exact lbi_psi_apx ht hsX hadj.cF hadj.cR (Or.inr hcS) (hxF ξ hξ hξτ) (hxF η hη hητ)
         (bigProps_mono_le hRP (hyF ξ hξ hξτ) (hyF η hη hητ) hyle (hyσ η hη hητ))
         (hRP.lt _ (hyF η hη hητ) (hyσ η hη hητ)) hLR hA hA'
 

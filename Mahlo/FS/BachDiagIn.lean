@@ -100,7 +100,7 @@ theorem binv_psi_diag_in {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
     have hA' := htN.nf 1
     rw [hf] at hA hA' ⊢
     rw [hf]
-    refine lbi_psi_apx ht hsX hadj.cF hadj.cR hcS (hxF 0) (hxF 1)
+    refine lbi_psi_apx ht hsX hadj.cF hadj.cR (Or.inr hcS) (hxF 0) (hxF 1)
       (Or.inr (hRP.mono _ _ (hγF 0) (hγF 1) (hγm 0) (hγπ 1))) (hRP.lt _ (hγF 1) (hγπ 1)) ?_ hA hA'
     refine hRb.big π hRd (γ 0) (γ 1) (hγF 0) (hγF 1) (Or.inr (hγm 0)) (hγπ 1) (Or.inl hγ0) ?_
     rw [hγ0]; exact lbi_zero _
@@ -109,7 +109,7 @@ theorem binv_psi_diag_in {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
     have hA' := htN.nf (n + 2)
     rw [hf] at hA hA' ⊢
     rw [hf]
-    refine lbi_psi_apx ht hsX hadj.cF hadj.cR hcS (hxF (n + 1)) (hxF (n + 2))
+    refine lbi_psi_apx ht hsX hadj.cF hadj.cR (Or.inr hcS) (hxF (n + 1)) (hxF (n + 2))
       (Or.inr (hRP.mono _ _ (hγF _) (hγF _) (hγm (n + 1)) (hγπ _))) (hRP.lt _ (hγF _) (hγπ _)) ?_ hA hA'
     have hadm : γ (n + 1) = .zero ∨ (isPrincipal (γ (n + 1)) = true ∧ Lt (base π) (γ (n + 1))) := by
       right

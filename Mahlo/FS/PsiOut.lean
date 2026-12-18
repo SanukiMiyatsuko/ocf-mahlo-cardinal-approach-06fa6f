@@ -136,9 +136,7 @@ theorem outsideMode_ne {π σ : Tm} (hM : ∀ m, σ ≠ .M m) (hne : σ ≠ π) 
   | _ => simp [outsideMode, Gen.tgt?, hne]
 
 theorem gam_out_zero {π σ : Tm} (hM : ∀ m, σ ≠ .M m) (hne : σ ≠ π) (pre : List Tm) (R : Tm)
-    (r : SeqD) (c P : Tm) : gam π σ (.psi π) pre R r c P 0 =
-      if validR σ (oadd (ofSummands pre) (r.big .zero)) then .zero
-      else col σ (oadd (ofSummands pre) (oadd (adjOf σ pre) (r.big .zero))) 0 := by
+    (r : SeqD) (c P : Tm) : gam π σ (.psi π) pre R r c P 0 = .zero := by
   cases σ with
   | M m => exact absurd rfl (hM m)
   | _ => simp only [gam, canonK_notM hM, outsideMode_ne hM hne, Bool.false_eq_true, ↓reduceIte]
@@ -146,7 +144,7 @@ theorem gam_out_zero {π σ : Tm} (hM : ∀ m, σ ≠ .M m) (hne : σ ≠ π) (p
 theorem gam_out_succ {π σ : Tm} (hM : ∀ m, σ ≠ .M m) (hne : σ ≠ π) (pre : List Tm) (R : Tm)
     (r : SeqD) (c P : Tm) (k : Nat) :
     gam π σ (.psi π) pre R r c P (k + 1) =
-      col σ (oadd (ofSummands pre) (oadd (adjOf σ pre) (r.big (gam π σ (.psi π) pre R r c P k)))) k := by
+      col σ (oadd (ofSummands pre) (r.big (gam π σ (.psi π) pre R r c P k))) k := by
   cases σ with
   | M m => exact absurd rfl (hM m)
   | _ => simp only [gam, canonK_notM hM, outsideMode_ne hM hne, Bool.false_eq_true, ↓reduceIte]
@@ -209,25 +207,35 @@ theorem approx_nf' {π X R σ c ξ : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
     rw [hx0]; exact inC_zero _ _
   · exact hRi.ub _ _ ξ hAF hA0 (cut_psi hπ hT hAF) hξ hξσ hB (hsC R hRX) hC
 
+/-- 右に入れ子の和の後ろの部分は部分項 -/
+theorem ofSummands_tail_mem_subs : ∀ (pre L : List Tm), L ≠ [] →
+    ofSummands L ∈ subs (ofSummands (pre ++ L))
+  | [], L, _ => self_mem_subs _
+  | a :: p, L, hL => by
+    have h := ofSummands_tail_mem_subs p L hL
+    obtain ⟨b, r, hbr⟩ : ∃ b r, p ++ L = b :: r :=
+      List.exists_cons_of_ne_nil (List.append_ne_nil_of_right_ne_nil _ hL)
+    rw [hbr] at h
+    rw [List.cons_append, hbr]
+    show ofSummands L ∈ subs (.plus a (ofSummands (b :: r)))
+    simp only [subs, List.mem_cons, List.mem_append]
+    exact Or.inr (Or.inr h)
+
 /-! ### 外に足す型（`t < Ψ_σ(X)`） -/
 
 /-- 外に足す型の塔の性質（Bachmann 性の証明で使う）：`t[n] = Ψ_π(pre ⊕ (c ⊕ R[γ_n]))`、
-    `γ_{k+1} = Ψ_σ(pre ⊕ (c_σ ⊕ R[γ_k]))`、`γ_0` は `0` か `Ψ_σ(pre ⊕ (c_σ ⊕ R[0]))`、添字は `0` か `σ` の底より
-    大きい主要項 -/
-structure OutTower (π X R σ : Tm) (pre : List Tm) (c cσ : Tm) (γ : Nat → Tm) : Prop where
+    `γ_0 = 0`、`γ_{k+1} = Ψ_σ(pre ⊕ R[γ_k])`、添字は `0` か `σ` の底より大きい主要項 -/
+structure OutTower (π X R σ : Tm) (pre : List Tm) (c : Tm) (γ : Nat → Tm) : Prop where
   hTF : WNF (.Psi σ X)
   hdom : dom (.Psi π X) = .omega
   hmk : mkApp π (.psi π) pre R (info R).seq .zero .zero =
     some (.app π (.psi π) pre R (info R).seq .zero c)
   adj : AdjOK π pre R (fundBig R .zero) c
-  hmkσ : mkApp σ (.psi σ) pre R (info R).seq .zero .zero =
-    some (.app σ (.psi σ) pre R (info R).seq .zero cσ)
-  adjσ : AdjOK σ pre R .zero cσ
   f : ∀ n, fundNat (.Psi π X) n = .Psi π (apx pre c (fundBig R (γ n)))
   γF : ∀ n, WNF (γ n)
   γσ : ∀ n, Lt (γ n) σ
-  γ0 : γ 0 = .zero ∨ γ 0 = .Psi σ (apx pre cσ (fundBig R .zero))
-  hcol : ∀ n, γ (n + 1) = .Psi σ (apx pre cσ (fundBig R (γ n)))
+  γ0 : γ 0 = .zero
+  hcol : ∀ n, γ (n + 1) = .Psi σ (apx pre .zero (fundBig R (γ n)))
   γm : ∀ n, Lt (γ n) (γ (n + 1))
   adm : ∀ n, γ n = .zero ∨ (isPrincipal (γ n) = true ∧ Lt (base σ) (γ n))
 
@@ -235,7 +243,7 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
     (hsX : summands X = pre ++ [R]) (hns : ¬ isSucc X = true)
     (hRd : dom R = .big σ) (hRi : BigInv R σ) (hπσ : Lt π σ) (hσM : ∀ m, σ ≠ .M m)
     (hT : Lt (.Psi π X) (.Psi σ X)) :
-    Inv (.Psi π X) ∧ ∃ c cσ γ, OutTower π X R σ pre c cσ γ := by
+    Inv (.Psi π X) ∧ ∃ c γ, OutTower π X R σ pre c γ := by
   have hP := ht.psi
   have hX := hP.aF
   have hπ := hP.piF
@@ -286,17 +294,17 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
     | true => exact absurd (ltB_iff.mp e) (Lt.asymmY hπ hσF hπσ)
   have hdom : dom (.Psi π X) = .omega := by
     rw [dom_psi, hcs]; simp only [SeqD.dom, hr, hσπB, Bool.false_eq_true, ↓reduceIte]
-  -- `σ` への崩壊の近似の調整 `c_σ`（`σ = Ξ_m(e)`、`e = pre ⊕ rt` なら `rt + 1`）
-  obtain ⟨cσ, hmkσ, hadjσ⟩ := mkApp_plain (r := (info R).seq) hTF hsX hns .zero
-  have hcσe : adjOf σ pre = cσ := (mkApp_adjOf hmkσ).symm
-  have hcσF := hadjσ.cF
+  -- `σ` への崩壊の近似の調整は `0`
+  obtain ⟨cσ, hcσ0⟩ : ∃ cσ : Tm, cσ = .zero := ⟨_, rfl⟩
+  have hcσF : WNF cσ := by rw [hcσ0]; exact WNF.zero
+  have hcσR : Lt cσ R := by
+    rw [hcσ0]; exact zero_lt (fun e => by rw [e] at hR; cases hR.2)
+  have hcσCa : ∀ g d, inC cσ g d = true := fun g d => by rw [hcσ0]; exact inC_zero _ _
   -- 塔
   obtain ⟨γ, hγdef⟩ : ∃ γ : Nat → Tm, γ = gam π σ (.psi π) pre R (info R).seq c .zero := ⟨_, rfl⟩
-  have hγ0 : γ 0 = if validR σ (oadd (ofSummands pre) (fundBig R .zero)) then .zero
-      else col σ (apx pre cσ (fundBig R .zero)) 0 := by
-    rw [hγdef, ← hcσe]; exact gam_out_zero hσM hσne _ _ _ _ _
-  have hγS : ∀ n, γ (n + 1) = col σ (apx pre cσ (fundBig R (γ n))) n := by
-    intro n; rw [hγdef, ← hcσe]; exact gam_out_succ hσM hσne _ _ _ _ _ n
+  have hγ0 : γ 0 = .zero := by rw [hγdef]; exact gam_out_zero hσM hσne _ _ _ _ _
+  have hγS : ∀ n, γ (n + 1) = col σ (oadd (ofSummands pre) (fundBig R (γ n))) n := by
+    intro n; rw [hγdef]; exact gam_out_succ hσM hσne _ _ _ _ _ n
   have hfN : ∀ n, fundNat (.Psi π X) n =
       .Psi π (combine (.psi π) pre c .zero (fundBig R (γ n))) := by
     intro n; rw [fundNat_psi, hcs, hγdef]; exact nat_app_out hσM hσne _ _ _ _ hr hσπB n
@@ -314,7 +322,7 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
   have hCσ0 : ∀ ξ, WNF ξ → Lt ξ σ → oadd cσ (fundBig R ξ) ≠ .zero := fun ξ hξ hξσ e =>
     hx0 ξ hξ hξσ (oadd_eq_zero hcσF (hxF ξ hξ hξσ) e).2
   have hCσR : ∀ ξ, WNF ξ → Lt ξ σ → Lt (oadd cσ (fundBig R ξ)) R := fun ξ hξ hξσ =>
-    oadd_lt_prin hcσF (hxF ξ hξ hξσ) hR.2 hadjσ.cR (hRP.lt ξ hξ hξσ)
+    oadd_lt_prin hcσF (hxF ξ hξ hξσ) hR.2 hcσR (hRP.lt ξ hξ hξσ)
   have hAσF : ∀ ξ, WNF ξ → Lt ξ σ → WNF (apx pre cσ (fundBig R ξ)) := fun ξ hξ hξσ =>
     wnf_oadd hPF (hCσF ξ hξ hξσ)
   have hAσ0 : ∀ ξ, WNF ξ → Lt ξ σ → apx pre cσ (fundBig R ξ) ≠ .zero := fun ξ hξ hξσ e =>
@@ -335,8 +343,10 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
     oadd_le_oadd hPF (hxF ξ hξ hξσ) (hCσF ξ hξ hξσ) (le_oadd_right hcσF (hxF ξ hξ hξσ))
   have hpreA : ∀ ξ, WNF ξ → Lt ξ σ → Lt (ofSummands pre) (apx pre cσ (fundBig R ξ)) :=
     fun ξ hξ hξσ => lt_of_lt_of_leY hPF (hBF ξ hξ hξσ) (hAσF ξ hξ hξσ) (hpreB ξ hξ hξσ) (hBAσ ξ hξ hξσ)
-  have hvalσ : ∀ ξ, WNF ξ → Lt ξ σ → validR σ (apx pre cσ (fundBig R ξ)) = true := fun ξ hξ hξσ =>
-    hadjσ.valid _ (hxF ξ hξ hξσ) (zero_le _)
+  have hapx0 : ∀ ξ, WNF ξ → Lt ξ σ → apx pre cσ (fundBig R ξ) = oadd (ofSummands pre) (fundBig R ξ) :=
+    fun ξ hξ hξσ => by
+      show oadd (ofSummands pre) (oadd cσ (fundBig R ξ)) = _
+      rw [hcσ0, zero_oadd (hxF ξ hξ hξσ)]
   -- `σ = Ξ_m(e)` なら `e < X`
   have heX : ∀ e, argR? σ = some e → Lt e X := by
     intro e he
@@ -344,28 +354,25 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
     rcases inC_xi_iff.mp hσC with h | ⟨-, h⟩
     · exact absurd h (Lt.asymmY ht hσF hσt)
     · exact h
-  -- `ξ ≥ base σ` なら `e < pre ⊕ R[ξ]`
-  have hvalid : ∀ ξ, WNF ξ → Lt ξ σ → Le (base σ) ξ → ∀ e, argR? σ = some e →
+  -- `e < pre ⊕ R[ξ]`（`e = pre ⊕ e'` なら `e'` は `R` の真の部分項なので隙間による）
+  have hvalid : ∀ ξ, WNF ξ → Lt ξ σ → ∀ e, argR? σ = some e →
       Lt e (oadd (ofSummands pre) (fundBig R ξ)) := by
-    intro ξ hξ hξσ hbξ e he
+    intro ξ hξ hξσ e he
     have heX' := heX e he
     obtain ⟨m, rfl⟩ := argR_some he
     have heF := hσF.xi.2.1
     rcases lt_split hX hsX heF heX' with hle | ⟨e', he', he'0, he'R, hse, hee⟩
     · exact lt_of_le_of_ltY heF hPF (hBF ξ hξ hξσ) hle (hpreB ξ hξ hξσ)
     · rw [hee]
-      have hξ0 : Lt .zero ξ := lt_of_lt_of_leY WNF.zero hbF hξ hb_pos hbξ
       refine oadd_lt_oadd hPF he' (hxF ξ hξ hξσ)
-        (hRi.lclo e' ξ he' he'R hξ hξ0 hξσ (fun g hg => ?_))
-      have hgF := he'.of_mem_subs (lfr_spec hg).1
-      have hbF' : WNF (.Psi (.Xi m e) (sc e)) := hbF
-      have heC : inC e (sc e) (.Psi (.Xi m e) (sc e)) = true := inC_of_succT hbF'.psi.Ca
-      have he'C : inC e' (sc e) (.Psi (.Xi m e) (sc e)) = true := by
-        rw [inC_iff_summandsW he']
-        intro s hs
-        exact inC_of_mem_summands heF heC (by rw [hse]; exact List.mem_append_right _ hs)
-      have hgC := inC_lfr hσF hbF' (Or.inr (lt_psi_targetY hbF')) he' he'C hg
-      exact lt_of_lt_of_leY hgF hbF' hξ (coll_psiY hbF' hgF hgC (lfr_spec hg).2) hbξ
+        (hRi.gapP hR.2 ξ e' hξ hξσ ?_ (fun h => Lt.ne he'R h) he'R)
+      have h1 : e' ∈ subs e := by
+        have h2 := ofSummands_tail_mem_subs pre (summands e')
+          (fun h => he'0 (eq_zero_of_summands_nil h))
+        rwa [← hse, ofSummands_summands e heF, ofSummands_summands e' he'] at h2
+      exact subs_trans hRi.σsub (subs_trans (List.mem_cons_of_mem _ (self_mem_subs e)) h1)
+  have hvalσ : ∀ ξ, WNF ξ → Lt ξ σ → validR σ (apx pre cσ (fundBig R ξ)) = true := fun ξ hξ hξσ => by
+    rw [hapx0 ξ hξ hξσ]; exact validR_iff.mpr (hvalid ξ hξ hξσ)
   -- `base σ < Ψ_σ(B)`
   have hbase_lt : ∀ B, WNF B → B ≠ .zero → ¬ isSucc B = true → (∀ e, argR? σ = some e → Lt e B) →
       Lt (base σ) (.Psi σ B) := by
@@ -392,13 +399,12 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
     have hbl := hbase_lt _ (hAσF ξ hξ hξσ) (hAσ0 ξ hξ hξσ) (hAσns ξ hξ hξσ hξns) (validR_iff.mp hval)
     have hAF := hAσF ξ hξ hξσ
     have hcutY := cut_psi hσF hσT hAF
-    obtain ⟨-, -, -, -, hsC⟩ := approx_core (π := σ) hTF hsX hcσF hadjσ.cR (hxF ξ hξ hξσ)
+    obtain ⟨-, -, -, -, hsC⟩ := approx_core (π := σ) hTF hsX hcσF hcσR (hxF ξ hξ hξσ)
       (hRP.lt ξ hξ hξσ) (fun v hv hne hlt => hRi.gapP hR.2 ξ v hξ hξσ hv hne hlt) (hRi.pos ξ hξ hξσ)
     have hσCA : inC σ (apx pre cσ (fundBig R ξ)) (.Psi σ (apx pre cσ (fundBig R ξ))) = true :=
       hRi.σC _ _ hcutY (hsC R hRX)
-    have hcC := hadjσ.cC _ _ hAF (hAσ0 ξ hξ hξσ) hcutY hσCA
-      (fun h => Lt.irrefl _ (below_lt_tgt hσF hσT σ hσF h))
-    exact approx_nf' hTF hsX hRi hcσF hadjσ.cR hξ hξσ hval hcC (inC_of_lt_cut hcutY _ hξ hξy)
+    have hcC := hcσCa (apx pre cσ (fundBig R ξ)) (.Psi σ (apx pre cσ (fundBig R ξ)))
+    exact approx_nf' hTF hsX hRi hcσF hcσR hξ hξσ hval hcC (inC_of_lt_cut hcutY _ hξ hξy)
       (inC_of_lt_cut hcutY _ hbF hbl)
   -- 塔の一段
   have hstep : ∀ ξ, WNF ξ → Lt ξ σ → ¬ isSucc ξ = true → Lt ξ (.Psi σ (apx pre cσ (fundBig R ξ))) →
@@ -415,9 +421,6 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
     · intro he; simp [isSucc, summands, one] at he; exact hσ0 he.1
     · exact lt_psi_psi_same.mpr (oadd_lt_oadd hPF (hCσF ξ hξ hξσ) (hCσF _ hyF hyσ)
         (oadd_lt_oadd hcσF (hxF ξ hξ hξσ) (hxF _ hyF hyσ) (hRP.mono _ _ hξ hyF hξy hyσ)))
-  have e0 : ¬ validR σ (oadd (ofSummands pre) (fundBig R .zero)) = true →
-      γ 0 = .Psi σ (apx pre cσ (fundBig R .zero)) := fun hv0 => by
-    rw [hγ0, ite_eq_right hv0, col_notM hσM, ite_eq_left (hvalσ _ WNF.zero hRP.pos)]
   have key : ∀ n, WNF (γ n) ∧ Lt (γ n) σ ∧ ¬ isSucc (γ n) = true ∧
       validR σ (oadd (ofSummands pre) (fundBig R (γ n))) = true ∧
       Lt (γ n) (.Psi σ (apx pre cσ (fundBig R (γ n)))) ∧
@@ -425,22 +428,16 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
     intro n
     induction n with
     | zero =>
-      by_cases hv0 : validR σ (oadd (ofSummands pre) (fundBig R .zero)) = true
-      · rw [hγ0, ite_eq_left hv0]
-        exact ⟨WNF.zero, hRP.pos, by simp [isSucc, summands], hv0, zero_lt (by intro e; cases e),
-          Or.inl rfl⟩
-      · obtain ⟨hyF, hyσ, hyns, hby, hyy⟩ := hstep _ WNF.zero hRP.pos (by simp [isSucc, summands])
-          (zero_lt (by intro e; cases e))
-        rw [e0 hv0]
-        exact ⟨hyF, hyσ, hyns, validR_iff.mpr (hvalid _ hyF hyσ (Or.inr hby)), hyy,
-          Or.inr ⟨hby, Cl.of_psi hyF, rfl⟩⟩
+      rw [hγ0]
+      exact ⟨WNF.zero, hRP.pos, by simp [isSucc, summands],
+        validR_iff.mpr (hvalid _ WNF.zero hRP.pos), zero_lt (by intro e; cases e), Or.inl rfl⟩
     | succ n ih =>
       obtain ⟨hγF, hγσ, hγns, -, hγy, -⟩ := ih
       have e1 : γ (n + 1) = .Psi σ (apx pre cσ (fundBig R (γ n))) := by
-        rw [hγS n, col_notM hσM, ite_eq_left (hvalσ _ hγF hγσ)]
+        rw [hγS n, ← hapx0 _ hγF hγσ, col_notM hσM, ite_eq_left (hvalσ _ hγF hγσ)]
       obtain ⟨hyF, hyσ, hyns, hby, hyy⟩ := hstep _ hγF hγσ hγns hγy
       rw [e1]
-      exact ⟨hyF, hyσ, hyns, validR_iff.mpr (hvalid _ hyF hyσ (Or.inr hby)), hyy,
+      exact ⟨hyF, hyσ, hyns, validR_iff.mpr (hvalid _ hyF hyσ), hyy,
         Or.inr ⟨hby, Cl.of_psi hyF, rfl⟩⟩
   have hγF : ∀ n, WNF (γ n) := fun n => (key n).1
   have hγσ : ∀ n, Lt (γ n) σ := fun n => (key n).2.1
@@ -448,7 +445,7 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
   have hγv : ∀ n, validR σ (oadd (ofSummands pre) (fundBig R (γ n))) = true := fun n =>
     (key n).2.2.2.1
   have hcol : ∀ n, γ (n + 1) = .Psi σ (apx pre cσ (fundBig R (γ n))) := fun n => by
-    rw [hγS n, col_notM hσM, ite_eq_left (hvalσ _ (hγF n) (hγσ n))]
+    rw [hγS n, ← hapx0 _ (hγF n) (hγσ n), col_notM hσM, ite_eq_left (hvalσ _ (hγF n) (hγσ n))]
   have hγm : ∀ n, Lt (γ n) (γ (n + 1)) := fun n => by rw [hcol n]; exact (key n).2.2.2.2.1
   have hγpos : ∀ n, Lt (base σ) (γ (n + 1)) ∧ Cl σ (γ (n + 1)) := by
     intro n
@@ -563,7 +560,7 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
     intro ξ n hξ hξσ hξC
     refine inC_oadd hPF (hCσF ξ hξ hξσ) ((inC_ofSummands pre).mpr (fun s hs =>
       (hcore n).2.2.2.2 s (by rw [hsX]; exact List.mem_append_left _ hs))) ?_
-    refine inC_oadd hcσF (hxF ξ hξ hξσ) (hadjσ.cC _ _ (hAF n) (hA0 n) (hcutA n) (hσCA n) (hσy n)) ?_
+    refine inC_oadd hcσF (hxF ξ hξ hξσ) (hcσCa _ _) ?_
     exact hRi.ub _ _ ξ (hAF n) (hA0 n) (hcutA n) hξ hξσ (hB n) ((hcore n).2.2.2.2 R hRX) hξC
   have hpsiC : ∀ ξ n, WNF ξ → Lt ξ σ → γ n = .Psi σ (apx pre cσ (fundBig R ξ)) →
       inC ξ (apx pre c (fundBig R (γ n))) (.Psi π (apx pre c (fundBig R (γ n)))) = true →
@@ -580,11 +577,7 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
       (.Psi π (apx pre c (fundBig R (γ n)))) = true := by
     intro n
     induction n with
-    | zero =>
-      by_cases hv0 : validR σ (oadd (ofSummands pre) (fundBig R .zero)) = true
-      · have h0 : γ 0 = .zero := by rw [hγ0, ite_eq_left hv0]
-        rw [h0]; exact inC_zero _ _
-      · exact hpsiC .zero 0 WNF.zero hRP.pos (e0 hv0) (inC_zero _ _)
+    | zero => rw [hγ0]; exact inC_zero _ _
     | succ n ih =>
       refine hpsiC (γ n) (n + 1) (hγF n) (hγσ n) (hcol n) ?_
       exact inC_mono _ _ _ _ _ ih
@@ -609,7 +602,7 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
       rcases inC_xi_iff.mp hσCg with h | ⟨h, -⟩
       · exact absurd h hσd
       · exact h
-    have hcσC : inC cσ g d = true := hadjσ.cC g d hg hg0 hd hσCg hσd
+    have hcσC : inC cσ g d = true := hcσCa g d
     have hpsi : ∀ ξ, WNF ξ → Lt ξ σ → inC ξ g d = true →
         inC (.Psi σ (apx pre cσ (fundBig R ξ))) g d = true := by
       intro ξ hξ hξσ hξC
@@ -622,10 +615,7 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
         exact inC_oadd hcσF (hxF ξ hξ hξσ) hcσC (hRi.ub g d ξ hg hg0 hd hξ hξσ hbC hRCg hξC)
     refine ⟨hbC, fun n => ?_⟩
     induction n with
-    | zero =>
-      by_cases hv0 : validR σ (oadd (ofSummands pre) (fundBig R .zero)) = true
-      · rw [hγ0, ite_eq_left hv0]; exact inC_zero _ _
-      · rw [e0 hv0]; exact hpsi .zero WNF.zero hRP.pos (inC_zero _ _)
+    | zero => rw [hγ0]; exact inC_zero _ _
     | succ n ih =>
       rw [hcol n]
       exact hpsi (γ n) (hγF n) (hγσ n) ih
@@ -687,12 +677,10 @@ theorem inv_psi_diag_out_full {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi �
       rcases inC_xi_iff.mp hσCg with h | ⟨h, -⟩
       · exact absurd h hσd
       · exact h
+  subst hcσ0
   refine ⟨⟨fun _ => natInv_psi_idx ht hsX hRi hadj γ hγF hγσ hγm hf hC hB hub hcof hub2,
-    fun σ hd => by rw [hdom] at hd; cases hd⟩, c, cσ, γ,
-    ⟨hTF, hdom, hmk, hadj, hmkσ, hadjσ, hf, hγF, hγσ, ?_, hcol, hγm, fun n => ?_⟩⟩
-  · by_cases hv0 : validR σ (oadd (ofSummands pre) (fundBig R .zero)) = true
-    · left; rw [hγ0, ite_eq_left hv0]
-    · right; exact e0 hv0
+    fun σ hd => by rw [hdom] at hd; cases hd⟩, c, γ,
+    ⟨hTF, hdom, hmk, hadj, hf, hγF, hγσ, hγ0, hcol, hγm, fun n => ?_⟩⟩
   · rcases (key n).2.2.2.2.2 with h | h
     · exact Or.inl h
     · exact Or.inr ⟨h.2.2, h.1⟩

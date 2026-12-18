@@ -210,7 +210,7 @@ theorem gam_succ (k : Nat) : gam τ σ g pre R r c P (k + 1) =
     else if outsideMode τ σ g pre R then
       (match σ with
        | M _ => col σ (argOf τ σ g pre R r c P (gam τ σ g pre R r c P k)) k
-       | _ => col σ (oadd (ofSummands pre) (oadd (adjOf σ pre) (r.big (gam τ σ g pre R r c P k)))) k)
+       | _ => col σ (oadd (ofSummands pre) (r.big (gam τ σ g pre R r c P k))) k)
     else g.ap (argOf τ σ g pre R r c P (gam τ σ g pre R r c P k)) := by
   cases σ
   case M m => exact gam.eq_3 τ g pre R r c P k m
@@ -232,9 +232,7 @@ theorem gam_outM (m : Nat) (hc : canonK (M m) g pre R = false) (ho : outsideMode
 
 theorem gam_outS (hσ : ∀ m, σ ≠ M m) (hc : canonK σ g pre R = false) (ho : outsideMode τ σ g pre R = true) (n : Nat) :
     gam τ σ g pre R r c P n =
-      S.itr (fun k γ => col σ (oadd (ofSummands pre) (oadd (adjOf σ pre) (r.big γ))) k)
-        (if validR σ (oadd (ofSummands pre) (r.big zero)) then zero
-         else col σ (oadd (ofSummands pre) (oadd (adjOf σ pre) (r.big zero))) 0) n := by
+      S.itr (fun k γ => col σ (oadd (ofSummands pre) (r.big γ)) k) zero n := by
   induction n with
   | zero =>
     rw [gam.eq_2 τ σ g pre R r c P (fun m h => hσ m h)]; simp only [hc, ho, Bool.false_eq_true, ↓reduceIte]; rfl
@@ -261,9 +259,7 @@ theorem diag_nonM {τ σ : Tm} (hσ : ∀ m, σ ≠ M m) (g : Option Nat) (pre :
         (if g.isNone then S.itr (fun _ γ => S.ap τ g pre e (r.big γ)) zero (n + 1)
          else S.itr (fun _ γ => S.ap τ g pre zero (r.big γ)) e (n + 1))
       else S.ap τ g pre e (r.big (S.itr
-        (fun k γ => S.col σ (oadd (ofSummands pre) (oadd (S.adjOf σ pre) (r.big γ))) k)
-        (if validR σ (oadd (ofSummands pre) (r.big zero)) then zero
-         else S.col σ (oadd (ofSummands pre) (oadd (S.adjOf σ pre) (r.big zero))) 0) n)) := by
+        (fun k γ => S.col σ (oadd (ofSummands pre) (r.big γ)) k) zero n)) := by
   cases σ <;> first | exact absurd rfl (hσ _) | (cases g <;> rfl)
 
 theorem diag_eq {τ σ : Tm} {g : Gen} {g' : Option Nat} {pre : List Tm} {R : Tm} {r : SeqD} {r' : S.Sq}
@@ -321,9 +317,7 @@ theorem diag_eq {τ σ : Tm} {g : Gen} {g' : Option Nat} {pre : List Tm} {R : Tm
     have ho : ∀ g, outsideMode τ σ g pre R = (if σ = g.tgt?.getD τ then false else true) := by
       intro g; cases σ <;> first | exact absurd rfl (hσ _) | rfl
     have hg0 : ∀ g, gam τ σ g pre R r c P 0 = if canonK σ g pre R then zero
-        else if outsideMode τ σ g pre R then
-          (if validR σ (oadd (ofSummands pre) (r.big zero)) then zero
-           else col σ (oadd (ofSummands pre) (oadd (adjOf σ pre) (r.big zero))) 0)
+        else if outsideMode τ σ g pre R then zero
         else if seedOut g then zero else P := fun g => gam.eq_2 τ σ g pre R r c P (fun m h => hσ m h)
     rw [diag_nonM hσ]
     simp only [col_eqS, adjOf_eqS, hr]

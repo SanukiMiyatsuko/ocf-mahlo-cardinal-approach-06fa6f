@@ -251,7 +251,7 @@ theorem binv_psi_diag_KO {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi
   have hA' := htP.nf (n + 1)
   rw [hf] at hA hA' ⊢
   rw [hf]
-  exact lbi_psi_apx ht hsX hadj.cF hadj.cR hcS (hxF _ (hγF n) (hγM n)) (hxF _ (hγF _) (hγM _))
+  exact lbi_psi_apx ht hsX hadj.cF hadj.cR (Or.inr hcS) (hxF _ (hγF n) (hγM n)) (hxF _ (hγF _) (hγM _))
     (Or.inr (hRP.mono _ _ (hγF n) (hγF _) (hγm n) (hγM _))) (hRP.lt _ (hγF _) (hγM _)) (hRL n) hA hA'
 
 
@@ -805,7 +805,7 @@ theorem binv_psi_diag_K {π X R : Tm} {m : Nat} {pre : List Tm} (ht : WNF (.Psi 
   have hA' := htP.nf (n + 1)
   rw [hf] at hA hA' ⊢
   rw [hf]
-  exact lbi_psi_apx ht hsX hadj.cF hadj.cR hcS (hxF _ (hγF n) (hγM n)) (hxF _ (hγF _) (hγM _))
+  exact lbi_psi_apx ht hsX hadj.cF hadj.cR (Or.inr hcS) (hxF _ (hγF n) (hγM n)) (hxF _ (hγF _) (hγM _))
     (Or.inr (hRP.mono _ _ (hγF n) (hγF _) (hγm n) (hγM _))) (hRP.lt _ (hγF _) (hγM _)) (hRL n) hA hA'
 
 /-! ### まとめ -/

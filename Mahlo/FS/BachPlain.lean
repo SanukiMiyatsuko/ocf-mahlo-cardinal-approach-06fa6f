@@ -11,7 +11,7 @@ open Tm
 /-- 崩壊の持ち上げ：近似の引数 `R` の区間の下界から近似の区間の下界 -/
 theorem lbi_psi_apx {π X R c x y : Tm} {pre : List Tm}
     (ht : WNF (.Psi π X)) (hsX : summands X = pre ++ [R]) (hcF : WNF c) (hcR : Lt c R)
-    (hcS : AdjShape π pre c) (hx : WNF x) (hy : WNF y) (hxy : Le x y) (hyR : Lt y R) (hL : LBI x y)
+    (hcS : c = .zero ∨ AdjShape π pre c) (hx : WNF x) (hy : WNF y) (hxy : Le x y) (hyR : Lt y R) (hL : LBI x y)
     (hA : WNF (.Psi π (apx pre c x))) (hA' : WNF (.Psi π (apx pre c y))) :
     LBI (.Psi π (apx pre c x)) (.Psi π (apx pre c y)) :=
   lbi_psi hA hA' (fun _ hB h1 h2 => psi_harg_apx ht hsX hcF hcR hcS hx hy hxy hyR hL hA hB h1 h2)
@@ -52,7 +52,7 @@ theorem binv_psi_lim_nat {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
   have hA' := htP.nf (n + 1)
   rw [hf] at hA hA' ⊢
   rw [hf]
-  exact lbi_psi_apx ht hsX hadj.cF hadj.cR hcS (hRP.nf n) (hRP.nf (n + 1)) (Or.inr (hRP.mono n))
+  exact lbi_psi_apx ht hsX hadj.cF hadj.cR (Or.inr hcS) (hRP.nf n) (hRP.nf (n + 1)) (Or.inr (hRP.mono n))
     (hRP.lt (n + 1)) (hRb.om hRd n) hA hA'
 
 /-- 極限 `X = pre + R` で `R` の共終数 `σ` が `π` 未満 -/
@@ -86,7 +86,7 @@ theorem binv_psi_lim_big {π X R σ : Tm} {pre : List Tm} (ht : WNF (.Psi π X))
   have hA' := htB.nf η hη hησ
   rw [hf ξ hξ hξσ] at hA ⊢
   rw [hf η hη hησ] at hA' ⊢
-  exact lbi_psi_apx ht hsX hadj.cF hadj.cR hcS (hRP.nf ξ hξ hξσ) (hRP.nf η hη hησ)
+  exact lbi_psi_apx ht hsX hadj.cF hadj.cR (Or.inr hcS) (hRP.nf ξ hξ hξσ) (hRP.nf η hη hησ)
     (bigProps_mono_le hRP hξ hη hξη hησ) (hRP.lt η hη hησ)
     (hRb.big σ hRd ξ η hξ hη hξη hησ hadm hL) hA hA'
 

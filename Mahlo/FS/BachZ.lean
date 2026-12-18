@@ -194,7 +194,7 @@ theorem psi_lim_f0 {π X R : Tm} {pre : List Tm} (ht : WNF (.Psi π X)) (hsX : s
               · exact absurd e'.symm hne
               · exact absurd h' hσπ
             by_cases hT : Lt (.Psi π X) (.Psi σ X)
-            · obtain ⟨-, c', cσ, γ', T⟩ := inv_psi_diag_out_full ht hsX hns hd hB hπσ hσM hT
+            · obtain ⟨-, c', γ', T⟩ := inv_psi_diag_out_full ht hsX hns hd hB hπσ hσM hT
               have hxF := hBP.nf _ (T.γF 0) (T.γσ 0)
               obtain ⟨c'', hce, -, hcS'⟩ := mkApp_psi_wnf hπ T.hmk
               simp only [SeqD.app.injEq, true_and] at hce
