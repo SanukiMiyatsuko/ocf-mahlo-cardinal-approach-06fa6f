@@ -96,11 +96,22 @@ def adjOf (τ : Tm) (pre : List Tm) : Tm := ((tailRaw (argR? τ) pre).map sc).ge
 
 /-! ### 近似と対角化 -/
 
-/-- 近似：`g = none` なら `Ψ_τ(pre ⊕ (e ⊕ x))`、`g = some m` なら `Ξ_m(pre ⊕ (e # x))` -/
+/-- 近似の引数：`g = none`（`Ψ`）なら `pre ⊕ (e ⊕ x)`、`g = some m`（`Ξ_m`）なら `pre ⊕ (e # x)`
+    （`# 0` は加数の並びに直すだけ） -/
+def arg (g : Option Nat) (pre : List Tm) (e x : Tm) : Tm :=
+  oadd (ofSummands pre) (match g with | none => nsum (oadd e x) zero | some _ => nsum zero (nsum e x))
+
+/-- 近似：`Ψ_τ(arg)` か `Ξ_m(arg)` -/
 def ap (τ : Tm) (g : Option Nat) (pre : List Tm) (e x : Tm) : Tm :=
   match g with
-  | none => Psi τ (oadd (ofSummands pre) (oadd e x))
-  | some m => Xi m (oadd (ofSummands pre) (nsum e x))
+  | none => Psi τ (arg g pre e x)
+  | some m => Xi m (arg g pre e x)
+
+/-- 対角化での `σ` への崩壊（`k` は段の番号）：`M_m` は `Ξ_m`（`M_m⁺` を越えれば仮想的な崩壊）、他は `Ψ_σ` -/
+def col (σ δ : Tm) (k : Nat) : Tm :=
+  match σ with
+  | M m => if leB δ (succM m) then Xi m δ else virtK m k
+  | _ => if validR σ δ then Psi σ δ else base σ
 
 /-- 対角化（`R` の共終数 `σ` が `τ` 以上）の `n` 番目：添字の列 `γ_n` での近似 -/
 def diag (τ σ : Tm) (g : Option Nat) (pre : List Tm) (R : Tm) (r : Sq) (e : Tm) (n : Nat) : Tm :=
@@ -111,22 +122,18 @@ def diag (τ σ : Tm) (g : Option Nat) (pre : List Tm) (R : Tm) (r : Sq) (e : Tm
     else itr (fun _ γ => ap τ g pre zero (r.big γ)) e (n + 1)
   match σ, g with
   | M m, none =>
-    if leB (succM m) (oadd P R) then
-      -- 仮想的な崩壊の塔
-      apx (itr (fun k γ =>
-        let δ := oadd P (oadd e (r.big γ))
-        if leB δ (succM m) then Xi m δ else virtK m k) zero n)
+    if leB (succM m) (oadd P R) then apx (itr (fun k γ => col σ (arg none pre e (r.big γ)) k) zero n)
     else
       -- `Ξ_m` の塔：始点は目標の前線の障害の最大のもの（`0` からの塔が 1 段目で越えるなら `0`）
       let s := (frMax τ (kNd m (oadd P R) true)).filter (fun s => !ltB s (Xi m (oadd P (r.big zero))))
-      apx (itr (fun _ γ => Xi m (oadd P (r.big γ))) (s.getD zero) n)
+      apx (itr (fun k γ => col σ (oadd P (r.big γ)) k) (s.getD zero) n)
   | M _, some _ => inside
   | _, _ =>
     if σ = τ then inside
     else
       -- `σ` への崩壊の塔
-      let st γ := Psi σ (oadd P (oadd (adjOf σ pre) (r.big γ)))
-      apx (itr (fun _ => st) (if validR σ (oadd P (r.big zero)) then zero else st zero) n)
+      let st γ := oadd P (oadd (adjOf σ pre) (r.big γ))
+      apx (itr (fun k γ => col σ (st γ) k) (if validR σ (oadd P (r.big zero)) then zero else col σ (st zero) 0) n)
 
 /-- 近似の列 `g(pre ⊕ (e, R[s(ν)]))`（添字の列 `s` が無ければ `R[ν]`）。`R` の共終数が `τ` 以上の正則項なら
     対角化。`Ξ_m` では添字 `ν` が極限なら始点 `Ψ_{Ξ_m(A)}(A+1)` -/
@@ -142,7 +149,7 @@ def app (τ : Tm) (g : Option Nat) (pre : List Tm) (R : Tm) (r : Sq) (e : Tm) (s
     { dom := match r.dom with | .big σ => if ltB σ τ then .big σ else .omega | _ => .omega
       big := fun ξ => lim ξ (ap τ g pre e (r.big ξ))
       nat := fun n => match r.dom with
-        | .big σ => diag τ σ g pre R r e n
+        | .big σ => if ltB σ τ then zero else diag τ σ g pre R r e n
         | _ => ap τ g pre e (r.nat n)
       fam := r.fam }
 
@@ -150,27 +157,34 @@ def app (τ : Tm) (g : Option Nat) (pre : List Tm) (R : Tm) (r : Sq) (e : Tm) (s
 
 /-- `Ξ_m(ξ)`（`ξ < q`）の閉包（`qs` は `q` の加数、上限 `τ`、種 `P`） -/
 def mahloVK (m : Nat) (q : Tm) (qs : DL) (τ : Tm) (P : Option Tm) : Sq :=
+  -- 種 `s` が `R` 未満でなければ `s` の上の `Ω` の塔
+  let mk (pre : List Tm) (R : Tm) (r : Sq) (s : Tm) :=
+    if s ≠ zero ∧ ltB s R = false then towerS s else app τ (some m) pre R r s
   if q = zero then towerS (maxO P (base (M m)))
   else if isSucc q then
     let s := maxO P (Xi m (pred q))
     match splitD (leB τ) qs.dropLast with
-    | some (pre, R, r) => app τ (some m) pre R r s
+    | some (pre, R, r) => mk pre R r s
     | none => towerS s
   else
     let s0 := app τ (some m) (preT qs) (lastT qs) (lastS qs) zero
-    match P.filter (fun p => !ltB p s0.first) with
+    match P with
     | none => s0
     | some p =>
-      match splitD (ltB p) qs with
-      | some (pre, R, r) => app τ (some m) pre R r p
-      | none => towerS p
+      if ltB p s0.first then s0
+      else if s0.first = p then app τ (some m) (preT qs) (lastT qs) { lastS qs with nat := fun n => (lastS qs).nat (n + 1) } zero
+      else
+        match splitD (ltB p) qs with
+        | some (pre, R, r) => mk pre R r p
+        | none => towerS p
 
 def famSeq (f : Option (Tm → Option Tm → Sq)) (τ : Tm) (P : Option Tm) : Sq := (f.map (· τ P)).getD noneS
 
 /-- 崩壊 `Ψ_π(X)` の列（`pf` は `π` の族、`xs` は `X` の加数） -/
 def cseq (π : Tm) (pf : Option (Tm → Option Tm → Sq)) (X : Tm) (xs : DL) : Sq :=
   let pre := preT xs
-  let a (s : Option Sq) := app π none pre (lastT xs) (lastS xs) (adjOf π pre) s
+  let R := lastT xs
+  let a (s : Option Sq) := app π none pre R (lastS xs) (adjOf π pre) s
   if X = zero then
     match π with
     | Om c => if c = zero then { dom := .one } else mulS (omOf (pred c))
@@ -178,14 +192,18 @@ def cseq (π : Tm) (pf : Option (Tm → Option Tm → Sq)) (X : Tm) (xs : DL) : 
   else
     match (lastS xs).dom, π with
     | .one, Xi _ _ => famSeq pf π (if validR π (pred X) then some (Psi π (pred X)) else maxL (frB π π))
-    | .one, _ => mulS (Psi π (pred X))
-    | .big σ@(Xi _ _), _ =>
-      if ltB π σ && ltB (Psi σ X) (Psi π X) then
-        -- 外に足す型：添字は、目標の前線の中の `Ψ_σ(·)` の最大のもの（無ければ始点）の上の `σ` の族の閉包
-        let p := maxO (frMax π (fun e => maxColl σ e e)) (base σ)
-        a (some (famSeq (lastS xs).fam σ (some p)))
-      else a none
-    | _, _ => a none
+    | .one, _ => if validR π (pred X) then mulS (Psi π (pred X)) else noneS
+    | d, _ =>
+      -- 引数の下限で塞がる
+      if (tailRaw (argR? π) pre).any (leB R) then noneS
+      else match d with
+        | .big σ@(Xi _ _) =>
+          if !ltB σ π && !decide (σ = π) && ltB (Psi σ (oadd (ofSummands pre) R)) (Psi π (oadd (ofSummands pre) R)) then
+            -- 外に足す型：添字は、目標の前線の中の `Ψ_σ(·)` の最大のもの（無ければ始点）の上の `σ` の族の閉包
+            let p := maxO (frMax π (fun e => maxColl σ e e)) (base σ)
+            a (some (famSeq (lastS xs).fam σ (some p)))
+          else a none
+        | _ => a none
 
 /-- 正則項 `σ` の列 `σ[ξ] = base σ ⊕ ξ` -/
 def regS (σ : Tm) (fam : Option (Tm → Option Tm → Sq) := none) : Sq :=
@@ -201,11 +219,13 @@ def info : Tm → Sq × DL
   | Om c =>
     let s := (info c).1
     let t : Sq := if c = zero ∨ isSucc c = true then regS (Om c)
-      else { s with big := fun ξ => if isLimIdx ξ then omOf (s.big ξ) else Om (sc (s.big ξ)),
+      else { s with big := fun ξ => if ξ = zero ∨ isSucc ξ = true then Om (sc (s.big ξ)) else omOf (s.big ξ),
                     nat := fun n => Om (sc (s.nat n)) }
     (t, [(Om c, t)])
   | Xi m q => let t := regS (Xi m q) (some (mahloVK m q (info q).2)); (t, [(Xi m q, t)])
-  | Psi π X => let t := cseq π (info π).1.fam X (info X).2; (t, [(Psi π X, t)])
+  | Psi π X =>
+    let t := cseq π (match π with | Xi _ _ => (info π).1.fam | _ => none) X (info X).2
+    (t, [(Psi π X, t)])
 
 def dom (t : Tm) : Cof Tm := (info t).1.dom
 
